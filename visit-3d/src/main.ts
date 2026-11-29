@@ -757,7 +757,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     (askEl.querySelector('.ask-cc') as HTMLElement | null)?.classList.toggle('on', ccOn);
     (askEl.querySelector('.ask-vo') as HTMLElement | null)?.classList.toggle('on', voiceOn);
   }
-  function askBar(text: string, buttons: { label: string; on: () => void }[], onDismiss?: () => void, key = 'ask') {
+  let askTimer = 0;
+  /** auto: 설명대 글처럼 단추 없는 설명 — 2초 뒤 저절로 닫힌다(더보기를 누르면 닫기 전까지 유지). 사장님 2026-11-29 */
+  function askBar(text: string, buttons: { label: string; on: () => void }[], onDismiss?: () => void, key = 'ask', auto = false) {
+    clearTimeout(askTimer);
     askEl.replaceChildren(); bubbleKey = key; bubbleText = text;
     const head = document.createElement('div'); head.className = 'ask-head';
     const nm = document.createElement('span'); nm.className = 'ask-name'; nm.textContent = '🙏 순례 안내'; head.append(nm);
@@ -770,12 +773,17 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       head.append(vo);
     }
     askEl.append(head);
-    const p = document.createElement('p'); p.textContent = text; askEl.append(p);
+    const p = document.createElement('p'); p.textContent = text; p.className = 'clamp'; askEl.append(p);   // 긴 글은 기본 2줄만(아래에서 넘치면 «더보기»)
     const row = document.createElement('div'); row.className = 'ask-row';
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'ask-more'; more.textContent = '더보기'; more.hidden = true; row.append(more);
+    more.addEventListener('click', () => { const open = p.classList.toggle('clamp') === false; more.textContent = open ? '접기' : '더보기'; if (open) clearTimeout(askTimer); });
     for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.label; el.addEventListener('click', () => { askEl.hidden = true; bubbleKey = ''; stopSpeech(); b.on(); }); row.append(el); }
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ask-x'; x.textContent = '닫기'; x.setAttribute('aria-label', '닫기');
-    x.addEventListener('click', () => { askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); });
+    x.addEventListener('click', () => { clearTimeout(askTimer); askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); });
     row.append(x); askEl.append(row); askEl.hidden = false;
+    // 2줄 안에 다 들어가면 줄이지 않고, 넘치면 «더보기»를 보인다
+    if (p.scrollHeight - p.clientHeight > 2) more.hidden = false; else p.classList.remove('clamp');
+    if (auto) askTimer = window.setTimeout(() => { if (bubbleKey !== key || askEl.hidden) return; askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); }, 2000);
     renderBubbleText(); speak(text);
   }
   /** 설명대·십자가의 길 처의 글을 말풍선으로. 다른 안내(질문)가 떠 있으면 건드리지 않는다 */
@@ -784,9 +792,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     // 안내를 따라 자동으로 걷는 길에 뜬 설명(예: «이 공간에 대하여» — 비지트홀리코리아 소개)은 «닫기»를 누를 때까지 그대로 둔다(사장님 2026-11-28: 읽을 시간 없이 금방 닫힌다). 다른 설명이 덮어쓰지도 않는다
     const cur = bubbleKey.startsWith('holo:') && !askEl.hidden ? holos.find((x) => `holo:${x.ia.id}` === bubbleKey) : null;
     if (cur && cur !== h && cur.sticky && cur.on && !cur.hidden) return;
-    askBar(`${h.title}\n${h.body}`, [], () => { hideHolo(h); h.sticky = false; const f = afterHoloClose; afterHoloClose = null; f?.(); }, `holo:${h.ia.id}`);
+    askBar(`${h.title}\n${h.body}`, [], () => { hideHolo(h); h.sticky = false; const f = afterHoloClose; afterHoloClose = null; f?.(); }, `holo:${h.ia.id}`, true);
   }
-  const askHide = () => { askEl.hidden = true; bubbleKey = ''; stopSpeech(); };
+  askEl.addEventListener('pointerdown', () => clearTimeout(askTimer));   // 말풍선에 손을 대면 2초 자동 닫힘을 멈춘다(더보기를 누르려는 중에 사라지지 않게)
+  const askHide = () => { clearTimeout(askTimer); askEl.hidden = true; bubbleKey = ''; stopSpeech(); };
   /** 성당 밖(정문 앞)에 있으면 정문을 지나 안으로 들어간 뒤 done 을 부른다 */
   function goInside(done: () => void) {
     const d = doorIa();
