@@ -1260,6 +1260,14 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     write.append(ta, cnt, go);
     const ownBtn = $('cardActions').firstElementChild as HTMLElement | null;   // 맨 위 «내 기도 지향 쓰기» 바로 아래에 글상자가 열린다
     if (ownBtn) { ownBtn.classList.add('pray-own'); ownBtn.after(write); } else $('cardActions').append(write);
+    // 정해진 기도 문구는 처음 3개만 보이고 «더보기»로 나머지를 편다(사장님 2026-11-29)
+    const presets = [...$('cardActions').querySelectorAll(':scope > button')].slice(1, 1 + INTENTIONS.length) as HTMLElement[];
+    if (presets.length > 3) {
+      presets.slice(3).forEach((b) => { b.hidden = true; });
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'pray-more'; more.textContent = `더보기 (${presets.length - 3}개 더) ▾`;
+      more.addEventListener('click', () => { presets.forEach((b) => { b.hidden = false; }); more.remove(); });
+      presets[2]!.after(more);
+    }
   }
 
   function openArtCard(ia: Interactable) {
