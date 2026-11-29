@@ -285,12 +285,17 @@ function applyGesture(rig: AvatarRig) {
     let i = 0; while (i < CROSS_KEYS.length - 2 && u > CROSS_KEYS[i + 1].u) i++;
     const k0 = CROSS_KEYS[i], k1 = CROSS_KEYS[i + 1], f = smooth((u - k0.u) / (k1.u - k0.u || 1));
     const mix = (x: number, y: number) => x + (y - x) * f;
-    // 성수에 손 담그기(열쇠 1·2): 키가 작은 캐릭터는 팔이 짧고 낮아 손이 물그릇 벽에 닿았다(사장님 2026-11-29). 키 ≥0.95 는 값 그대로(0.20), 작을수록 어깨를 더 앞으로 들어 손이 수면 높이(1.47)·그릇 안(중심에서 0.3 m 이내)에 닿게 — 키 0.62~0.98 에서 손 위치를 재어 맞춘 값
-    const sc = rig.def.scale, dipA0 = 0.2 + Math.min(1, Math.max(0, (0.95 - sc) / 0.25)) * 1.07;
-    const A0 = (k: (typeof CROSS_KEYS)[number]) => (k === CROSS_KEYS[1] || k === CROSS_KEYS[2] ? dipA0 : k.a[0]);
+    // 성수에 손 담그기(열쇠 1·2): 성수대를 8 cm 낮춘 수면(높이 1.395)에 모든 키의 손이 닿게 키별로 값을 바꾼다(손 위치를 재어 맞춘 값, 사장님 2026-11-29).
+    //  키 ≥0.95: 어깨 0.20 · 몸 숙임 -0.44 / 0.91 이하: 숙임 -0.32 · 작을수록 어깨를 더 앞으로(0.91→0.10, 0.7→0.95) / 0.91~0.95 는 그 사이를 잇는다
+    const sc = rig.def.scale, tA = Math.min(1, Math.max(0, (sc - 0.91) / 0.04));
+    const smallA0 = 0.1 + Math.min(1, Math.max(0, (0.91 - sc) / 0.21)) * 0.85;
+    const dipA0 = smallA0 + (0.2 - smallA0) * tA, dipLean = -0.32 + (-0.44 + 0.32) * tA;
+    const isDip = (k: (typeof CROSS_KEYS)[number]) => k === CROSS_KEYS[1] || k === CROSS_KEYS[2];
+    const A0 = (k: (typeof CROSS_KEYS)[number]) => (isDip(k) ? dipA0 : k.a[0]);
+    const LEAN = (k: (typeof CROSS_KEYS)[number]) => (isDip(k) ? dipLean : k.lean);
     rig.armR.rotation.set(mix(A0(k0), A0(k1)), mix(k0.a[1], k1.a[1]), mix(k0.a[2], k1.a[2]));
     rig.elbowR.rotation.x = mix(k0.a[3], k1.a[3]);
-    rig.body.rotation.x = mix(k0.lean, k1.lean);
+    rig.body.rotation.x = mix(LEAN(k0), LEAN(k1));
     rig.head.rotation.x = 0.05 + (u > 0.12 && u < 0.3 ? 0.18 : 0); rig.head.rotation.y = 0; // 성수를 바라본다
   }
 }

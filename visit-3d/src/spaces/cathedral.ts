@@ -540,29 +540,30 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
   })();
   const basinMat = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.3, metalness: 0.05 }); // 물에 닳아 매끈해진 안쪽
   const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9fb9c6, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.72 });
+  const FONT_DROP = 0.08; // 성수대를 8 cm 낮춘다(사장님 2026-11-29 — 손이 물에 닿게). 수면 높이 F+0.875 → F+0.795
   const fontParts = [
-    kit.add(cyl(0.31, 0.35, 0.08, 8), graniteMat, { pos: [FX, F + 0.04, FZ], collide: true, dynamic: true }),         // 바닥 굽
-    kit.add(cyl(0.19, 0.26, 0.5, 8), graniteMat, { pos: [FX, F + 0.33, FZ], rot: [0, Math.PI / 8, 0], collide: true, dynamic: true }), // 팔각 받침(위로 좁게)
-    kit.add(cyl(0.25, 0.2, 0.07, 8), graniteMat, { pos: [FX, F + 0.615, FZ], rot: [0, Math.PI / 8, 0], dynamic: true }), // 목
-    kit.add(cyl(0.37, 0.31, 0.24, 18), graniteMat, { pos: [FX, F + 0.77, FZ], collide: true, dynamic: true }),         // 물그릇 몸
-    kit.add(cyl(0.25, 0.2, 0.05, 24, true), basinMat, { pos: [FX, F + 0.865, FZ], dynamic: true, shadow: false }),      // 우묵한 안쪽 벽
-    kit.add(new THREE.CircleGeometry(0.2, 24), basinMat, { pos: [FX, F + 0.842, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }), // 바닥
+    kit.add(cyl(0.31, 0.35, 0.08, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.04, FZ], collide: true, dynamic: true }),         // 바닥 굽
+    kit.add(cyl(0.19, 0.26, 0.5, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.33, FZ], rot: [0, Math.PI / 8, 0], collide: true, dynamic: true }), // 팔각 받침(위로 좁게)
+    kit.add(cyl(0.25, 0.2, 0.07, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.615, FZ], rot: [0, Math.PI / 8, 0], dynamic: true }), // 목
+    kit.add(cyl(0.37, 0.31, 0.24, 18), graniteMat, { pos: [FX, F - FONT_DROP + 0.77, FZ], collide: true, dynamic: true }),         // 물그릇 몸
+    kit.add(cyl(0.25, 0.2, 0.05, 24, true), basinMat, { pos: [FX, F - FONT_DROP + 0.865, FZ], dynamic: true, shadow: false }),      // 우묵한 안쪽 벽
+    kit.add(new THREE.CircleGeometry(0.2, 24), basinMat, { pos: [FX, F - FONT_DROP + 0.842, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }), // 바닥
   ];
-  kit.add(new THREE.RingGeometry(0.25, 0.37, 24), graniteMat, { pos: [FX, F + 0.891, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }); // 평평한 테두리
-  const water = kit.add(new THREE.CircleGeometry(0.245, 24), waterMat, { pos: [FX, F + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
+  kit.add(new THREE.RingGeometry(0.25, 0.37, 24), graniteMat, { pos: [FX, F - FONT_DROP + 0.891, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }); // 평평한 테두리
+  const water = kit.add(new THREE.CircleGeometry(0.245, 24), waterMat, { pos: [FX, F - FONT_DROP + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
   fontParts.push(water);
   // 물결: 손끝이 닿은 자리에서 번지는 얇은 고리(최대 셋)
   const ripples: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; t: number }[] = [];
   const fontDip = () => {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const m = new THREE.Mesh(new THREE.RingGeometry(0.02, 0.035, 24), mat);
-    m.position.set(FX + 0.05, F + 0.878, FZ - 0.03); m.rotation.x = -Math.PI / 2; m.userData.dynamic = true;
+    m.position.set(FX + 0.05, F - FONT_DROP + 0.878, FZ - 0.03); m.rotation.x = -Math.PI / 2; m.userData.dynamic = true;
     kit.root.add(m); ripples.push({ m, mat, t: 0 });
     if (ripples.length > 3) { const r = ripples.shift()!; kit.root.remove(r.m); r.m.geometry.dispose(); r.mat.dispose(); }
   };
   reg.add(fontParts, { kind: 'font', id: 'font', title: '성수대', badge: '💧 성수 찍기',
     body: '성당에 들어서며 손끝에 성수를 찍고 십자성호를 긋습니다 — 세례 때 받은 은총을 기억하는 전통입니다. 실제 명동대성당 입구의 화강암 성수대를 참고해 만들었습니다.',
-    anchor: v3(FX, F + 1, FZ) });
+    anchor: v3(FX, F - FONT_DROP + 1, FZ) });
 
   // v3-7: 줄은 천장 고리(꼭대기)에 매달려 있고, 놀이 중에는 캐릭터의 손을 지나가도록 기울고 늘어난다(ropeGrab).
   // 놀이가 아닐 때(남이 울릴 때)는 bellPull 로 줄이 내려갔다 올라온다. 줄은 충돌에서 뺀다(붙잡는 것).
