@@ -232,4 +232,7 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 /* 긴 설명글은 기본 2줄만 보이고 «더보기»로 전체를 본다(사장님 2026-11-29) — 순례자 머리(화면 절반쯤)를 가리지 않게 펼친 글도 화면 위 34%까지만 */
 #askBar p.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: none; }
 #askBar button.ask-more { background: transparent; color: #ffe9b8; }
+/* 봉헌초 카드 맨 위 «내 기도 지향 쓰기»(사장님 2026-11-29): 파스텔 핑크 장미색, 눈에 띄게 */
+#cardActions button.pray-own { background: #f8c3d3; color: #5a1f36; border: 1px solid #e58aa8; font-weight: 800; box-shadow: 0 0 0 3px rgba(248, 195, 211, .28); flex: 1 1 100%; font-size: 15px; }
+#cardActions button.pray-own:disabled { opacity: .5; }
 
