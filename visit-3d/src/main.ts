@@ -720,20 +720,29 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     award(`station${k}`, PTS.station, `제${k + 1}처에 이르렀습니다`);
     if (k >= total - 1) {
       award('stations-all', PTS.allStations, '십자가의 길 열다섯 처를 모두 걸었습니다');
-      toast('십자가의 길을 다 걸었습니다 🙏'); setTimeout(() => flowChoices(), 1200);
+      toast('십자가의 길을 다 걸었습니다 🙏'); showStation(k);   // 제15처 글도 읽고 «마치기»를 누르면 이어서 할 것을 묻는다
       return;
     }
     stationK = k + 1; setGuide(stationAnchor(stationK), `십자가의 길 제${stationK + 1}처 — ${STATION_NAMES[stationK]}`);
     // 천천히 한 처씩(사장님 2026-11-25): 설명을 읽을 시간을 주고, «다음 처로»를 눌러야 함께 걸어간다(혼자 걸어가도 된다)
-    const nk = stationK;
+    showStation(k);
+  }
+  /** 제k처 설명 말풍선(+ «다음 처로» 단추). 처에 닿을 때, 그리고 닫은 뒤 «설명» 단추를 누를 때 띄운다 */
+  function showStation(k: number) {
+    const total = STATION_NAMES.length;
     const sIa = holos.find((h) => h.ia.id === `station${k}`);
-    askBar(`제${k + 1}처 — ${STATION_NAMES[k]}\n${sIa ? sIa.body : ''}`, [
-      { label: `다음 — 제${nk + 1}처로 함께 가기 →`, on: () => {
-        const na = stationAnchor(nk); if (!na) return;
-        toast(`제${nk + 1}처 앞으로 함께 걸어갑니다 — 움직이면 멈춥니다`); guideWalk = true;
-        walkVia([new THREE.Vector3(na.x + (na.x > 0 ? -1.0 : 1.0), player.pos.y, na.z)], () => {});
-      } },
-    ], () => { /* 닫으면 그대로 서서 읽는다 */ });
+    const sa = stationAnchor(k); if (sa) faceTo(sa);   // 그 처를 바라보고 선다 — 오른쪽 아래 «설명» 단추도 이 처를 가리킨다
+    const go = (n: number) => () => {
+      const na = stationAnchor(n); if (!na) return;
+      stationK = n; setGuide(na, `십자가의 길 제${n + 1}처 — ${STATION_NAMES[n]}`);
+      toast(`제${n + 1}처 앞으로 함께 걸어갑니다 — 움직이면 멈춥니다`); guideWalk = true;
+      walkVia([new THREE.Vector3(na.x + (na.x > 0 ? -1.0 : 1.0), player.pos.y, na.z)], () => {});
+    };
+    const btns: { label: string; on: () => void }[] = [];
+    if (k > 0) btns.push({ label: `← 이전 — 제${k}처로`, on: go(k - 1) });   // 사장님 2026-11-29: 되돌아가기
+    if (k + 1 < total) btns.push({ label: `다음 — 제${k + 2}처로 함께 가기 →`, on: go(k + 1) });
+    else btns.push({ label: '🙏 십자가의 길 마치기', on: () => flowChoices() });
+    askBar(`제${k + 1}처 — ${STATION_NAMES[k]}\n${sIa ? sIa.body : ''}`, btns, () => { if (k + 1 >= total) flowChoices(); /* 그 밖에는 닫으면 그대로 서서 읽는다 */ });
   }
 
   // ══ 순례 순서 안내 (사장님 2026-11-25) ══
@@ -1008,6 +1017,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const eye = fp ? camera.getWorldPosition(new THREE.Vector3()) : player.pos.clone().setY(player.pos.y + 1.2);
     const fwd = fp ? camera.getWorldDirection(new THREE.Vector3()) : new THREE.Vector3(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw));
     let best: Interactable | null = null, bestD = 2.2;
+    // 십자가의 길: 방금 이른 처 가까이(2.6 m)에 있으면 어느 쪽을 보든 «설명» 단추가 그 처를 가리킨다(사장님 2026-11-29: 닫은 뒤 다시 보기)
+    if ((quest === 'stations' || quest === 'after') && stationShown >= 0) {
+      const sia = space.interactables.find((i) => i.id === `station${stationShown}`);
+      if (sia && Math.hypot(sia.anchor.x - player.pos.x, sia.anchor.z - player.pos.z) < 2.6) return { ia: sia, hit: { distance: 1 } as THREE.Intersection };
+    }
     for (const ia of space.interactables) {
       if (ia.kind === 'seat') continue;
       const to = ia.anchor.clone().sub(eye), d = to.length();
@@ -1125,7 +1139,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         break;
       }
       case 'candle': candleGroup = ia.group ?? null; candleTitle = ia.title; openCandleCard(); break;
-      case 'info': if (ia.id.startsWith('station')) break; /* 십자가의 길은 공중에 뜨는 글만 — 벽을 눌러도 카드는 없다 */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
+      case 'info': if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
       case 'art': openArtCard(ia); break;
       case 'seat': {
         const at = ia.seatAt?.(t.hit.instanceId ?? 0);
@@ -1698,7 +1712,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         checkExit();
         if (quest === 'stations' && stationShown !== stationK) {
           const a = stationAnchor(stationK);
-          if (a && Math.hypot(a.x - player.pos.x, a.z - player.pos.z) < 2.6) reachStation(stationK);
+          // 처끼리 가까워(약 2.8 m) «이전»으로 돌아가면 바로 옆 처가 다시 잡히던 것 — 지금 처보다 그 처에 더 가까울 때만 넘어간다
+          const cur = stationShown >= 0 ? stationAnchor(stationShown) : null;
+          const dA = a ? Math.hypot(a.x - player.pos.x, a.z - player.pos.z) : 99, dC = cur ? Math.hypot(cur.x - player.pos.x, cur.z - player.pos.z) : 99;
+          if (a && dA < 2.6 && dA < dC) reachStation(stationK);
         }
         for (const b of badges) {
           const d = b.ia.anchor.distanceTo(player.pos);
