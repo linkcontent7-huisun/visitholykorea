@@ -739,10 +739,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       walkVia([new THREE.Vector3(na.x + (na.x > 0 ? -1.0 : 1.0), player.pos.y, na.z)], () => {});
     };
     const btns: { label: string; on: () => void }[] = [];
-    if (k > 0) btns.push({ label: `← 이전 — 제${k}처로`, on: go(k - 1) });   // 사장님 2026-11-29: 되돌아가기
-    if (k + 1 < total) btns.push({ label: `다음 — 제${k + 2}처로 함께 가기 →`, on: go(k + 1) });
+    if (k > 0) btns.push({ label: `← 이전(제${k}처)`, on: go(k - 1) });   // 사장님 2026-11-29: 되돌아가기
+    if (k + 1 < total) btns.push({ label: `다음(제${k + 2}처) →`, on: go(k + 1) });
     else btns.push({ label: '🙏 십자가의 길 마치기', on: () => flowChoices() });
-    askBar(`제${k + 1}처 — ${STATION_NAMES[k]}\n${sIa ? sIa.body : ''}`, btns, () => { if (k + 1 >= total) flowChoices(); /* 그 밖에는 닫으면 그대로 서서 읽는다 */ });
+    askBar(`제${k + 1}처 — ${STATION_NAMES[k]}\n${sIa ? sIa.body : ''}`, btns, () => { miniK = k;   /* 제15처도 접으면 한 줄로 — «마치기»를 눌러야 다음으로 */ stationMini.textContent = `제${k + 1}처 — ${STATION_NAMES[k]}  ▴ 펼치기`; stationMini.hidden = false; }, `station:${k}`);
   }
 
   // ══ 순례 순서 안내 (사장님 2026-11-25) ══
@@ -760,6 +760,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const fontIa = () => space?.interactables.find((i) => i.kind === 'font');
   // 누르지 않아도 되는 안내줄(창이 아니다 — 뒤 화면을 그대로 보며 안내를 무시하고 직접 움직여도 된다)
   const askEl = document.createElement('div'); askEl.id = 'askBar'; askEl.hidden = true; $('hud').append(askEl);
+  // 접은 십자가의 길 글: 화면 맨 아래 한 줄 «제N처 — … ▴», 누르면 다시 펼친다(사장님 2026-11-29, 동그란 «설명» 단추 대신)
+  const stationMini = document.createElement('button'); stationMini.type = 'button'; stationMini.id = 'stationMini'; stationMini.hidden = true; $('hud').append(stationMini);
+  let miniK = -1; stationMini.addEventListener('click', () => { if (miniK >= 0) showStation(miniK); });
   // ── 아기 천사의 말풍선: 안내줄·설명 글을 이 상자 하나로(사장님 2026-11-27). 자막(글)과 소리(읽어 주기)를 켜고 끌 수 있다(유튜브 자막처럼) ──
   const prefGet = (k: string, d: boolean) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } };
   const prefSet = (k: string, v: boolean) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 무시 */ } };
@@ -782,6 +785,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function askBar(text: string, buttons: { label: string; on: () => void }[], onDismiss?: () => void, key = 'ask', auto = false) {
     clearTimeout(askTimer);
     askEl.replaceChildren(); bubbleKey = key; bubbleText = text;
+    const atBottom = key.startsWith('station'); askEl.classList.toggle('bottom', atBottom); stationMini.hidden = true;   // 십자가의 길 글은 화면 맨 아래(얼굴을 가리지 않게, 사장님 2026-11-29)
     const head = document.createElement('div'); head.className = 'ask-head';
     const nm = document.createElement('span'); nm.className = 'ask-name'; nm.textContent = '🙏 순례 안내'; head.append(nm);
     const cc = document.createElement('button'); cc.type = 'button'; cc.className = 'ask-tog ask-cc'; cc.textContent = '자막'; cc.setAttribute('aria-label', '자막 켜기/끄기');
@@ -798,7 +802,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const more = document.createElement('button'); more.type = 'button'; more.className = 'ask-more'; more.textContent = '더보기'; more.hidden = true; row.append(more);
     more.addEventListener('click', () => { const open = p.classList.toggle('clamp') === false; more.textContent = open ? '접기' : '더보기'; if (open) clearTimeout(askTimer); });
     for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.label; el.addEventListener('click', () => { askEl.hidden = true; bubbleKey = ''; stopSpeech(); b.on(); }); row.append(el); }
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'ask-x'; x.textContent = '닫기'; x.setAttribute('aria-label', '닫기');
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'ask-x'; x.textContent = atBottom ? '접기' : '닫기'; x.setAttribute('aria-label', x.textContent);
     x.addEventListener('click', () => { clearTimeout(askTimer); askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); });
     row.append(x); askEl.append(row); askEl.hidden = false;
     // 2줄 안에 다 들어가면 줄이지 않고, 넘치면 «더보기»를 보인다
@@ -1017,11 +1021,6 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const eye = fp ? camera.getWorldPosition(new THREE.Vector3()) : player.pos.clone().setY(player.pos.y + 1.2);
     const fwd = fp ? camera.getWorldDirection(new THREE.Vector3()) : new THREE.Vector3(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw));
     let best: Interactable | null = null, bestD = 2.2;
-    // 십자가의 길: 방금 이른 처 가까이(2.6 m)에 있으면 어느 쪽을 보든 «설명» 단추가 그 처를 가리킨다(사장님 2026-11-29: 닫은 뒤 다시 보기)
-    if ((quest === 'stations' || quest === 'after') && stationShown >= 0) {
-      const sia = space.interactables.find((i) => i.id === `station${stationShown}`);
-      if (sia && Math.hypot(sia.anchor.x - player.pos.x, sia.anchor.z - player.pos.z) < 2.6) return { ia: sia, hit: { distance: 1 } as THREE.Intersection };
-    }
     for (const ia of space.interactables) {
       if (ia.kind === 'seat') continue;
       const to = ia.anchor.clone().sub(eye), d = to.length();
@@ -1035,7 +1034,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (target && !cardOpen()) {
       hint.hidden = touch;
       hint.textContent = `${touch ? '' : '[E] '}${HINT[target.ia.kind]} — ${target.ia.title}`;
-      $('actBtn').hidden = !touch;
+      $('actBtn').hidden = !touch || target.ia.id.startsWith('station');   // 십자가의 길 벽에는 동그란 «설명» 단추를 안 띄운다(사장님 2026-11-29 — 아래 한 줄로 펼침)
       $('actBtn').textContent = HINT[target.ia.kind].split(' ')[0];
     } else { hint.hidden = true; $('actBtn').hidden = true; }
   }
@@ -1710,6 +1709,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (askKind === 'mary' && !cardOpen()) { askKind = null; setTimeout(() => goDoor(), 700); }
         me.pray = !!player.sitting || performance.now() < prayUntil;
         checkExit();
+        if (quest !== 'stations' && !stationMini.hidden) stationMini.hidden = true;
         if (quest === 'stations' && stationShown !== stationK) {
           const a = stationAnchor(stationK);
           // 처끼리 가까워(약 2.8 m) «이전»으로 돌아가면 바로 옆 처가 다시 잡히던 것 — 지금 처보다 그 처에 더 가까울 때만 넘어간다

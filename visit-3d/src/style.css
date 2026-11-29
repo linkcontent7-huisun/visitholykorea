@@ -240,3 +240,12 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 #askBar button { text-shadow: none; }
 /* 말풍선이 떠 있는 동안 위쪽 길 안내 줄은 숨긴다(말풍선 뒤로 비쳐 두 장처럼 보였다) */
 #hud:has(#askBar:not([hidden])) #quest { display: none; }
+/* 십자가의 길 글: 화면 맨 아래(얼굴·몸짓을 가리지 않게), 단추는 한 줄로 작게(사장님 2026-11-29) */
+#askBar.bottom { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); padding: 8px 10px 10px; }
+#askBar.bottom .ask-head { margin-bottom: 2px; }
+#askBar.bottom p { font-size: 14px; margin-bottom: 6px; }
+#askBar.bottom .ask-row { flex-wrap: nowrap; gap: 6px; }
+#askBar.bottom button:not(.ask-tog) { min-height: 38px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+#stationMini { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); z-index: 40; width: min(92vw, 440px); box-sizing: border-box; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 214, 128, .55); background: rgba(24, 17, 6, .62); color: #ffe9b8; font-weight: 800; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+/* 십자가의 길 글이 아래에 있으면 알림(토스트)은 그 위로 올린다 */
+body:has(#askBar.bottom:not([hidden])) #toast { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
