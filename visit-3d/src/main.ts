@@ -1105,14 +1105,16 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (!c) return;
     if (!lit && savedIds.has(id)) return;
     const changed = c.lit !== lit;
-    if (changed && lit && by === myName) {
+    // 실시간 방에서는 서버가 돌려주는 켠 사람 이름이 «별명_캐릭터번호»(예: QA_16)라 화면 이름(QA)과 달라 내가 켠 초로 알아보지 못했다 → 점수·다음 안내(십자가의 길 / 남은 것)가 안 나왔다(사장님 2026-11-29). 캐릭터 번호를 뺀 이름으로도 견준다
+    const mine = by === myName || decodeNick(by).name === myName;
+    if (changed && lit && mine) {
       // v3-8: 성모 동굴의 초는 +30, 제대 앞 봉헌대의 초는 +20 (각 봉헌대 한 번)
       const grotto = candleTitle.includes('성모');
       award(grotto ? 'candle-grotto' : 'candle-altar', grotto ? PTS.candleGrotto : PTS.candleAltar, grotto ? '성모님께 초를 봉헌' : '제대 앞에 초를 봉헌');
       if (quest === 'candle') flowRest('stations');
     }
     c.lit = lit; c.phrase = phrase; c.by = by;
-    c.text = text || (lit && by === myName ? myTexts.get(id) ?? '' : '');
+    c.text = text || (lit && mine ? myTexts.get(id) ?? '' : '');
     if (!lit) myTexts.delete(id);
     c.flame.visible = lit;
     const stand = c.flame.parent;
