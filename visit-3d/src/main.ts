@@ -679,7 +679,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       crossBeat++;
     }
   }
-  let quest: 'none' | 'mary' | 'door' | 'inside' | 'choose' | 'candle' | 'stations' | 'after' | 'done' = 'none';
+  let quest: 'none' | 'mary' | 'door' | 'inside' | 'choose' | 'candle' | 'stations' | 'after' | 'tour' | 'done' = 'none';
   let stationK = 0, stationShown = -1;
   const handA = new THREE.Vector3(), handB = new THREE.Vector3();
   const questEl = document.createElement('div'); questEl.id = 'quest'; questEl.hidden = true; $('hud').append(questEl);
@@ -720,7 +720,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     award(`station${k}`, PTS.station, `제${k + 1}처에 이르렀습니다`);
     if (k >= total - 1) {
       award('stations-all', PTS.allStations, '십자가의 길 열다섯 처를 모두 걸었습니다');
-      toast('십자가의 길을 다 걸었습니다 🙏'); setTimeout(() => flowRest('altar'), 1200);
+      toast('십자가의 길을 다 걸었습니다 🙏'); setTimeout(() => flowChoices(), 1200);
       return;
     }
     stationK = k + 1; setGuide(stationAnchor(stationK), `십자가의 길 제${stationK + 1}처 — ${STATION_NAMES[stationK]}`);
@@ -901,20 +901,64 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const y = player.pos.y;
     goInside(() => walkVia([new THREE.Vector3(0, y, player.pos.z), new THREE.Vector3(0, y, a.anchor.z + 2.6)], () => standBefore(a, 1.5, () => { faceTo(a.anchor); candleGroup = a.group ?? null; candleTitle = a.title; openCandleCard(); })));
   }
-  /** ⑥ 먼저 고른 것을 끝냈다 — 남은 것(other)을 할지 묻는다 */
-  function flowRest(other: 'altar' | 'stations') {
-    setGuide(null);
-    const otherDone = other === 'altar' ? points.has('candle-altar') : points.has('stations-all');
-    if (otherDone) { finishFlow(); return; }
-    quest = 'after';
-    askBar(other === 'altar' ? '십자가의 길을 마쳤습니다. 제대 앞 봉헌초도 해 볼까요?' : '봉헌초를 올렸습니다. 십자가의 길도 걸어 볼까요?', [
-      { label: '해 볼게요', on: () => { if (other === 'altar') goAltarCandle(); else startStations(); } },
-      { label: '이만 마칠게요', on: () => finishFlow() },
-    ], () => finishFlow());
+  /** ⑥ 한 행동(십자가의 길·제대 앞 봉헌초)을 끝낼 때마다 «이어서 무엇을 할까요?»를 한 말풍선에 묻는다(사장님 2026-11-29):
+   *  아직 안 한 것(십자가의 길 / 제대 앞 봉헌초) · 🏛️ 성당 내부 안내 · 🚪 밖으로 나가기. 이미 한 것은 빠진다 */
+  function flowChoices() {
+    setGuide(null); quest = 'after';
+    const stDone = points.has('stations-all'), alDone = points.has('candle-altar');
+    const buttons: { label: string; on: () => void }[] = [];
+    if (!stDone) buttons.push({ label: '✝️ 십자가의 길 걷기', on: () => startStations() });
+    if (!alDone) buttons.push({ label: '🕯️ 제대 앞 봉헌초', on: () => goAltarCandle() });
+    buttons.push({ label: '🏛️ 성당 둘러보기', on: () => startInteriorTour() });
+    buttons.push({ label: '🚪 밖으로 나가기', on: () => goOutside() });
+    const text = stDone && alDone ? '십자가의 길과 제대 앞 봉헌초를 모두 마쳤습니다. 이제 무엇을 할까요?' : stDone ? '십자가의 길을 마쳤습니다. 이어서 무엇을 할까요?' : alDone ? '제대 앞 봉헌초를 올렸습니다. 아직 십자가의 길을 걷지 않았어요. 이어서 무엇을 할까요?' : '이어서 무엇을 할까요?';
+    askBar(text, buttons, () => finishFlow());
   }
   function finishFlow() {
     quest = 'done'; setGuide(null);
     toast('순례를 마쳤습니다 🙏 성당 안을 둘러보고, 앉아서 기도해 보세요. 다 보시면 밖으로 나오세요');
+  }
+  /** 🏛️ 성당 둘러보기(사장님 2026-11-29): 설명 없이 기존 «안내 투어»로 카메라가 성당을 한 바퀴 돈다. 끝나면 서 있던 자리로 돌아와 «밖으로?»를 묻는다 */
+  let tourBack: { pos: THREE.Vector3; yaw: number } | null = null;
+  function startInteriorTour() {
+    askHide(); setGuide(null); quest = 'tour';
+    tourBack = { pos: player.pos.clone(), yaw: player.yaw };
+    if (space) for (const d of space.doors) d.open = true;
+    tour = { i: 0, timer: 0 }; $('btnTour').textContent = '투어 멈춤';
+    toast('성당을 한 바퀴 둘러봅니다 — 화면을 누르면 멈춥니다');
+    tourStep();
+  }
+  function tourFinished() {
+    if (quest !== 'tour' || !tourBack) return;
+    player.place(tourBack.pos, tourBack.yaw); tourBack = null;
+    tourEnd();
+  }
+  function tourEnd() {
+    quest = 'after'; setGuide(null);
+    askBar('성당을 한 바퀴 둘러보셨습니다. 이제 밖으로 나가시겠어요?', [
+      { label: '🚪 밖으로 나가기', on: () => goOutside() },
+      { label: '더 둘러보기', on: () => flowChoices() },
+    ], () => finishFlow());
+  }
+  /** 🚪 밖으로 나가기: 정문 밖 앞마당까지 걸어 나간다 — 나오는 순간 새 빛(조건 그대로)과 «다른 3D 성지» 말풍선 */
+  function goOutside() {
+    askHide(); quest = 'done'; setGuide(null);
+    const d = doorIa(); if (!d) { exitBubble(); return; }
+    guideWalk = true; toast('밖으로 나갑니다 — 움직이면 멈춥니다');
+    walkVia([new THREE.Vector3(d.anchor.x, player.pos.y, player.pos.z), new THREE.Vector3(d.anchor.x, player.pos.y, d.anchor.z - 1.0), new THREE.Vector3(d.anchor.x, player.pos.y, d.anchor.z + 1.0), new THREE.Vector3(d.anchor.x, player.pos.y, d.anchor.z + 5.0)], () => exitBubble());
+  }
+  /** 밖에서: 구현된 3D 성지 목록과 «Visit Holy Korea 성지 상세 페이지»(설명·찾아가는 길) 바로가기 */
+  let exitAsked = false;
+  function exitBubble() {
+    if (exitAsked) return; exitAsked = true; quest = 'done';
+    const implemented = (Object.keys(SPACES) as SpaceId[]).filter((id) => !!SPACES[id].siteId);   // 실제 성지(시범 공간 제외) — 지금은 명동대성당 하나
+    const buttons: { label: string; on: () => void }[] = [];
+    for (const id of implemented) {
+      if (space && space.id === id) buttons.push({ label: `📖 ${SPACES[id].title.replace(' 구내', '')} 설명·찾아가는 길`, on: () => { exitAsked = false; window.open(siteHref(id), '_blank', 'noopener'); } });
+      else buttons.push({ label: `🗺️ ${SPACES[id].title} 3D로 가기`, on: () => { void loadSpace(id); } });
+    }
+    buttons.push({ label: '이만 마칠게요', on: () => { /* 닫기 */ } });
+    askBar(`지금 둘러볼 수 있는 3D 성지: ${implemented.map((id) => SPACES[id].title.replace(' 구내', '')).join(' · ')}. 다른 성지도 둘러보시겠어요? Visit Holy Korea 에서 더 자세한 설명과 찾아가는 길을 볼 수 있어요.`, buttons, () => { /* 닫기 */ }, 'exit');
   }
   /** 밖으로 나오는 순간: 순례를 마쳤으면 이 성지의 큰 빛 한 개를 받는다 */
   function checkExit() {
@@ -1111,7 +1155,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       // v3-8: 성모 동굴의 초는 +30, 제대 앞 봉헌대의 초는 +20 (각 봉헌대 한 번)
       const grotto = candleTitle.includes('성모');
       award(grotto ? 'candle-grotto' : 'candle-altar', grotto ? PTS.candleGrotto : PTS.candleAltar, grotto ? '성모님께 초를 봉헌' : '제대 앞에 초를 봉헌');
-      if (quest === 'candle') flowRest('stations');
+      if (quest === 'candle') flowChoices();
     }
     c.lit = lit; c.phrase = phrase; c.by = by;
     c.text = text || (lit && mine ? myTexts.get(id) ?? '' : '');
@@ -1280,6 +1324,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     player.cancelGlide();
     $('caption').hidden = true;
     $('btnTour').textContent = '안내 투어';
+    tourFinished();
   }
   function tourStep() {
     if (!tour || !space) return;
@@ -1620,7 +1665,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           if (h.hidden && (dh > 3.6 || (h.hx !== undefined && Math.hypot(player.pos.x - h.hx, player.pos.z - h.hz!) > 2.2))) h.hidden = false;
           // 다가갈 때는 그대로 두고, 가장 가까이 갔던 때보다 1.6 m 넘게 멀어지면 글은 거둔다 — 길을 가리지 않게
           if (h.on && !h.sticky) { h.md = Math.min(h.md ?? dh, dh); if (dh - h.md > 1.6) hideHolo(h); }
-          if (cardOpen()) hideHolo(h);
+          if (cardOpen() || quest === 'tour') hideHolo(h);   // 내부 안내 중에는 가까이 가면 뜨는 설명 글을 끄고 안내 말풍선만 쓴다
           const on = (h.sticky && h.on && !h.hidden) || (dh < 3.2 && dy < 2.5 && !h.hidden && h === nearH);
           if (on && !h.on) h.md = dh;
           if (on !== h.on) { h.on = on; if (on) { h.sticky = guideWalk; holoSay(h); } else if (bubbleKey === `holo:${h.ia.id}`) { askEl.hidden = true; bubbleKey = ''; stopSpeech(); const f = afterHoloClose; afterHoloClose = null; f?.(); } }
@@ -1678,5 +1723,5 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   void loadSpace(first);
   requestAnimationFrame(frame);
   // 점검용 손잡이(브라우저 콘솔 · 자동 시험)
-  (window as any).__vhk = { flowRest, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
+  (window as any).__vhk = { flowRest: flowChoices, flowChoices, startInteriorTour, goOutside, exitBubble, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
 }
