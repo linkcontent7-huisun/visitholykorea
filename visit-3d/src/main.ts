@@ -618,7 +618,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   //    따로 누르는 창은 없다. 동작이 끝나야 성수를 찍은 것으로 친다(포인트·다음 안내). 걷기·다른 누르기는 동작 중 막는다 ──
   let crossing = false, crossBeat = 0;
   const sparks: { m: THREE.Mesh; age: number }[] = [];
-  const CROSS_WORDS = ['성수에 손끝을 적십니다', '성부와', '성부와 성자와', '성부와 성자와 성령의', '성부와 성자와 성령의 이름으로 아멘'];
+  const CROSS_WORDS = ['성수에 손끝을 적십니다', '성부와', '성자와', '성령의 이름으로', '아멘'];   // 손이 이마·가슴·왼쪽 어깨·오른쪽 어깨에 닿는 순간 한 마디씩(사장님 2026-11-29)
   function spark(at: THREE.Vector3) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd678, transparent: true, opacity: 0.9, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     m.position.copy(at); m.renderOrder = 10; scene.add(m); sparks.push({ m, age: 0 });
