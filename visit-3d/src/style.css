@@ -229,4 +229,7 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 #askBar button.ask-tog.on { background: #d4a017; color: #2a1c04; }
 /* 안내 말풍선·부르기 단추는 눌려야 한다 — 부모(#hud)가 pointer-events: none 이라 이 두 줄이 없으면 단추가 화면에서는 보이지만 손가락·마우스가 캔버스로 새어 아무것도 안 눌린다(사장님 2026-11-27 «닫기가 작동 안 해») */
 #askBar { pointer-events: auto; }
+/* 긴 설명글은 기본 2줄만 보이고 «더보기»로 전체를 본다(사장님 2026-11-29) — 순례자 머리(화면 절반쯤)를 가리지 않게 펼친 글도 화면 위 34%까지만 */
+#askBar p.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: none; }
+#askBar button.ask-more { background: transparent; color: #ffe9b8; }
 
