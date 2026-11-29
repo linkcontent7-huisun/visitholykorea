@@ -22,6 +22,7 @@ import type { Interactable, SpaceBuild } from './spaces/types.ts';
 import { Player } from './player.ts';
 import { Sound } from './audio.ts';
 import { Net } from './net.ts';
+import { createNightStars } from './stars.ts';
 import { createBarrier } from './barrier.ts';
 import { createPrayerFloat, fakePrayers, demoBigColors } from './demo.ts';
 import { createPilgrimLights, SANCTUARY_LIGHTS } from './lights.ts';
@@ -166,6 +167,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * 0.52, 1.0 );');
   sky.material.needsUpdate = true;
   scene.add(sky);
+  // 밤하늘 별(2026-11-29 사장님): 시간 슬라이더를 저녁~밤까지 밀면 서서히 뜬다. 낮(≤19시)에는 그리지 않는다
+  const nightStars = createNightStars({ low: touch, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25), viewH: () => innerHeight });
+  scene.add(nightStars.object);
+  const FOG_DAY = new THREE.Color(0xc4cfd8), FOG_NIGHT = new THREE.Color(0x0a0f1d);
+  let nightLevel = 0;
   // v2: 하늘을 주변광으로 — 같은 하늘 재질을 작은 장면에 하나 더 두고 PMREM 으로 굽는다(해 높이가 바뀔 때만)
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
@@ -540,7 +546,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function setHour(h: number) {
     const k = (h - 6) / 13;
     // 서울 11월 초 남중 고도 약 35° — 해가 낮아 창으로 드는 빛줄기가 길고 비스듬하다
-    const el = Math.max(0.035, Math.sin(Math.PI * k)) * THREE.MathUtils.degToRad(36);
+    let el = Math.max(0.035, Math.sin(Math.PI * k)) * THREE.MathUtils.degToRad(36);
+    // 저녁~밤(19시 이후): 해가 지평선 아래로 내려가고 하늘이 어두워지며 별이 뜬다. 19시 이전 값은 그대로
+    nightLevel = THREE.MathUtils.smoothstep(h, 19.2, 21.5);
+    if (h > 19) el = THREE.MathUtils.lerp(el, -THREE.MathUtils.degToRad(20), THREE.MathUtils.smoothstep(h, 19, 21.5));
+    nightStars.setNight(nightLevel); (scene.fog as THREE.Fog).color.copy(FOG_DAY).lerp(FOG_NIGHT, nightLevel);
     const az = Math.PI * k;
     sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), 0.55 * Math.sin(az) * Math.cos(el)).normalize();
     su.sunPosition.value.copy(sunDir);
@@ -1501,6 +1511,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i]; sp.age += dt; sp.m.scale.setScalar(1 + sp.age * 4); (sp.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 * (1 - sp.age / 0.7)); if (sp.age > 0.7) { scene.remove(sp.m); sp.m.geometry.dispose(); (sp.m.material as THREE.Material).dispose(); sparks.splice(i, 1); } }
       barrier.update(t);
       demoTick?.(t);
+      nightStars.update(t, camera.position);
       lights.update(t, dt, lightsAt.set(player.pos.x, player.pos.y, player.pos.z), 1, lightsFwd.set(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw)));
       // 종 줄은 «종 줄 놀이로 줄을 잡고 있을 때»만 손으로 끌려온다. 성수 찍기(십자성호)도 카메라를 고정(camFix)하므로 camFix 만으로 판단하면 종 줄이 손에 딸려와 «막대기»처럼 보인다(사장님 2026-11-25)
       if (camFix && me.holdRope && space.fx?.ropeGrab) {
@@ -1565,7 +1576,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       sun.intensity = 3.4 * sunStrength * (0.06 + 0.94 * outdoor);
       // 실내는 따뜻하고 고르게(VR: 그늘진 측랑도 어둡지 않다), 바깥은 하늘빛
       // 실내 고른 빛은 낮게 — 그늘이 살아야 창으로 드는 햇살 빛줄기가 보인다(조명 복원 2026-11-09)
-      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor); // v3-3: 바깥 그늘에 하늘빛 채움 조금 더
+      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.7 * nightLevel); // v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
       hemi.color.copy(HEMI_IN_SKY).lerp(HEMI_OUT_SKY, outdoor); hemi.groundColor.copy(HEMI_IN_GND).lerp(HEMI_OUT_GND, outdoor);
       scene.environmentIntensity = ENV_K * (0.08 + 0.92 * outdoor * (0.35 + 0.65 * sunStrength));
       // 그림자 상자를 내 자리로(2 m 격자에 맞춰 움직여 그림자 가장자리가 떨리지 않게)
