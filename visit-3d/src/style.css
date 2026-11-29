@@ -235,4 +235,8 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 /* 봉헌초 카드 맨 위 «내 기도 지향 쓰기»(사장님 2026-11-29): 파스텔 핑크 장미색, 눈에 띄게 */
 #cardActions button.pray-own { background: #f8c3d3; color: #5a1f36; border: 1px solid #e58aa8; font-weight: 800; box-shadow: 0 0 0 3px rgba(248, 195, 211, .28); flex: 1 1 100%; font-size: 15px; }
 #cardActions button.pray-own:disabled { opacity: .5; }
-
+/* 설명 말풍선을 반투명하게 — 뒤의 순례자와 성당이 비쳐 보이게, 글은 그림자로 읽히게(사장님 2026-11-29) */
+#askBar { background: rgba(24, 17, 6, .55); box-shadow: 0 6px 22px rgba(0,0,0,.25); text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.7); }
+#askBar button { text-shadow: none; }
+/* 말풍선이 떠 있는 동안 위쪽 길 안내 줄은 숨긴다(말풍선 뒤로 비쳐 두 장처럼 보였다) */
+#hud:has(#askBar:not([hidden])) #quest { display: none; }
