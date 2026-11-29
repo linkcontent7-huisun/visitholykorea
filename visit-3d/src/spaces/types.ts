@@ -19,6 +19,8 @@ export interface Interactable {
   group?: string[];
   /** 머리 위 떠 있는 안내 표지(아이콘 + 짧은 말) */
   badge?: string;
+  /** 기도 자리: 상(像) 정면에 서서 상을 바라보는 자리(성모 동굴의 성모상) — pos 에 서서 look 을 바라본다 */
+  stand?: { pos: THREE.Vector3; look: THREE.Vector3 };
   /** 하이라이트 · 거리 계산 기준점 */
   anchor: THREE.Vector3;
 }
