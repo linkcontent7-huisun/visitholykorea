@@ -889,7 +889,9 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     mary.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     reg.add(mary.children as THREE.Object3D[], { kind: 'info', id: 'mary', title: '성모 동굴', badge: '🙏 성모 동굴',
       body: '프랑스 루르드의 성모 발현 동굴을 본뜬 성모 동굴입니다. 순례자들은 이 앞에서 기도하고, 옆 유리 봉헌함에 초를 켭니다. (시범 모델 — 실제 동굴의 모양·크기·위치를 그대로 옮긴 것은 아닙니다)',
-      anchor: new THREE.Vector3(mx, 3.9, mz) });
+      anchor: new THREE.Vector3(mx, 3.9, mz),
+      // 성모상 정면 기도 자리(사장님 2026-11-29): 상의 세계 위치와 앞 방향을 동굴 방향(myaw)에서 계산 — 상 앞 1.8 m 중앙선에 서서 상을 바라본다
+      stand: (() => { const cs = Math.cos(myaw), sn = Math.sin(myaw); const sx = mx + cs * 1.9 + sn * -0.75, sz = mz - sn * 1.9 + cs * -0.75; return { pos: new THREE.Vector3(sx + sn * 1.8, 0, sz + cs * 1.8), look: new THREE.Vector3(sx, 1.4, sz) }; })() });
     // 돌 제대 탁자 + 꽃(동굴 입 앞)
     // 제단 — 실제 사진처럼 회색 결이 있는 흰 대리석 상자 + 조금 튀어나온 윗판, 위에 꽃병(사장님 확정)
     const whiteMarble = (() => { // 흰 바탕에 엷은 회색 결이 흐르는 대리석(바닥용 체크 대리석과 다름)

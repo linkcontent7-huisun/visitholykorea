@@ -745,6 +745,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   let guideIdle = 0, guideTried = false, maryAsked = false, wasInside = false, prayUntil = 0, askKind: 'mary' | 'bell' | null = null;
   const doorIa = () => space?.interactables.find((i) => i.kind === 'door');
   const grottoIa = () => space?.interactables.find((i) => i.kind === 'candle' && i.title.includes('성모'));
+  const maryStand = () => space?.interactables.find((i) => i.id === 'mary')?.stand ?? null;   // 성모상 정면 기도 자리
   const altarIa = () => space?.interactables.find((i) => i.kind === 'candle' && i.title.includes('제대'));
   const bellIa = () => space?.interactables.find((i) => i.kind === 'bell');
   const fontIa = () => space?.interactables.find((i) => i.kind === 'font');
@@ -843,15 +844,16 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function goMary() {
     const g = grottoIa(); if (!g) { goDoor(); return; }
     guideIdle = Infinity; guideWalk = true; toast('성모상 앞으로 갑니다 — 움직이면 멈춥니다');
-    standBefore(g, 1.8, maryArrive);
+    const st = maryStand();
+    if (st) { arrive = maryArrive; setMoveTarget(st.pos.clone().setY(player.pos.y)); } else standBefore(g, 1.8, maryArrive);   // 성모상 정면 중앙선에 서서 상을 바라본다
   }
   function maryArrive() {
     if (maryAsked || quest !== 'mary') return;
-    maryAsked = true; const g = grottoIa(); if (g) faceTo(g.anchor);
+    maryAsked = true; const g = grottoIa(); const st = maryStand(); if (st) faceTo(st.look); else if (g) faceTo(g.anchor);   // 성모님을 똑바로 바라본다
     setGuide(null);
     askBar('성모님 앞입니다. 잠시 기도하거나 봉헌초를 올려 보세요.', [
       { label: '🕯️ 봉헌초 올리기', on: () => { const g2 = grottoIa(); if (!g2) return goDoor(); candleGroup = g2.group ?? null; candleTitle = g2.title; openCandleCard(); askKind = 'mary'; } },
-      { label: '🙏 잠시 기도하기', on: () => { prayUntil = performance.now() + 4200; setTimeout(() => goDoor(), 4400); } },
+      { label: '🙏 잠시 기도하기', on: () => { const s2 = maryStand(); if (s2) faceTo(s2.look); prayUntil = performance.now() + 3000; setTimeout(() => goDoor(), 3300); } },   // 성모님을 바라보며 3초 기도(사장님 2026-11-29)
       { label: '다음으로', on: () => goDoor() },
     ], () => goDoor());
   }
@@ -1633,7 +1635,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           const busy = joy.length() > 0.1 || keys.size > 0 || !!moveTarget || !!pendingAct || cardOpen() || ringing || crossing || !!intro;
           if (busy) guideIdle = now;
           if (guideIdle !== Infinity && now - guideIdle >= GUIDE_IDLE_MS) goMary();
-          else if (gi && Math.hypot(gi.anchor.x - player.pos.x, gi.anchor.z - player.pos.z) < 2.6 && !cardOpen()) maryArrive();
+          else if (gi && !cardOpen() && (maryStand() ? Math.hypot(maryStand()!.pos.x - player.pos.x, maryStand()!.pos.z - player.pos.z) < 0.5 : Math.hypot(gi.anchor.x - player.pos.x, gi.anchor.z - player.pos.z) < 2.6)) maryArrive();
         }
         if (askKind === 'mary' && !cardOpen()) { askKind = null; setTimeout(() => goDoor(), 700); }
         me.pray = !!player.sitting || performance.now() < prayUntil;
