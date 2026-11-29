@@ -1192,8 +1192,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       }
     };
     const actions: { label: string; on: () => void; disabled?: boolean }[] = INTENTIONS.map((label, i) => ({ label, disabled: !free, on: () => light(i) }));
-    // v3-6: 직접 쓰는 기도 — 누르면 아래 글상자가 열린다(40자, 욕설·연락처는 걸러진다)
-    actions.push({ label: '✍️ 직접 쓰기', disabled: !free, on: () => { write.classList.toggle('open'); if (write.classList.contains('open')) ta.focus(); } });
+    // v3-6: 직접 쓰는 기도 — 누르면 글상자가 열린다(40자, 욕설·연락처는 걸러진다). 사장님 2026-11-29: 목록 **맨 위**로 올리고 파스텔 핑크 장미색으로 눈에 띄게(맨 아래 «직접 쓰기»는 이 칸으로 합침)
+    actions.unshift({ label: '✍️ 내 기도 지향 쓰기', disabled: !free, on: () => { write.classList.toggle('open'); if (write.classList.contains('open')) ta.focus(); } });
     if (siteId && !loggedIn && sharesMainSession) {
       actions.push({ label: '로그인하고 7일 동안 켜 두기', on: () => { location.href = '/login'; } });
     }
@@ -1212,7 +1212,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       light(INTENTIONS.length - 1, text); // 번호는 마지막 기도로 두고 글을 함께 보낸다(예전 서버에서는 그 기도 문구로 보인다)
     });
     write.append(ta, cnt, go);
-    $('cardActions').append(write);
+    const ownBtn = $('cardActions').firstElementChild as HTMLElement | null;   // 맨 위 «내 기도 지향 쓰기» 바로 아래에 글상자가 열린다
+    if (ownBtn) { ownBtn.classList.add('pray-own'); ownBtn.after(write); } else $('cardActions').append(write);
   }
 
   function openArtCard(ia: Interactable) {
