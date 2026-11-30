@@ -92,16 +92,28 @@ describe('설치 상태(getInstallState)', () => {
 
 describe('네이버 앱 안 브라우저 (2026-11-30)', () => {
   it('네이버 앱 User-Agent 면 true', () => {
-    mockNavigator({ userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.4)' });
+    mockNavigator({
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.4)',
+    });
     expect(isOtherInAppBrowser()).toBe(true);
   });
   it('크롬은 false', () => {
-    mockNavigator({ userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' });
+    mockNavigator({
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
+    });
     expect(isOtherInAppBrowser()).toBe(false);
   });
   it('크롬으로 여는 주소는 같은 화면을 가리키고, 크롬이 없으면 원래 주소로 돌아온다', () => {
     const url = chromeIntentUrl('https://www.visitholykorea.com/menu?x=1');
-    expect(url.startsWith('intent://www.visitholykorea.com/menu?x=1#Intent;scheme=https;package=com.android.chrome;')).toBe(true);
-    expect(url).toContain('S.browser_fallback_url=https%3A%2F%2Fwww.visitholykorea.com%2Fmenu%3Fx%3D1');
+    expect(
+      url.startsWith(
+        'intent://www.visitholykorea.com/menu?x=1#Intent;scheme=https;package=com.android.chrome;',
+      ),
+    ).toBe(true);
+    expect(url).toContain(
+      'S.browser_fallback_url=https%3A%2F%2Fwww.visitholykorea.com%2Fmenu%3Fx%3D1',
+    );
   });
 });
