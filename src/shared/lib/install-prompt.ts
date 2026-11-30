@@ -51,7 +51,15 @@ export function subscribeInstallState(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-export type InstallResult = 'accepted' | 'dismissed' | 'installed' | 'ios' | 'in-app' | 'manual';
+export type InstallResult =
+  | 'accepted'
+  | 'dismissed'
+  | 'installed'
+  | 'ios'
+  | 'in-app'
+  | 'other-in-app'
+  | 'opening-chrome'
+  | 'manual';
 
 /** 이미 홈 화면에서 실행 중인지 (설치된 앱 창). */
 export function isStandalone(): boolean {
@@ -66,6 +74,26 @@ export function isStandalone(): boolean {
 export function isInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+}
+
+/**
+ * 네이버·다음·밴드 앱 안 브라우저 — 설치 창도, 「홈 화면에 추가」 메뉴도 없다(사장님 2026-11-30: 네이버 앱에서 눌러도 안 됨).
+ * 카카오톡(위 isInAppBrowser)과 따로 둔다 — 설치 버튼을 누를 때만 쓰고, 배너·상태 계산은 바꾸지 않는다.
+ */
+export function isOtherInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /NAVER\(inapp|DaumApps|BAND\//i.test(navigator.userAgent);
+}
+
+export function isAndroid(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android/i.test(navigator.userAgent);
+}
+
+/** 안드로이드에서 지금 보는 화면을 크롬으로 연다. 크롬이 없으면 같은 주소를 그대로 연다. */
+export function chromeIntentUrl(href: string): string {
+  const u = new URL(href);
+  return `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(href)};end`;
 }
 
 export function isIos(): boolean {
@@ -86,6 +114,13 @@ export async function promptInstall(): Promise<InstallResult> {
     const { outcome } = await deferred.userChoice;
     if (outcome === 'accepted') deferred = null;
     return outcome;
+  }
+  if (isOtherInAppBrowser()) {
+    if (isAndroid()) {
+      window.location.href = chromeIntentUrl(window.location.href);
+      return 'opening-chrome';
+    }
+    return 'other-in-app';
   }
   return isIos() ? 'ios' : 'manual';
 }
