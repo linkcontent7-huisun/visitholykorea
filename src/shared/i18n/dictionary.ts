@@ -2576,6 +2576,22 @@ export const DICTIONARY = {
     pt: 'Indisponível dentro do KakaoTalk. Toque ⋮ → “Abrir noutro navegador” e tente de novo',
     it: 'Non disponibile dentro KakaoTalk. Tocca ⋮ → “Apri in un altro browser”, poi riprova',
   },
+  installOtherInAppHint: {
+    ko: '이 앱 안에서는 설치가 안 돼요. 메뉴(⋯)에서 「다른 브라우저로 열기」를 누른 뒤 다시 눌러 주세요',
+    en: 'Not available inside this app. Open the menu (⋯) → “Open in another browser”, then try again',
+    es: 'No disponible dentro de esta app. Menú (⋯) → «Abrir en otro navegador» y vuelve a intentarlo',
+    fr: 'Indisponible dans cette app. Menu (⋯) → « Ouvrir dans un autre navigateur », puis réessayez',
+    pt: 'Indisponível nesta app. Menu (⋯) → “Abrir noutro navegador” e tente de novo',
+    it: 'Non disponibile in questa app. Menu (⋯) → “Apri in un altro browser”, poi riprova',
+  },
+  installOpeningChrome: {
+    ko: '크롬으로 엽니다. 크롬에서 「홈 화면에 추가」를 한 번 더 눌러 주세요',
+    en: 'Opening in Chrome. Tap “Add to Home screen” there once more',
+    es: 'Abriendo en Chrome. Allí toca de nuevo «Añadir a pantalla de inicio»',
+    fr: 'Ouverture dans Chrome. Touchez de nouveau « Ajouter à l’écran d’accueil »',
+    pt: 'A abrir no Chrome. Toque novamente em “Adicionar à tela inicial”',
+    it: 'Apertura in Chrome. Tocca di nuovo “Aggiungi a schermata Home”',
+  },
   installManualHint: {
     ko: '브라우저 메뉴(⋮)에서 「홈 화면에 추가」를 눌러 주세요',
     en: 'Use the browser menu (⋮) → “Add to Home screen”',
