@@ -766,7 +766,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // ── 아기 천사의 말풍선: 안내줄·설명 글을 이 상자 하나로(사장님 2026-11-27). 자막(글)과 소리(읽어 주기)를 켜고 끌 수 있다(유튜브 자막처럼) ──
   const prefGet = (k: string, d: boolean) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } };
   const prefSet = (k: string, v: boolean) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 무시 */ } };
-  let ccOn = prefGet('vhk.cc', true), voiceOn = prefGet('vhk.say', false), bubbleKey = '', bubbleText = '';
+  let ccOn = true, /* «자막» 단추는 없앰(사장님 2026-11-30) — 글은 늘 보인다 */ voiceOn = prefGet('vhk.say', false), bubbleKey = '', bubbleText = '';
   const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
   function stopSpeech() { try { if (canSpeak) speechSynthesis.cancel(); } catch { /* 무시 */ } }
   function speak(t: string) {
@@ -790,7 +790,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const nm = document.createElement('span'); nm.className = 'ask-name'; nm.textContent = '🙏 순례 안내'; head.append(nm);
     const cc = document.createElement('button'); cc.type = 'button'; cc.className = 'ask-tog ask-cc'; cc.textContent = '자막'; cc.setAttribute('aria-label', '자막 켜기/끄기');
     cc.addEventListener('click', () => { ccOn = !ccOn; prefSet('vhk.cc', ccOn); renderBubbleText(); });
-    head.append(cc);
+    void cc;   // «자막» 단추는 붙이지 않는다(사장님 2026-11-30: 눌러도 바뀌는 것이 없어 고장처럼 보임)
     if (canSpeak) {
       const vo = document.createElement('button'); vo.type = 'button'; vo.className = 'ask-tog ask-vo'; vo.textContent = '🔊 소리'; vo.setAttribute('aria-label', '소리 켜기/끄기');
       vo.addEventListener('click', () => { voiceOn = !voiceOn; prefSet('vhk.say', voiceOn); if (voiceOn) speak(bubbleText); else stopSpeech(); renderBubbleText(); });
@@ -804,7 +804,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.label; el.addEventListener('click', () => { askEl.hidden = true; bubbleKey = ''; stopSpeech(); b.on(); }); row.append(el); }
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ask-x'; x.textContent = atBottom ? '접기' : '닫기'; x.setAttribute('aria-label', x.textContent);
     x.addEventListener('click', () => { clearTimeout(askTimer); askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); });
-    row.append(x); askEl.append(row); askEl.hidden = false;
+    if (!atBottom) row.append(x);   // 십자가의 길 글에는 오른쪽 아래 «접기»를 두지 않는다(사장님 2026-11-30) — 왼쪽 «더보기/접기»만
+    askEl.append(row); askEl.hidden = false;
     // 2줄 안에 다 들어가면 줄이지 않고, 넘치면 «더보기»를 보인다
     if (p.scrollHeight - p.clientHeight > 2) more.hidden = false; else p.classList.remove('clamp');
     if (auto) askTimer = window.setTimeout(() => { if (bubbleKey !== key || askEl.hidden) return; askEl.hidden = true; bubbleKey = ''; stopSpeech(); onDismiss?.(); }, 2000);
