@@ -27,6 +27,8 @@ export interface HeroSite {
   imageLicense?: string;
   /** CSS object-position. PC 히어로는 2.6:1 띠라 위아래가 잘린다 — 중요한 것이 위에 있으면 `50% 20%` 처럼 올린다. 없으면 가운데 */
   objectPosition?: string;
+  /** 사진 제공자 — 있으면 사진 오른쪽 아래에 아주 작게 나온다(사장님 2026-11-30: 「문창동성당 신정규 베드로 형제님 제공」) */
+  photoCredit?: string;
 }
 
 export const HERO_SITES: readonly HeroSite[] = [
@@ -50,12 +52,12 @@ export const HERO_SITES: readonly HeroSite[] = [
   },
   {
     id: '66e08f67-b761-40aa-9c6e-db6bd6efb6d6',
-    slug: 'gongseri-spring', // 9/19 대전교구 홍보국 제공 사진(봄 전경)으로 교체
+    slug: 'gongseri-sinjeonggyu', // 11/30 문창동성당 신정규 베드로 형제님 제공 사진으로 교체(파일 이름도 바꿈 — 캐시)
     name: '공세리성지성당',
     region: '대전',
     category: '성당',
-    imageSource: '대전교구 홍보국 제공',
-    imageLicense: '앱 사용 허락',
+    imageSource: '문창동성당 신정규 베드로 형제님 제공',
+    photoCredit: '문창동성당 신정규 베드로 형제님 제공',
   },
   {
     id: '7e9b0733-1c97-4d1c-beb0-fd7e9c6ab8c0',
