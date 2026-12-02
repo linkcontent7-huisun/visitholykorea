@@ -166,6 +166,7 @@ export default function HomePage() {
         name: site?.name ?? h.name,
         caption: `${region} · ${category}`,
         objectPosition: h.objectPosition,
+        photoCredit: h.photoCredit,
       };
     });
   }, [allSites, language, t]);

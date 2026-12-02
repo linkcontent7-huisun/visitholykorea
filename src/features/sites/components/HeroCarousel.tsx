@@ -13,6 +13,8 @@ export interface HeroSlide {
   caption: string;
   /** 사진 초점(CSS object-position). 없으면 가운데 */
   objectPosition?: string;
+  /** 사진 제공자(오른쪽 아래 작은 글씨) */
+  photoCredit?: string;
 }
 
 /**
@@ -157,6 +159,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 {slide.name}
               </h2>
             </div>
+            {slide.photoCredit && (
+              <p className="absolute bottom-1.5 right-2 text-[10px] leading-none text-white/80 [text-shadow:0_1px_4px_rgba(0,0,0,.7)]">
+                {slide.photoCredit}
+              </p>
+            )}
           </Link>
         ))}
       </div>
