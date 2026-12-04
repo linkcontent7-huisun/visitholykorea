@@ -152,7 +152,7 @@ export function SiteHero({
       </div>
 
       <div
-        className={`absolute bottom-10 left-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 ${isCollage ? 'pointer-events-none right-[calc(33.333%+0.75rem)]' : 'right-5 lg:right-8'}`}
+        className={`absolute bottom-10 left-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 ${isCollage ? `pointer-events-none right-[calc(33.333%+0.75rem)] ${collage.length >= 4 ? 'lg:right-[calc(50%+0.75rem)]' : ''}` : 'right-5 lg:right-8'}`}
       >
         <span className="inline-block rounded-full bg-brand-blue px-3 py-1 text-xs font-bold">
           {localizeDomainValue(site.category, t)}
