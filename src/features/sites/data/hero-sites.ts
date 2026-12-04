@@ -29,6 +29,8 @@ export interface HeroSite {
   objectPosition?: string;
   /** 사진 제공자 — 있으면 사진 오른쪽 아래에 아주 작게 나온다(사장님 2026-11-30: 「문창동성당 신정규 베드로 형제님 제공」) */
   photoCredit?: string;
+  /** true 면 사진을 자르지 않고 통째로 보이고, 남는 양옆은 같은 사진을 흐리게 깔아 채운다(사장님 2026-12-04: 공세리 — 성당이 잘리지 않게) */
+  showWhole?: boolean;
 }
 
 export const HERO_SITES: readonly HeroSite[] = [
@@ -58,6 +60,7 @@ export const HERO_SITES: readonly HeroSite[] = [
     category: '성당',
     imageSource: '문창동성당 신정규 베드로 형제님 제공',
     photoCredit: '문창동성당 신정규 베드로 형제님 제공',
+    showWhole: true,
   },
   {
     id: '7e9b0733-1c97-4d1c-beb0-fd7e9c6ab8c0',

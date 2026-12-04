@@ -15,6 +15,8 @@ export interface HeroSlide {
   objectPosition?: string;
   /** 사진 제공자(오른쪽 아래 작은 글씨) */
   photoCredit?: string;
+  /** 사진을 자르지 않고 통째로(양옆은 같은 사진을 흐리게 깔아 채움) */
+  showWhole?: boolean;
 }
 
 /**
@@ -130,12 +132,23 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             aria-hidden={i >= count || undefined}
             tabIndex={i >= count ? -1 : undefined}
           >
+            {slide.showWhole && (
+              // 넓은 PC 띠에서 남는 양옆 — 같은 사진(작은 판)을 크게 흐려 깐다
+              <img
+                src={heroImageSrc(slide.slug, 800)}
+                alt=""
+                aria-hidden
+                className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-90"
+                loading={i === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            )}
             <img
               src={heroImageSrc(slide.slug, 800)}
               srcSet={`${heroImageSrc(slide.slug, 800)} 800w, ${heroImageSrc(slide.slug, 1280)} 1280w`}
               sizes="100vw"
               alt=""
-              className="h-full w-full object-cover"
+              className={`relative h-full w-full ${slide.showWhole ? 'object-contain' : 'object-cover'}`}
               style={slide.objectPosition ? { objectPosition: slide.objectPosition } : undefined}
               fetchPriority={i === 0 ? 'high' : 'low'}
               loading={i === 0 ? 'eager' : 'lazy'}
