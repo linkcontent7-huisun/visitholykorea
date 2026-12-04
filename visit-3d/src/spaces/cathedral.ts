@@ -919,8 +919,10 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     for (let k = 0; k < 14; k++) kit.add(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: [0xf4f0e8, 0xf2a0b8, 0xe8c547, 0xd0505a][k % 4], roughness: 0.8 }), { parent: g, pos: [-0.2 + (k % 7 - 3) * 0.045, 1.42 + (k % 3) * 0.04, 0.35 + (k > 6 ? 0.05 : -0.04)], dynamic: true, shadow: false }); // 꽃병에 꽂힌 꽃
     {
       const bw = new THREE.MeshStandardMaterial({ color: 0xebe7df, roughness: 0.5 });
-      const bern = new THREE.Group(); bern.position.set(-2.9, 0, 2.4);
-      bern.rotation.y = Math.atan2(1.9 - -2.9, -0.75 - 2.4); // 성모상 쪽을 본다
+      // 2026-12-04 사장님: 봉헌함 정면을 비워 순례자가 봉헌함 앞에 서도록 상을 오른쪽(동굴 가운데 쪽)으로 1 m 비켰다(옛 자리 -2.9, 2.4)
+      const BX = -1.9, BZ = 2.5;
+      const bern = new THREE.Group(); bern.position.set(BX, 0, BZ);
+      bern.rotation.y = Math.atan2(1.9 - BX, -0.75 - BZ); // 성모상 쪽을 본다
       g.add(bern); bern.userData.dynamic = true;
       // 받침 · 무릎 꿇은 다리(정강이는 바닥에, 넓적다리는 곧게) · 치마 · 몸 · 머릿수건 · 우러른 얼굴 · 가슴 앞 모은 손
       bern.add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.8), bw).translateY(0.06));
@@ -980,6 +982,12 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     const cpos = new THREE.Vector3(mx + off.x, 0, mz + off.z);
     outdoorCandles = candleStand(kit, M, reg, cpos, myaw, allIds.slice(6),
       '성모 동굴 봉헌초', '성모님께 지향을 맡기며 붉은 유리컵 초를 하나 켭니다. 켜진 초는 이곳에 함께 있는 모두에게 보입니다.', '🕯️ 성모님께 초 봉헌', true);
+    // 2026-12-04 사장님: 성모상 앞에서 왼쪽으로 곧게 걸어가(동굴 뒤로 돌지 않게) 봉헌함 정면에 서서 봉헌함을 바라본다
+    {
+      const L = (x: number, z: number) => { const o = new THREE.Vector3(x, 0, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), myaw); return new THREE.Vector3(mx + o.x, 0, mz + o.z); };
+      const ia = reg.interactables.find((i) => i.kind === 'candle' && i.title === '성모 동굴 봉헌초');
+      if (ia) { ia.stand = { pos: L(-3.4, 1.35), look: cpos.clone().setY(1.1) }; ia.via = [L(-2.6, 1.25)]; }
+    }
   }
 
   // ── 앞마당 가을 꽃밭 — 국화·코스모스·맨드라미가 핀 낮은 화단(돌 테두리) ──

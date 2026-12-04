@@ -21,6 +21,8 @@ export interface Interactable {
   badge?: string;
   /** 기도 자리: 상(像) 정면에 서서 상을 바라보는 자리(성모 동굴의 성모상) — pos 에 서서 look 을 바라본다 */
   stand?: { pos: THREE.Vector3; look: THREE.Vector3 };
+  /** stand 로 갈 때 길찾기 대신 곧게 지나가는 경유지(성모 동굴 봉헌함: 성모상 앞에서 왼쪽으로) */
+  via?: THREE.Vector3[];
   /** 하이라이트 · 거리 계산 기준점 */
   anchor: THREE.Vector3;
 }

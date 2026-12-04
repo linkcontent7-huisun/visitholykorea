@@ -456,7 +456,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         e.stopPropagation();
         const d = ia.anchor.distanceTo(player.pos.clone().setY(player.pos.y + 1));
         const hit = { ia, hit: { distance: d } as THREE.Intersection };
-        if (d < 3.0) act(hit); else { pendingAct = hit; setMoveTarget(ia.anchor.clone().setY(player.pos.y)); }
+        if (d < 3.0 || ia.via) act(hit); else { pendingAct = hit; setMoveTarget(ia.anchor.clone().setY(player.pos.y)); }   // 경유지가 있는 곳(성모 동굴 봉헌함)은 act 가 정해진 길로 데려간다
       });
       const wrap = document.createElement('div'); wrap.append(el); // CSS2D 가 바깥 상자의 transform 을 쓰므로 흔들림은 안쪽에
       const o = new CSS2DObject(wrap);
@@ -694,11 +694,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const anchorOf = (f: (ia: Interactable) => boolean) => space?.interactables.find(f)?.anchor ?? null;
   const stationAnchor = (k: number) => anchorOf((ia) => ia.id === `station${k}`);
   /** 여러 자리를 차례로 걸어간다(막히면 거기서 멈춘다 — 벽은 뚫지 않는다) */
-  function walkVia(pts: THREE.Vector3[], done: () => void) {
+  function walkVia(pts: THREE.Vector3[], done: () => void, direct = false) {
     const step = (i: number) => {
       if (i >= pts.length) { done(); return; }
       arrive = () => step(i + 1);
-      setMoveTarget(pts[i]);
+      setMoveTarget(pts[i], direct);
     };
     step(0);
   }
@@ -835,6 +835,15 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     arrive = done; setMoveTarget(stand);
   }
   const faceTo = (p: THREE.Vector3) => { bodyYaw = Math.atan2(-(p.x - player.pos.x), -(p.z - player.pos.z)); };
+  /** 서는 자리(stand)가 정해진 봉헌함: 경유지를 곧게 지나(길찾기가 동굴 뒤로 돌지 않게) 정면에 서서 봉헌함을 바라본 뒤 done — 사장님 2026-12-04 */
+  function goStand(ia: Interactable, done: () => void) {
+    const st = ia.stand!, y = player.pos.y;
+    const pts = [...(ia.via ?? []), st.pos].map((v) => v.clone().setY(y));
+    const fin = () => { faceTo(st.look); player.yaw = bodyYaw - 0.5; done(); };   // 화면은 순례자 왼쪽 뒤(기도 상 반대쪽)에서 봉헌함을 보게 돌린다(몸에 가리지 않고 켜지는 초가 보이게)
+    if (Math.hypot(st.pos.x - player.pos.x, st.pos.z - player.pos.z) < 0.4) { fin(); return; }
+    if (Math.hypot(pts[0]!.x - player.pos.x, pts[0]!.z - player.pos.z) < 6) walkVia(pts, fin, true);   // 성모상 앞처럼 가까우면 곧게
+    else { arrive = () => walkVia(pts.slice(1), fin, true); setMoveTarget(pts[0]!); }                 // 멀면 첫 경유지까지는 길 따라
+  }
 
 
   // (아기 천사 가이드봇은 사장님 2026-11-28 지시로 삭제했다 — 사이트가 무거워진다. 안내는 말풍선(askBar)으로만 한다)
@@ -866,7 +875,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     maryAsked = true; const g = grottoIa(); const st = maryStand(); if (st) faceTo(st.look); else if (g) faceTo(g.anchor);   // 성모님을 똑바로 바라본다
     setGuide(null);
     askBar('성모님 앞입니다. 잠시 기도하거나 봉헌초를 올려 보세요.', [
-      { label: '🕯️ 봉헌초 올리기', on: () => { const g2 = grottoIa(); if (!g2) return goDoor(); candleGroup = g2.group ?? null; candleTitle = g2.title; openCandleCard(); askKind = 'mary'; } },
+      { label: '🕯️ 봉헌초 올리기', on: () => {
+        const g2 = grottoIa(); if (!g2) return goDoor();
+        const open = () => { candleGroup = g2.group ?? null; candleTitle = g2.title; openCandleCard(); askKind = 'mary'; };
+        if (g2.stand) { guideWalk = true; goStand(g2, open); } else open();   // 성모상 앞에서 왼쪽으로 걸어가 봉헌함 정면에 선 뒤 연다(사장님 2026-12-04)
+      } },
       { label: '🙏 잠시 기도하기', on: () => { const s2 = maryStand(); if (s2) faceTo(s2.look); prayUntil = performance.now() + 3000; setTimeout(() => goDoor(), 3300); } },   // 성모님을 바라보며 3초 기도(사장님 2026-11-29)
       { label: '다음으로', on: () => goDoor() },
     ], () => goDoor());
@@ -1059,7 +1072,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const hit = farPick(cx, cy);
     if (hit) {
       const d = hit.ia.anchor.distanceTo(player.pos.clone().setY(player.pos.y + 1));
-      if (d < 3.0 || firstPerson()) { act(hit); return; }
+      if (d < 3.0 || firstPerson() || hit.ia.via) { act(hit); return; }
       pendingAct = hit;
       setMoveTarget(hit.ia.anchor.clone().setY(player.pos.y));
       return;
@@ -1068,13 +1081,13 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const g = space.bvh.raycastFirst(raycaster.ray, THREE.DoubleSide);
     if (g && g.distance < 80 && (!g.face || Math.abs(g.face.normal.y) > 0.45)) { pendingAct = null; setMoveTarget(g.point); }
   }
-  function setMoveTarget(p: THREE.Vector3) {
+  function setMoveTarget(p: THREE.Vector3, direct = false) {
     if ((ringing && !arrive) || crossing) return; // 줄을 잡고 있는 동안, 십자성호를 긋는 동안은 걷지 않는다
     if (player.sitting) player.stand();
     stopTour();
     moveTarget = p.clone(); moveStuck = 0; moveWps = [];
-    // 벽을 피해 길을 따라 간다(길 찾기) — 길이 없으면 예전처럼 곧게 간다
-    if (nav) {
+    // 벽을 피해 길을 따라 간다(길 찾기) — 길이 없으면 예전처럼 곧게 간다. direct 면 길찾기 없이 곧게(정해진 경유지)
+    if (nav && !direct) {
       const path = nav.find(player.pos, p);
       if (path && path.length) { moveTarget = path[0]!.clone(); moveWps = path.slice(1).map((v) => v.clone()); }
     }
@@ -1138,7 +1151,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         else beginCross(anchor);
         break;
       }
-      case 'candle': candleGroup = ia.group ?? null; candleTitle = ia.title; openCandleCard(); break;
+      case 'candle': {
+        const open = () => { candleGroup = ia.group ?? null; candleTitle = ia.title; openCandleCard(); };
+        if (ia.stand) goStand(ia, open); else open();   // 성모 동굴 봉헌함: 정면 자리로 걸어가 선 뒤 연다
+        break;
+      }
       case 'info': if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
       case 'art': openArtCard(ia); break;
       case 'seat': {
@@ -1707,7 +1724,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           if (guideIdle !== Infinity && now - guideIdle >= GUIDE_IDLE_MS) goMary();
           else if (gi && !cardOpen() && (maryStand() ? Math.hypot(maryStand()!.pos.x - player.pos.x, maryStand()!.pos.z - player.pos.z) < 0.5 : Math.hypot(gi.anchor.x - player.pos.x, gi.anchor.z - player.pos.z) < 2.6)) maryArrive();
         }
-        if (askKind === 'mary' && !cardOpen()) { askKind = null; setTimeout(() => goDoor(), 700); }
+        if (askKind === 'mary' && !cardOpen()) { askKind = null; setTimeout(() => goDoor(), 2500); }   // 켜진 초를 잠깐 바라본 뒤 문으로(사장님 2026-12-04, 옛 0.7초)
         me.pray = !!player.sitting || performance.now() < prayUntil;
         checkExit();
         if (quest !== 'stations' && !stationMini.hidden) stationMini.hidden = true;
