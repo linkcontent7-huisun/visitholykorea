@@ -4,7 +4,8 @@ import { SiteThumbnail } from '@/features/sites/components/SiteThumbnail';
 import type { TourApiSpot } from '@/shared/api/tour-api';
 import { fillPlaceholders, type TranslationKey } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { haversineKm, kakaoPlaceUrl } from '@/shared/lib/geo';
+import { haversineKm } from '@/shared/lib/geo';
+import { naverPlaceUrl } from '@/shared/lib/map-links';
 import { Button } from '@/shared/components/ui/Button';
 import type { TimeBudget } from '../api/course-matching';
 import type { Candidate } from '../hooks/use-candidate-plans';
@@ -47,7 +48,7 @@ function SpotLink({
   const km = spotDistanceKm(candidate, spot);
   return (
     <a
-      href={kakaoPlaceUrl(spot.title, Number(spot.mapy), Number(spot.mapx))}
+      href={naverPlaceUrl(spot.title, spot.addr1)} // 네이버 지도의 장소 설명 화면(사장님 2026-12-04, 옛 카카오맵 위치)
       target="_blank"
       rel="noreferrer noopener"
       className="group block"

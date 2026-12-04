@@ -163,3 +163,17 @@ describe('네이버지도 웹 — 같은 이름의 다른 곳 피하기 (점검 
     expect(decodeURIComponent(naver.url)).toMatch(/search\/천호성지$/);
   });
 });
+
+describe('naverPlaceUrl — 둘러볼 곳·일정 장소의 설명 화면(사장님 2026-12-04)', () => {
+  it('이름에 시·군·구를 붙여 네이버 지도 검색으로 연다(길찾기 아님)', async () => {
+    const { naverPlaceUrl } = await import('./map-links');
+    const url = naverPlaceUrl('솔뫼성지', '충청남도 당진시 우강면 솔뫼로 132');
+    expect(url.startsWith('https://map.naver.com/p/search/')).toBe(true);
+    expect(decodeURIComponent(url)).toContain('솔뫼성지 당진시');
+    expect(url).not.toContain('route');
+  });
+  it('주소가 없으면 이름만', async () => {
+    const { naverPlaceUrl } = await import('./map-links');
+    expect(decodeURIComponent(naverPlaceUrl('명동성당'))).toBe('https://map.naver.com/p/search/명동성당');
+  });
+});

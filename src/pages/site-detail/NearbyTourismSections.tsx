@@ -7,7 +7,8 @@ import { ScrollHintRow } from '@/shared/components/ui/ScrollHintRow';
 import { SectionHeading } from '@/shared/components/ui/SectionHeading';
 import { SquircleSurface } from '@/shared/components/ui/SquircleSurface';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { kakaoDirectionsUrl } from '@/shared/lib/geo';
+import { fillPlaceholders } from '@/shared/i18n/dictionary';
+import { naverPlaceUrl } from '@/shared/lib/map-links';
 import type { HolySite } from '@/shared/types/domain';
 
 /** 가는 김에 둘러볼 곳 — 레포츠·쇼핑은 도보권 밖으로 벗어나는 유형이라 뺀다(사장님 지적, 2026-09-17) */
@@ -72,12 +73,12 @@ export function NearbyTourismSections({ site }: { site: HolySite }) {
                       <SquircleSurface
                         as="a"
                         key={spot.contentid}
-                        // 이름 검색은 정확한 장소로 안 이어질 때가 있었다(사장님 지적,
-                        // 2026-09-17) — 좌표가 있으니 길찾기로 보낸다. 목적지가 곧 정답이다.
-                        href={kakaoDirectionsUrl(spot.title, Number(spot.mapy), Number(spot.mapx))}
+                        // 누르면 내비가 아니라 네이버 지도의 그 장소 설명 화면(사장님 2026-12-04).
+                        // 9/17 「이름 검색은 엉뚱한 곳」 지적이 있어 이름에 시·군·구를 붙여 찾는다. 길찾기는 네이버 화면에서
+                        href={naverPlaceUrl(spot.title, spot.addr1)}
                         target="_blank"
                         rel="noreferrer noopener"
-                        aria-label={`${spot.title} 길찾기`}
+                        aria-label={fillPlaceholders(t('viewOnKakaoMap'), { title: spot.title })}
                         borderColor="var(--color-app-border)"
                         borderClassName="transition-colors group-hover:stroke-brand-blue"
                         className="group w-44 flex-shrink-0 overflow-hidden bg-white text-left"
