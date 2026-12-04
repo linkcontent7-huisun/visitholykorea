@@ -174,6 +174,8 @@ describe('naverPlaceUrl — 둘러볼 곳·일정 장소의 설명 화면(사장
   });
   it('주소가 없으면 이름만', async () => {
     const { naverPlaceUrl } = await import('./map-links');
-    expect(decodeURIComponent(naverPlaceUrl('명동성당'))).toBe('https://map.naver.com/p/search/명동성당');
+    expect(decodeURIComponent(naverPlaceUrl('명동성당'))).toBe(
+      'https://map.naver.com/p/search/명동성당',
+    );
   });
 });
