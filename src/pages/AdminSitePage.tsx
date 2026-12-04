@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { AdminGate } from '@/features/admin/components/AdminGate';
+import { SiteGalleryEditor } from '@/features/admin/components/SiteGalleryEditor';
 import {
   useRevertSite,
   useSiteDraft,
@@ -243,6 +244,9 @@ function SiteEditor() {
             라이선스 위반입니다.
           </p>
         </section>
+
+        {/* 사진 모음 — 사장님 2026-12-04 */}
+        <SiteGalleryEditor siteId={draft.id} />
 
         {/* 안내 글 */}
         <section className="rounded-lg bg-white p-4 shadow-sm">
