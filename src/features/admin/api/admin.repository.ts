@@ -319,7 +319,8 @@ export async function addGalleryPhoto(
   const { error: uploadError } = await supabase.storage
     .from('site-photos')
     .upload(path, photo, { upsert: false, contentType: 'image/jpeg' });
-  if (uploadError) return { success: false, error: toMessage(uploadError, '사진을 올리지 못했습니다.') };
+  if (uploadError)
+    return { success: false, error: toMessage(uploadError, '사진을 올리지 못했습니다.') };
 
   const { data: pub } = supabase.storage.from('site-photos').getPublicUrl(path);
   const { error } = await supabase.from('holy_site_photos').insert({
@@ -331,12 +332,16 @@ export async function addGalleryPhoto(
     image_license: nullable(input.license),
     sort_order: sortOrder,
   });
-  if (error) return { success: false, error: toMessage(error, '사진은 올라갔지만 모음에 넣지 못했습니다.') };
+  if (error)
+    return { success: false, error: toMessage(error, '사진은 올라갔지만 모음에 넣지 못했습니다.') };
   return { success: true };
 }
 
 /** 모음 사진의 장소 이름·출처 고치기 */
-export async function updateGalleryPhoto(photoId: string, input: GalleryPhotoInput): Promise<AdminResult> {
+export async function updateGalleryPhoto(
+  photoId: string,
+  input: GalleryPhotoInput,
+): Promise<AdminResult> {
   const { error } = await supabase
     .from('holy_site_photos')
     .update({
@@ -353,7 +358,10 @@ export async function updateGalleryPhoto(photoId: string, input: GalleryPhotoInp
 /** 순서 다시 매기기 — ids 순서대로 0,1,2… */
 export async function reorderGalleryPhotos(ids: string[]): Promise<AdminResult> {
   for (const [i, id] of ids.entries()) {
-    const { error } = await supabase.from('holy_site_photos').update({ sort_order: i }).eq('id', id);
+    const { error } = await supabase
+      .from('holy_site_photos')
+      .update({ sort_order: i })
+      .eq('id', id);
     if (error) return { success: false, error: toMessage(error, '순서를 바꾸지 못했습니다.') };
   }
   return { success: true };

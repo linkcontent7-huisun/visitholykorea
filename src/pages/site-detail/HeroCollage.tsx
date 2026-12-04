@@ -26,16 +26,36 @@ export function HeroCollage({ photos, alt }: { photos: CollagePhoto[]; alt: stri
       <div className="grid h-full w-full grid-cols-3 grid-rows-2 gap-0.5 bg-black">
         <Tile photo={photos[0]!} alt={alt} big onClick={() => setOpen(0)} priority />
         {small.map((p, i) => (
-          <Tile key={p.url} photo={p} alt={alt} onClick={() => setOpen(i + 1)} more={i === small.length - 1 && more > 0 ? more : 0} />
+          <Tile
+            key={p.url}
+            photo={p}
+            alt={alt}
+            onClick={() => setOpen(i + 1)}
+            more={i === small.length - 1 && more > 0 ? more : 0}
+          />
         ))}
       </div>
-      {open !== null && <PhotoLightbox photos={photos} start={open} alt={alt} onClose={() => setOpen(null)} />}
+      {open !== null && (
+        <PhotoLightbox photos={photos} start={open} alt={alt} onClose={() => setOpen(null)} />
+      )}
     </>
   );
 }
 
-function Tile({ photo, alt, big = false, onClick, more = 0, priority = false }: {
-  photo: CollagePhoto; alt: string; big?: boolean; onClick: () => void; more?: number; priority?: boolean;
+function Tile({
+  photo,
+  alt,
+  big = false,
+  onClick,
+  more = 0,
+  priority = false,
+}: {
+  photo: CollagePhoto;
+  alt: string;
+  big?: boolean;
+  onClick: () => void;
+  more?: number;
+  priority?: boolean;
 }) {
   return (
     <button
@@ -61,10 +81,14 @@ function Tile({ photo, alt, big = false, onClick, more = 0, priority = false }: 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
       )}
       {more > 0 && (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-black text-white">+{more}</span>
+        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-black text-white">
+          +{more}
+        </span>
       )}
       {photo.place && (
-        <span className={`absolute rounded bg-black/45 px-2 py-0.5 text-xs font-bold text-white backdrop-blur-sm ${big ? 'right-2 top-16 lg:top-20' : 'bottom-1.5 left-1.5'}`}>
+        <span
+          className={`absolute rounded bg-black/45 px-2 py-0.5 text-xs font-bold text-white backdrop-blur-sm ${big ? 'right-2 top-16 lg:top-20' : 'bottom-1.5 left-1.5'}`}
+        >
           {photo.place}
         </span>
       )}
@@ -73,16 +97,29 @@ function Tile({ photo, alt, big = false, onClick, more = 0, priority = false }: 
 }
 
 /** 화면 가득 넘겨 보기 — 밀거나 ‹ › · 키보드 ← → · Esc 로 닫기 */
-export function PhotoLightbox({ photos, start, alt, onClose }: { photos: CollagePhoto[]; start: number; alt: string; onClose: () => void }) {
+export function PhotoLightbox({
+  photos,
+  start,
+  alt,
+  onClose,
+}: {
+  photos: CollagePhoto[];
+  start: number;
+  alt: string;
+  onClose: () => void;
+}) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(start);
 
-  const go = useCallback((i: number) => {
-    const t = track.current;
-    if (!t) return;
-    const k = Math.max(0, Math.min(photos.length - 1, i));
-    t.scrollTo({ left: k * t.clientWidth, behavior: 'smooth' });
-  }, [photos.length]);
+  const go = useCallback(
+    (i: number) => {
+      const t = track.current;
+      if (!t) return;
+      const k = Math.max(0, Math.min(photos.length - 1, i));
+      t.scrollTo({ left: k * t.clientWidth, behavior: 'smooth' });
+    },
+    [photos.length],
+  );
 
   useEffect(() => {
     const t = track.current;
@@ -95,27 +132,54 @@ export function PhotoLightbox({ photos, start, alt, onClose }: { photos: Collage
     window.addEventListener('keydown', key);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+    return () => {
+      window.removeEventListener('keydown', key);
+      document.body.style.overflow = prev;
+    };
   }, [start, onClose, go, index]);
 
   const cur = photos[index];
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${alt} 사진`}>
+    <div
+      className="fixed inset-0 z-[70] flex flex-col bg-black"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${alt} 사진`}
+    >
       <div className="flex items-center justify-between px-4 py-3 text-white">
-        <span className="text-sm font-bold">{index + 1} / {photos.length}</span>
-        <button type="button" onClick={onClose} aria-label="닫기" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/15">
+        <span className="text-sm font-bold">
+          {index + 1} / {photos.length}
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="닫기"
+          className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/15"
+        >
           <X size={26} />
         </button>
       </div>
       <div
         ref={track}
-        onScroll={(e) => { const t = e.currentTarget; setIndex(Math.round(t.scrollLeft / Math.max(1, t.clientWidth))); }}
+        onScroll={(e) => {
+          const t = e.currentTarget;
+          setIndex(Math.round(t.scrollLeft / Math.max(1, t.clientWidth)));
+        }}
         className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto"
       >
         {photos.map((p) => (
-          <div key={p.url} className="flex h-full w-full shrink-0 snap-center items-center justify-center">
-            <img src={sizedImageUrl(p.url, 1600)} alt={p.place ? `${alt} — ${p.place}` : alt} className="max-h-full max-w-full object-contain" loading="lazy" decoding="async" />
+          <div
+            key={p.url}
+            className="flex h-full w-full shrink-0 snap-center items-center justify-center"
+          >
+            <img
+              src={sizedImageUrl(p.url, 1600)}
+              alt={p.place ? `${alt} — ${p.place}` : alt}
+              className="max-h-full max-w-full object-contain"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         ))}
       </div>
@@ -124,12 +188,22 @@ export function PhotoLightbox({ photos, start, alt, onClose }: { photos: Collage
         {cur?.credit && <p className="mt-1 text-xs text-white/60">{cur.credit}</p>}
       </div>
       {index > 0 && (
-        <button type="button" onClick={() => go(index - 1)} aria-label="이전 사진" className="absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white">
+        <button
+          type="button"
+          onClick={() => go(index - 1)}
+          aria-label="이전 사진"
+          className="absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white"
+        >
           <ChevronLeft size={28} />
         </button>
       )}
       {index < photos.length - 1 && (
-        <button type="button" onClick={() => go(index + 1)} aria-label="다음 사진" className="absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white">
+        <button
+          type="button"
+          onClick={() => go(index + 1)}
+          aria-label="다음 사진"
+          className="absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white"
+        >
           <ChevronRight size={28} />
         </button>
       )}

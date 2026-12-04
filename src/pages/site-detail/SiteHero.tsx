@@ -45,7 +45,15 @@ export function SiteHero({
   const photoCredit = photoCreditText(site.imageSource, site.imageLicense, language);
   // 사진 모음: 대표 사진(있으면) + 모음 사진. 두 장 이상일 때만 묶어 보인다
   const collage: CollagePhoto[] = [
-    ...(heroPhoto.url && !heroFailed ? [{ url: heroPhoto.url, place: null, credit: heroPhoto.fromPilgrim ? t('photoFromPilgrim') : photoCredit }] : []),
+    ...(heroPhoto.url && !heroFailed
+      ? [
+          {
+            url: heroPhoto.url,
+            place: null,
+            credit: heroPhoto.fromPilgrim ? t('photoFromPilgrim') : photoCredit,
+          },
+        ]
+      : []),
     ...gallery.map((g) => ({
       url: g.url,
       place: photoPlaceText(g.placeKey, g.placeLabel, language),
@@ -96,7 +104,9 @@ export function SiteHero({
           className="h-full w-full"
         />
       )}
-      {!isCollage && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />}
+      {!isCollage && (
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+      )}
       {/*
           글자가 놓이는 아래쪽만 한 겹 더 어둡게 깐다.
           위 그라디언트는 가운데가 투명해서, 명동대성당처럼 하늘·나무·계단이
@@ -104,7 +114,9 @@ export function SiteHero({
           겹쳐 보인다는 신고가 여기서 나왔다(2026-09-07 영어 모드 실측).
           사진을 통째로 어둡게 하지 않고 글자 자리만 덮는다.
         */}
-      {!isCollage && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />}
+      {!isCollage && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+      )}
 
       {/* 화살표만 있는 전용 단추 대신 다른 화면과 같은 「← 뒤로」를 쓴다(사장님 지적,
             2026-09-19: "뒤로 버튼 종류가 두 가지로 보인다") — 사진 위라 onDark 로만 다르다. */}
@@ -139,7 +151,9 @@ export function SiteHero({
         </button>
       </div>
 
-      <div className={`absolute bottom-10 left-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 ${isCollage ? 'pointer-events-none right-[calc(33.333%+0.75rem)]' : 'right-5 lg:right-8'}`}>
+      <div
+        className={`absolute bottom-10 left-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 ${isCollage ? 'pointer-events-none right-[calc(33.333%+0.75rem)]' : 'right-5 lg:right-8'}`}
+      >
         <span className="inline-block rounded-full bg-brand-blue px-3 py-1 text-xs font-bold">
           {localizeDomainValue(site.category, t)}
         </span>

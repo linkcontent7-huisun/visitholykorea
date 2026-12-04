@@ -28,16 +28,29 @@ export function SiteGalleryEditor({ siteId }: { siteId: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [picked, setPicked] = useState<{ blob: Blob; preview: string } | null>(null);
-  const [form, setForm] = useState<GalleryPhotoInput>({ placeKey: 'entrance', placeLabel: '', source: '', license: '' });
+  const [form, setForm] = useState<GalleryPhotoInput>({
+    placeKey: 'entrance',
+    placeLabel: '',
+    source: '',
+    license: '',
+  });
 
-  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.preview); }, [picked]);
+  useEffect(
+    () => () => {
+      if (picked) URL.revokeObjectURL(picked.preview);
+    },
+    [picked],
+  );
 
   const run = async (job: () => Promise<AdminResult>, ok: string) => {
     setBusy(true);
     const r = await job();
     setBusy(false);
-    setMsg(r.success ? { kind: 'ok', text: ok } : { kind: 'error', text: r.error ?? '실패했습니다.' });
-    if (r.success) await queryClient.invalidateQueries({ queryKey: queryKeys.sites.photos(siteId) });
+    setMsg(
+      r.success ? { kind: 'ok', text: ok } : { kind: 'error', text: r.error ?? '실패했습니다.' },
+    );
+    if (r.success)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.sites.photos(siteId) });
     return r.success;
   };
 
@@ -54,7 +67,9 @@ export function SiteGalleryEditor({ siteId }: { siteId: string }) {
   const add = async () => {
     if (!picked) return;
     const next = photos.length ? Math.max(...photos.map((p) => p.sortOrder)) + 1 : 0;
-    if (await run(() => addGalleryPhoto(siteId, picked.blob, form, next), '사진 모음에 넣었습니다.')) {
+    if (
+      await run(() => addGalleryPhoto(siteId, picked.blob, form, next), '사진 모음에 넣었습니다.')
+    ) {
       URL.revokeObjectURL(picked.preview);
       setPicked(null);
     }
@@ -70,9 +85,12 @@ export function SiteGalleryEditor({ siteId }: { siteId: string }) {
 
   return (
     <section className="rounded-lg bg-white p-4 shadow-sm">
-      <h2 className="mb-1 text-sm font-black text-slate-900">사진 모음 (상세 화면 맨 위에 모아 보임)</h2>
+      <h2 className="mb-1 text-sm font-black text-slate-900">
+        사진 모음 (상세 화면 맨 위에 모아 보임)
+      </h2>
       <p className="mb-3 text-[11px] font-bold leading-relaxed text-slate-400">
-        대표 사진이 첫 장, 여기 사진이 그 뒤에 붙습니다. 사진마다 장소를 고르면 6개 언어로 나오고, 목록에 없으면 직접 씁니다(한국어로만 보임).
+        대표 사진이 첫 장, 여기 사진이 그 뒤에 붙습니다. 사진마다 장소를 고르면 6개 언어로 나오고,
+        목록에 없으면 직접 씁니다(한국어로만 보임).
       </p>
 
       {isLoading ? (
@@ -98,7 +116,13 @@ export function SiteGalleryEditor({ siteId }: { siteId: string }) {
       )}
 
       <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-3">
-        {picked && <img src={picked.preview} alt="새 사진 미리보기" className="mb-2 aspect-[4/3] w-full rounded object-cover" />}
+        {picked && (
+          <img
+            src={picked.preview}
+            alt="새 사진 미리보기"
+            className="mb-2 aspect-[4/3] w-full rounded object-cover"
+          />
+        )}
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 py-3 text-sm font-bold text-slate-700">
           <ImagePlus size={18} />
           {picked ? '다시 고르기' : '모음에 넣을 사진 고르기'}
@@ -119,15 +143,34 @@ export function SiteGalleryEditor({ siteId }: { siteId: string }) {
       </div>
 
       {msg && (
-        <p className={`mt-2 text-xs font-bold ${msg.kind === 'ok' ? 'text-emerald-600' : 'text-red-500'}`}>{msg.text}</p>
+        <p
+          className={`mt-2 text-xs font-bold ${msg.kind === 'ok' ? 'text-emerald-600' : 'text-red-500'}`}
+        >
+          {msg.text}
+        </p>
       )}
     </section>
   );
 }
 
-function GalleryRow({ photo, first, last, busy, onUp, onDown, onSave, onRemove }: {
-  photo: SiteGalleryPhoto; first: boolean; last: boolean; busy: boolean;
-  onUp: () => void; onDown: () => void; onSave: (v: GalleryPhotoInput) => void; onRemove: () => void;
+function GalleryRow({
+  photo,
+  first,
+  last,
+  busy,
+  onUp,
+  onDown,
+  onSave,
+  onRemove,
+}: {
+  photo: SiteGalleryPhoto;
+  first: boolean;
+  last: boolean;
+  busy: boolean;
+  onUp: () => void;
+  onDown: () => void;
+  onSave: (v: GalleryPhotoInput) => void;
+  onRemove: () => void;
 }) {
   const [v, setV] = useState<GalleryPhotoInput>({
     placeKey: isPhotoPlaceKey(photo.placeKey) ? photo.placeKey : null,
@@ -141,39 +184,91 @@ function GalleryRow({ photo, first, last, busy, onUp, onDown, onSave, onRemove }
       <div className="min-w-0 flex-1">
         <PlaceAndCredit value={v} onChange={setV} compact />
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <button disabled={busy} onClick={() => onSave(v)} className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-50">저장</button>
-          <button disabled={busy || first} onClick={onUp} aria-label="앞으로" className="rounded border border-slate-200 px-2 py-1.5 disabled:opacity-30"><ArrowUp size={14} /></button>
-          <button disabled={busy || last} onClick={onDown} aria-label="뒤로" className="rounded border border-slate-200 px-2 py-1.5 disabled:opacity-30"><ArrowDown size={14} /></button>
-          <button disabled={busy} onClick={onRemove} className="ml-auto flex items-center gap-1 rounded border border-red-200 px-2 py-1.5 text-xs font-bold text-red-500 disabled:opacity-50"><Trash2 size={13} />빼기</button>
+          <button
+            disabled={busy}
+            onClick={() => onSave(v)}
+            className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+          >
+            저장
+          </button>
+          <button
+            disabled={busy || first}
+            onClick={onUp}
+            aria-label="앞으로"
+            className="rounded border border-slate-200 px-2 py-1.5 disabled:opacity-30"
+          >
+            <ArrowUp size={14} />
+          </button>
+          <button
+            disabled={busy || last}
+            onClick={onDown}
+            aria-label="뒤로"
+            className="rounded border border-slate-200 px-2 py-1.5 disabled:opacity-30"
+          >
+            <ArrowDown size={14} />
+          </button>
+          <button
+            disabled={busy}
+            onClick={onRemove}
+            className="ml-auto flex items-center gap-1 rounded border border-red-200 px-2 py-1.5 text-xs font-bold text-red-500 disabled:opacity-50"
+          >
+            <Trash2 size={13} />
+            빼기
+          </button>
         </div>
       </div>
     </li>
   );
 }
 
-function PlaceAndCredit({ value, onChange, compact = false }: {
-  value: GalleryPhotoInput; onChange: (v: GalleryPhotoInput) => void; compact?: boolean;
+function PlaceAndCredit({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: GalleryPhotoInput;
+  onChange: (v: GalleryPhotoInput) => void;
+  compact?: boolean;
 }) {
-  const input = 'w-full rounded border border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-800';
+  const input =
+    'w-full rounded border border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-800';
   return (
     <div className={`grid gap-1.5 ${compact ? '' : 'mt-2'}`}>
       <select
         aria-label="장소"
         className={input}
         value={value.placeKey ?? OWN}
-        onChange={(e) => onChange({ ...value, placeKey: e.target.value === OWN ? null : e.target.value })}
+        onChange={(e) =>
+          onChange({ ...value, placeKey: e.target.value === OWN ? null : e.target.value })
+        }
       >
-        {placeOptions.map((o) => <option key={o.key} value={o.key}>{o.ko}</option>)}
+        {placeOptions.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.ko}
+          </option>
+        ))}
         <option value={OWN}>{OWN}</option>
       </select>
       {value.placeKey === null && (
-        <input className={input} placeholder="장소 이름 (예: 김대건 신부 동상)" value={value.placeLabel}
-          onChange={(e) => onChange({ ...value, placeLabel: e.target.value })} />
+        <input
+          className={input}
+          placeholder="장소 이름 (예: 김대건 신부 동상)"
+          value={value.placeLabel}
+          onChange={(e) => onChange({ ...value, placeLabel: e.target.value })}
+        />
       )}
-      <input className={input} placeholder="사진 출처 (예: 문창동성당 신정규 베드로 형제님 제공)" value={value.source}
-        onChange={(e) => onChange({ ...value, source: e.target.value })} />
-      <input className={input} placeholder="이용 조건 (비우면 표시 안 함)" value={value.license}
-        onChange={(e) => onChange({ ...value, license: e.target.value })} />
+      <input
+        className={input}
+        placeholder="사진 출처 (예: 문창동성당 신정규 베드로 형제님 제공)"
+        value={value.source}
+        onChange={(e) => onChange({ ...value, source: e.target.value })}
+      />
+      <input
+        className={input}
+        placeholder="이용 조건 (비우면 표시 안 함)"
+        value={value.license}
+        onChange={(e) => onChange({ ...value, license: e.target.value })}
+      />
     </div>
   );
 }
