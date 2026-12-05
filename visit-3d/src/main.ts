@@ -447,6 +447,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     }
     space = recipe.build(M, recipe.siteFile ? sites.get(recipe.siteFile) ?? null : null, { light: !high });
     setOverview(space.overview?.center, space.overview?.height);
+    { const fg = scene.fog as THREE.Fog; fg.near = space.fog?.near ?? 140; fg.far = space.fog?.far ?? 1500; } // 대흥동은 안개를 걷는다 — 명동은 그대로
     setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
     nav = new Nav(space.bvh); // 눌러서 걸을 때 벽을 피해 길을 찾는다

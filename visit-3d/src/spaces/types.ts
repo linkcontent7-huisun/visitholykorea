@@ -109,5 +109,7 @@ export interface SpaceBuild {
   introTitle?: [string, string];
   /** 해의 방향을 실제 방위에 맞추는 y축 회전(라디안). 0(없음) = 명동 기준 — 성당은 늘 정문이 +z 쪽으로 짓고 바깥 세상(해)을 돌린다 */
   sunYaw?: number;
+  /** 바깥 안개 거리(없으면 기본 140~1500 m — 명동) */
+  fog?: { near: number; far: number };
   update(dt: number, t: number): void;
 }

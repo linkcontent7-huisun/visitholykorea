@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { Kit } from '../kit.ts';
 import type { Mats } from '../materials.ts';
 import { box, cyl, extrude, shapeFrom } from '../geo.ts';
-import { stainedGlass, textPanel } from '../textures.ts';
+import { textPanel } from '../textures.ts';
 import type { SiteData } from '../sitemap/siteMap.ts';
 import { Registry, pews, candleStand, floorPlate } from './props.ts';
 import { SPACES, STATION_NAMES } from '../../shared/spaces.ts';
@@ -44,16 +44,42 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
 
   // ── 재질(이 성당 전용 — 색은 사진을 보고 단순화) ──
   const std = (color: number, rough = 0.9, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
-  const mortar = std(0xe8e5de, 0.92);            // 흰 모르타르 칠(외벽)
-  const inner = std(0xf3f1ec, 0.95, { side: THREE.DoubleSide }); // 실내 흰 벽·천장
-  const altarWall = std(0xd9c6a6, 0.9);          // 제대 뒤 베이지 벽(사진 499쪽)
-  const roofMat = std(0x6d8596, 0.7, { side: THREE.DoubleSide }); // 파란빛 금속 지붕(항공 사진)
-  const darkGlass = std(0x27303a, 0.35, { metalness: 0.4 });      // 바깥에서 본 창(어둡게)
-  const canopyMat = std(0xb38a7c, 0.85);         // 정문 차양(분홍빛 갈색)
-  const reliefMat = std(0xe2dccf, 0.8);          // 흰 부조
-  const plinth = std(0xbdb6aa, 0.95);            // 기단
+  // 2026-12-06 다듬기(사장님 답): 색은 100년사 사진(480·497~501쪽)과 국가유산청 정면 사진을 보고 단순화
+  const mortar = std(0xf1eee7, 0.9);             // 흰 모르타르 칠(외벽)
+  const inner = std(0xf1ece2, 0.95, { side: THREE.DoubleSide, emissive: 0x332e26 }); // 실내 흰 벽·천장(은은히 밝게 — 2층이 너무 어두웠다)
+  const cream = std(0xeadcc2, 0.85, { emissive: 0x2c2418 });   // 실내 크림색 틀·기둥(499쪽 계단식 틀)
+  const altarWall = std(0xe6d8be, 0.85, { emissive: 0x2c2418 }); // 제대 벽(499쪽: 밝은 베이지)
+  const roofMat = std(0x3f6fa8, 0.45, { metalness: 0.35, side: THREE.DoubleSide }); // 파란 금속 지붕(498쪽 항공·지붕 사진)
+  const greenBand = std(0x2f9a5c, 0.6);          // 지붕 가장자리 초록 띠(498쪽)
+  const darkGlass = std(0x2b3a48, 0.22, { metalness: 0.5 });   // 바깥에서 본 창
+  const canopyMat = std(0xcfa591, 0.75);         // 정문 차양·문틀(분홍빛 돌, 498쪽 «주 출입구»)
+  const plinth = std(0xc9c2b6, 0.95);            // 기단
+  const reliefMat = std(0xe8e2d6, 0.8);          // 흰 부조 표지(십자가의 길)
   const groundMat = M.paving;
-  const lightStrip = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff4dc, emissiveIntensity: 0.6, roughness: 0.8 });
+  const lightStrip = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff1d2, emissiveIntensity: 1.1, roughness: 0.8 });
+  const oak = std(0xd8a868, 0.5, { emissive: 0x1e140a }); // 밝은 참나무 신도석(499쪽)
+  const floorMat = std(0xeadfca, 0.28, { envMapIntensity: 1.2 }); // 윤이 나는 베이지 바닥(499쪽)
+  const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!);
+    const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+  const rng = (seed: number) => { let r = seed * 9301 + 49297; return () => ((r = (r * 9301 + 49297) % 233280) / 233280); };
+  // 유리화 — 원본 그림을 베끼지 않고 색·구도만(성미술 책자 10·11쪽): 1층은 납선 격자의 옅은 유리 + 아래쪽 1/3 에 색 장면, 2층은 격자 가득 짙은 색 조각
+  const glass1 = (seed: number, blue = false) => M.glass(tex(48, 384, (g) => {
+    const r = rng(seed + 11), pal = blue ? ['#1d4fa8', '#2f6fd0', '#7fb2ec', '#123a80'] : [['#2a5fc0', '#e3b21c', '#c43a2a'], ['#2f8a48', '#2a5fc0', '#efd36a'], ['#b8322c', '#e9a21a', '#f2e6b0'], ['#6a3a9c', '#2a5fc0', '#e3b21c'], ['#c43a2a', '#2f8a48', '#1d4fa8']][seed % 5]!;
+    for (let y = 0; y < 384; y += 16) for (let x = 0; x < 48; x += 24) { const v = 222 + Math.floor(r() * 26); g.fillStyle = blue ? pal[Math.floor(r() * pal.length)]! : `rgb(${v - 6},${v},${v + 6})`; g.fillRect(x, y, 24, 16); }
+    if (!blue) for (let i = 0; i < 9; i++) { g.fillStyle = pal[Math.floor(r() * pal.length)]!; g.globalAlpha = 0.9; g.beginPath(); const cx = r() * 48, cy = 250 + r() * 130; g.moveTo(cx, cy - 20 - r() * 40); g.lineTo(cx + 8 + r() * 16, cy + r() * 20); g.lineTo(cx - 8 - r() * 16, cy + r() * 20); g.fill(); }
+    g.globalAlpha = 1; g.strokeStyle = '#3a3a3a'; g.lineWidth = 2;
+    for (let y = 0; y <= 384; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(48, y); g.stroke(); }
+    for (const x of [1, 24, 47]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 384); g.stroke(); }
+  }));
+  const glass2 = (seed: number) => M.glass(tex(64, 96, (g) => {
+    const r = rng(seed + 501), pal = ['#1d4fa8', '#e3b21c', '#c43a2a', '#2f8a48', '#f2e6b0', '#6a3a9c', '#2f6fd0'];
+    for (let y = 0; y < 96; y += 12) for (let x = 0; x < 64; x += 16) { g.fillStyle = pal[Math.floor(r() * pal.length)]!; g.fillRect(x, y, 16, 12); }
+    g.strokeStyle = '#2e2e2e'; g.lineWidth = 2;
+    for (let y = 0; y <= 96; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke(); }
+    for (let x = 0; x <= 64; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 96); g.stroke(); }
+  }));
 
   /** (x0,z0)→(x1,z1) 사이의 벽(아래 y0, 높이 h, 두께 t) */
   const wallSeg = (x0: number, z0: number, x1: number, z1: number, y0: number, h: number, mat: THREE.Material, t = WALL_T, o: { collide?: boolean } = {}) => {
@@ -62,7 +88,17 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   };
 
   // ── 땅 · 마당 ──
-  kit.add(box(220, 0.2, 220), groundMat, { pos: [0, -0.1, -20], collide: true });
+  kit.add(box(700, 0.2, 700), groundMat, { pos: [0, -0.1, -20], collide: true });
+  {
+    // 성당 마당: 붉은 벽돌 포장(498쪽 «성당 마당» 항공 사진) — 대지 범위는 [추론] 본당 둘레 약 10 m
+    const bt = tex(128, 128, (g) => {
+      const r = rng(5);
+      g.fillStyle = '#7a4434'; g.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 16) for (let x = -(y / 16 % 2) * 16; x < 128; x += 32) { const v = Math.floor(r() * 30); g.fillStyle = `rgb(${150 + v},${78 + v / 2},${60 + v / 3})`; g.fillRect(x + 1, y + 1, 30, 14); }
+    });
+    bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(30, 40);
+    kit.add(new THREE.PlaneGeometry(60, 80), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.85 }), { pos: [3, 0.012, (X0 + X11 + 5.1) / 2 + 2], rot: [-Math.PI / 2, 0, 0], shadow: false });
+  }
   // 본당 기단(바닥까지 1.5 m) — 회중석·제대 쪽
   kit.add(box(W_OUT * 2, F, X9 - X0), plinth, { pos: [0, F / 2, (X0 + X9) / 2], collide: true });
   // 정문 앞 단(계단 맨 위, 종탑 앞까지) + 앞 계단(폭 18 m ✅ · 길이 2.7 m ✅ · 단 수는 [추론] 9단)
@@ -78,10 +114,8 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
 
   // ── 본당 외벽 ──
   // 옆벽: X1~X7 6칸이 톱니 꼴(한 칸마다 비스듬한 면 + 세로 긴 창) ✅/🔶. 창은 바깥에서 어두운 유리, 안에서 색유리(단순화)
-  const glassMats = [0, 1, 2, 3, 4, 5, 6].map((k) => M.glass(stainedGlass(400 + k * 17)));
-  const glassFor = (k: number) => glassMats[k % glassMats.length]!;
   const winH = 7.7, winY0 = F + 1.3;             // 창 높이 약 7.7 m·바닥에서 1.3 m 🔶
-  let glassK = 0;
+  let glassK = 0, glass2K = 0;
   for (const s of [1, -1]) {
     for (let k = 0; k < 6; k++) {
       const z0 = X1 + BAY * k, z1 = z0 + BAY;
@@ -92,10 +126,14 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
       const xm = s * (W_IN + W_OUT) / 2, wlen = W_OUT - W_IN;
       kit.add(box(wlen, winY0 - F, WALL_T), mortar, { pos: [xm, F + (winY0 - F) / 2, z1], collide: true });
       kit.add(box(wlen, EAVE - (winY0 + winH), WALL_T), mortar, { pos: [xm, (EAVE + winY0 + winH) / 2, z1] });
-      // 창 면은 정면(+z) 쪽을 본다 — 실내는 z1 앞쪽이다. 바깥(z1 뒤)은 어두운 유리, 안쪽은 색유리
-      kit.add(box(wlen, winH, 0.06), darkGlass, { pos: [xm, winY0 + winH / 2, z1 - 0.06] });
-      kit.add(new THREE.PlaneGeometry(wlen - 0.1, winH), glassFor(glassK++), { pos: [xm, winY0 + winH / 2, z1 + 0.11], shadow: false });
-      kit.add(box(wlen, winH, 0.2), mortar, { pos: [xm, winY0 + winH / 2, z1], colliderOnly: true });
+      // 창 면은 정면(+z) 쪽을 본다 — 실내는 z1 앞쪽이다. 유리는 폭 약 1.0 m(치수표 🔶), 양옆은 벽. 바깥은 어두운 유리, 안쪽은 1층 유리화
+      const GW = 1.0, jamb = (wlen - GW) / 2;
+      for (const js of [1, -1]) kit.add(box(jamb, winH, WALL_T), mortar, { pos: [xm + js * (GW / 2 + jamb / 2), winY0 + winH / 2, z1], collide: true });
+      kit.add(box(GW, winH, 0.06), darkGlass, { pos: [xm, winY0 + winH / 2, z1 - 0.06] });
+      kit.add(new THREE.PlaneGeometry(GW, winH), glass1(glassK++), { pos: [xm, winY0 + winH / 2, z1 + 0.11], shadow: false });
+      kit.add(box(GW, winH, 0.2), mortar, { pos: [xm, winY0 + winH / 2, z1], colliderOnly: true });
+      // 칸 사이 크림색 기둥(499쪽 — 실내 벽을 나누는 세로 기둥), 걷는 데 걸리지 않게
+      kit.add(box(0.35, CEIL_SIDE - F, 0.45), cream, { pos: [s * (W_IN - 0.17), (F + CEIL_SIDE) / 2, z1 + 0.05], noCollide: true });
       windows.push({ pos: v3(xm, winY0 + winH / 2, z1), inward: v3(0, 0, 1), color: new THREE.Color([0x2856c9, 0xb3122e, 0xd4a017, 0x1f7a3e][k % 4]) });
     }
     // 정면 쪽(X7~X9)과 제대 쪽(X0~X1)은 곧은 벽
@@ -112,14 +150,17 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   for (const s of [1, -1]) {
     const xa = s * TIERS[0]![0], xb = s * W_OUT, xm = (xa + xb) / 2, ww = Math.abs(xb - xa);
     kit.add(box(ww, EAVE, WALL_T), mortar, { pos: [xm, EAVE / 2, X9], collide: true });
-    for (let c = 0; c < 5; c++) for (const [y0, h] of [[F + 1.0, 3.2], [GALLERY + 0.6, 3.6]] as [number, number][]) {
+    // 정면 사진(국가유산청 01): 아래층은 작은 창, 위층(2층)은 키 큰 세로 창 — 5줄씩
+    for (let c = 0; c < 5; c++) for (const [y0, h] of [[F + 1.1, 1.5], [GALLERY + 0.4, 3.6]] as [number, number][]) {
       const cx = xa + s * (0.9 + c * ((ww - 1.8) / 4));
-      kit.add(box(0.7, h, 0.06), darkGlass, { pos: [cx, y0 + h / 2, X9 + WALL_T / 2 + 0.03] });
+      kit.add(box(0.72, h, 0.06), darkGlass, { pos: [cx, y0 + h / 2, X9 + WALL_T / 2 + 0.03] });
+      kit.add(box(0.9, 0.1, 0.18), mortar, { pos: [cx, y0 - 0.05, X9 + WALL_T / 2 + 0.06] }); // 창턱
     }
-    // 2층 색유리화(종탑 계단 양쪽 10+10, 단순화) — 위층 창의 실내 쪽
-    for (let c = 0; c < 5; c++) for (const y0 of [GALLERY + 0.6, GALLERY + 2.4]) {
+    kit.add(box(ww + 0.3, 0.35, 0.7), mortar, { pos: [xm, EAVE + 0.17, X9 + 0.1] });               // 날개 위 처마돌림
+    // 2층 색유리화 20점(상성규, 2001 — 종탑 계단 양쪽 10+10). 창마다 다른 무늬, 원본이 아닌 색·구도만
+    for (let c = 0; c < 5; c++) for (const y0 of [GALLERY + 0.4, GALLERY + 2.2]) {
       const cx = xa + s * (0.9 + c * ((ww - 1.8) / 4));
-      kit.add(new THREE.PlaneGeometry(0.66, 1.6), glassFor(glassK++), { pos: [cx, y0 + 0.8, X9 - WALL_T / 2 - 0.03], rot: [0, Math.PI, 0], shadow: false });
+      kit.add(new THREE.PlaneGeometry(0.68, 1.75), glass2(glass2K++), { pos: [cx, y0 + 0.88, X9 - WALL_T / 2 - 0.03], rot: [0, Math.PI, 0], shadow: false });
     }
   }
   // 현관과 회중석 사이 안쪽 벽(종탑 밑단 폭) — 가운데 4 m 는 뚫려 있다 [추론: 사진에 안쪽 문 모양 자료 없음]
@@ -149,6 +190,14 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
       kit.add(box(len, 0.12, 0.35), lightStrip, { pos: [s * run / 2, (CEIL_SIDE + CEIL_MID) / 2 - 0.08, z], rot: [0, 0, s * -Math.atan2(rise, run)], shadow: false });
     }
   }
+  // 지붕 가장자리 초록 띠와 마루(498쪽 항공·지붕 사진)
+  for (const s of [1, -1]) kit.add(box(0.3, 0.5, X9 - X1 + 0.9), greenBand, { pos: [s * (W_OUT + 0.45), EAVE + 0.02, (X1 + X9) / 2 + 0.15] });
+  {
+    const run = W_OUT + 0.45, rise = RIDGE - EAVE, len = Math.hypot(run, rise), a = Math.atan2(rise, run);
+    for (const z of [X1 - 0.15, X9 + 0.45]) for (const s of [1, -1]) kit.add(box(len, 0.45, 0.3), greenBand, { pos: [s * run / 2, (EAVE + RIDGE) / 2 + 0.2, z], rot: [0, 0, s * -a] });
+  }
+  kit.add(box(0.5, 0.14, X9 - X1 + 0.6), std(0xd9dde0, 0.5, { metalness: 0.4 }), { pos: [0, RIDGE + 0.2, (X1 + X9) / 2 + 0.15] });
+  kit.add(box(W_OUT * 2 + 0.9, 0.35, 0.3), greenBand, { pos: [0, F + 9.3 + 0.2, X0 - 0.3] });
   // 정면 위 박공(날개 위 삼각 벽)
   kit.add(extrude(shapeFrom([[-W_OUT, EAVE], [W_OUT, EAVE], [0, RIDGE]]), WALL_T), mortar, { pos: [0, 0, X9 + WALL_T / 2], shadow: false });
 
@@ -173,34 +222,57 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
       kit.add(box(hw * 2, top - y0, TOWER_Z1 - X9), mortar, { pos: [0, (y0 + top) / 2, (X9 + TOWER_Z1) / 2] });
       kit.add(box(hw * 2, top - RIDGE, X9 - TOWER_Z0), mortar, { pos: [0, (RIDGE + top) / 2, (TOWER_Z0 + X9) / 2] });
     } else kit.add(box(hw * 2, top - y0, TOWER_Z1 - TOWER_Z0), mortar, { pos: [0, (y0 + top) / 2, (TOWER_Z0 + TOWER_Z1) / 2] });
-    if (ti > 0) for (const s of [1, -1]) kit.add(box(0.3, top - y0, 0.25), mortar, { pos: [s * (hw - 0.15), (y0 + top) / 2, TOWER_Z1 + 0.12] });
+    if (ti > 0) for (const s of [1, -1]) kit.add(box(0.3, top - y0, 0.35), mortar, { pos: [s * (hw - 0.15), (y0 + top) / 2, TOWER_Z1 + 0.17] });
     yBase = top;
   });
-  // 세로 창: 몸통 4줄(가운데 띠 좌우 2줄씩)·둘째 단 양옆 2줄씩·밑단 양옆 2줄씩 — 땅에서 꼭대기 가까이까지 이어진다(508쪽 🔶)
-  const slit = (x: number, y0: number, y1: number) => kit.add(box(0.32, y1 - y0, 0.06), darkGlass, { pos: [x, (y0 + y1) / 2, TOWER_Z1 + 0.23] });
-  for (const x of [-1.25, -0.55, 0.55, 1.25]) slit(x, towerSolidFrom + 0.5, 29.0);
+  // 세로 창(국가유산청 정면 사진): 부조 띠 위(땅에서 약 7.8 m)부터 — 몸통 4줄은 꼭대기 가까이, 둘째 단 양옆 2줄씩, 밑단 양옆 2줄씩.
+  // 창 사이·양옆에 흰 세로 지느러미가 앞으로 나와 「하늘로 솟는」 세로선을 만든다. 창에는 1.2 m 마다 가로살
+  const winCol = (x: number, w: number, y0: number, y1: number) => {
+    kit.add(box(w, y1 - y0, 0.08), darkGlass, { pos: [x, (y0 + y1) / 2, TOWER_Z1 + 0.05] });
+    for (let y = y0 + 1.2; y < y1 - 0.3; y += 1.2) kit.add(box(w, 0.06, 0.1), mortar, { pos: [x, y, TOWER_Z1 + 0.09] });
+    for (const e of [-1, 1]) kit.add(box(0.14, y1 - y0 + 0.3, 0.42), mortar, { pos: [x + e * (w / 2 + 0.07), (y0 + y1) / 2, TOWER_Z1 + 0.2] });
+  };
+  for (const x of [-1.05, -0.35, 0.35, 1.05]) winCol(x, 0.48, 7.8, 31.0);
   for (const s of [1, -1]) {
-    for (const x of [2.4, 3.1]) slit(s * x, towerSolidFrom + 0.5, 23.6);
-    for (const x of [4.4, 5.2]) slit(s * x, towerSolidFrom + 0.5, 14.8);
-    for (const x of [4.4, 5.2]) slit(s * x, F + DOOR_H + 0.6, towerSolidFrom - 0.2); // 앞 돌출부 아래쪽(문 위)
+    for (const x of [2.3, 2.95]) winCol(s * x, 0.44, 7.8, 23.6);
+    for (const x of [4.35, 5.05]) winCol(s * x, 0.5, 7.8, 15.0);
+    kit.add(box(0.08, 6.4, 0.5), darkGlass, { pos: [s * (TIERS[2]![0] + 0.04), 27.4, (TOWER_Z0 + TOWER_Z1) / 2 + 1.2] });   // 몸통 옆면 세로 창
+    kit.add(box(0.08, 8.0, 0.5), darkGlass, { pos: [s * (TIERS[1]![0] + 0.04), 19.0, (TOWER_Z0 + TOWER_Z1) / 2 + 1.2] });   // 둘째 단 옆면
   }
-  // 종 있는 칸(검게, 땅에서 약 29.0~32.4 m 🔶) — 옆면 가림살
-  for (const s of [1, -1]) kit.add(box(0.06, 3.0, 3.0), darkGlass, { pos: [s * (TIERS[2]![0] + 0.04), 30.7, (TOWER_Z0 + TOWER_Z1) / 2] });
-  kit.add(box(3.0, 3.0, 0.06), darkGlass, { pos: [0, 30.7, TOWER_Z1 + 0.24] });
+  // 종 칸(꼭대기 약 31.4~32.6 m): 앞·옆에 가는 세로 틈(가림살) — 종은 짓지 않는다(사장님)
+  for (const x of [-1.2, -0.6, 0, 0.6, 1.2]) kit.add(box(0.16, 1.2, 0.08), darkGlass, { pos: [x, 32.0, TOWER_Z1 + 0.05] });
+  for (const s of [1, -1]) for (const dz of [-2.4, -1.2, 0, 1.2, 2.4]) kit.add(box(0.08, 1.2, 0.16), darkGlass, { pos: [s * (TIERS[2]![0] + 0.04), 32.0, (TOWER_Z0 + TOWER_Z1) / 2 + dz] });
   // 꼭대기 십자가(끝 37.16 m)
   kit.add(box(0.35, CROSS_TOP - 32.8, 0.35), mortar, { pos: [0, (32.8 + CROSS_TOP) / 2, (TOWER_Z0 + TOWER_Z1) / 2] });
   kit.add(box(1.9, 0.35, 0.35), mortar, { pos: [0, CROSS_TOP - 1.2, (TOWER_Z0 + TOWER_Z1) / 2] });
 
   // ── 정문 차양(케노피)과 열두 사도 부조 띠 ──
-  // 차양: 폭 약 13 m · 내민 길이 약 2.1 m · 바닥에서 약 3.0~3.7 m 🔶 (위로 휘어 오른 끝을 기운 판으로 단순화)
-  const CAN_Y = F + 3.6, CAN_D = 2.1;
-  kit.add(box(13.0, 0.35, CAN_D), canopyMat, { pos: [0, CAN_Y, TOWER_Z1 + CAN_D / 2] });
-  kit.add(box(13.4, 0.5, 0.25), canopyMat, { pos: [0, CAN_Y + 0.2, TOWER_Z1 + CAN_D], rot: [-0.35, 0, 0] });
-  // 부조 띠: 차양 위 가로 띠에 12점(최종태·이남규, 1963) — 작품을 옮기지 않고 흰 판으로만
-  for (let i = 0; i < 12; i++) {
-    const x = -5.5 + i * 1.0;
-    kit.add(box(0.78, 1.1, 0.12), reliefMat, { pos: [x, CAN_Y + 1.05, TOWER_Z1 + 0.26] });
+  // 차양: 폭 약 13 m · 내민 길이 약 2.1 m · 바닥에서 약 3.0~3.7 m 🔶. 정면 사진처럼 앞 테두리가 얕은 V 주름으로 이어진다(분홍빛 돌)
+  const CAN_Y = F + 3.5, CAN_D = 2.2, NPL = 8, PLW = 13.0 / NPL;
+  kit.add(box(13.0, 0.25, CAN_D), canopyMat, { pos: [0, CAN_Y, TOWER_Z1 + CAN_D / 2] });
+  for (let i = 0; i < NPL; i++) {
+    const x = -6.5 + PLW * (i + 0.5), t = (i % 2 ? -1 : 1) * 0.16;
+    kit.add(box(PLW + 0.06, 0.42, 0.22), canopyMat, { pos: [x, CAN_Y + 0.12 + Math.abs(Math.sin(t)) * PLW * 0.25, TOWER_Z1 + CAN_D], rot: [0, 0, t] });
   }
+  // 문 세 칸을 나누는 분홍빛 돌기둥과 옆문(움직이지 않는 문짝 — 가운데 정문만 열린다)
+  for (const x of [-(T0 - 0.35), -(DOOR_W / 2 + 0.35), DOOR_W / 2 + 0.35, T0 - 0.35]) kit.add(box(0.6, CAN_Y - F, 0.5), canopyMat, { pos: [x, (F + CAN_Y) / 2, TOWER_Z1 + 0.1], collide: true });
+  for (const s of [1, -1]) kit.add(box(2.4, 3.0, 0.1), M.woodDark, { pos: [s * ((DOOR_W / 2 + 0.65 + T0 - 0.65) / 2), F + 1.5, TOWER_Z1 + 0.22] });
+  // 열두 사도 부조(최종태·이남규, 1963) — 차양 바로 위 가로 띠. 작품을 옮기지 않고 서 있는 사람 꼴만 얕게 새긴 흰 판(12점 모두 조금씩 다른 자세)
+  const apostle = (k: number) => {
+    const draw = (g: CanvasRenderingContext2D, bump: boolean) => {
+      const r = rng(k + 71); g.fillStyle = bump ? '#000' : '#efeae0'; g.fillRect(0, 0, 64, 150);
+      g.fillStyle = bump ? '#fff' : '#d9d1c2'; g.strokeStyle = bump ? '#888' : '#c3b9a8'; g.lineWidth = 2;
+      g.beginPath(); g.arc(32, 26, 9, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(20, 40); g.lineTo(44, 40); g.lineTo(50 + r() * 6, 140); g.lineTo(14 - r() * 6, 140); g.closePath(); g.fill();
+      for (let i = 0; i < 3; i++) { g.beginPath(); const x = 22 + i * 9 + r() * 4; g.moveTo(x, 55); g.lineTo(x + (r() - 0.5) * 8, 136); g.stroke(); }
+      g.lineWidth = 5; g.beginPath(); g.moveTo(26, 52); g.lineTo(32 + (r() - 0.5) * 18, 52 + r() * 34); g.stroke();
+      if (k % 3 === 0) { g.lineWidth = 3; g.beginPath(); g.moveTo(48, 30); g.lineTo(48, 140); g.stroke(); }
+      if (k % 3 === 1) { g.fillRect(36, 70, 12, 15); }
+    };
+    return new THREE.MeshStandardMaterial({ map: tex(64, 150, (g) => draw(g, false)), bumpMap: tex(64, 150, (g) => draw(g, true), false), bumpScale: 4, roughness: 0.8 });
+  };
+  for (let i = 0; i < 12; i++) kit.add(box(0.86, 2.0, 0.1), apostle(i), { pos: [-5.5 + i * 1.0, CAN_Y + 1.45, TOWER_Z1 + 0.08] });
+  kit.add(box(12.2, 0.12, 0.22), mortar, { pos: [0, CAN_Y + 2.5, TOWER_Z1 + 0.12] });
   // 정문 문짝(움직인다)
   const doorZ = TOWER_Z1;
   const leaves: { pivot: THREE.Object3D; sign: number }[] = [];
@@ -218,7 +290,7 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   reg.add(leafMeshes, { kind: 'door', id: 'front', title: '정문', body: '종탑 아래 정문입니다. 열고 닫을 수 있고, 문 상태는 모두에게 같이 보입니다.', anchor: v3(0, F + 1.6, doorZ) });
 
   // ── 실내 1층: 기둥 없는 회중석 ──
-  kit.add(box(W_IN * 2, 0.04, X9 - X1), M.tiles, { pos: [0, F + 0.02, (X1 + X9) / 2], shadow: false });
+  kit.add(box(W_IN * 2, 0.04, X9 - X1), floorMat, { pos: [0, F + 0.02, (X1 + X9) / 2], shadow: false });
   kit.add(box(T0 * 2 - 0.8, 0.04, TOWER_Z1 - X9), M.tiles, { pos: [0, F + 0.02, (X9 + TOWER_Z1) / 2], shadow: false });
   // 제단(FL+900 ✅): X1~X2 깊이, 안쪽 폭 가득, 앞에 계단 3단 + 경사(충돌)
   const SAN_Z = X1 + BAY;                       // 제단 앞 가장자리(X2) 🔶
@@ -229,15 +301,28 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   const ALTAR_Z = X1 + 2.6;
   const altar = kit.add(box(2.6, 1.0, 1.0), M.marble, { pos: [0, F + ALTAR_UP + 0.5, ALTAR_Z], collide: true, dynamic: true });
   kit.add(box(2.7, 0.04, 1.1), M.cloth, { pos: [0, F + ALTAR_UP + 1.02, ALTAR_Z] });
-  kit.add(box(0.18, 2.6, 0.1), M.woodDark, { pos: [0, F + 5.4, X1 + 0.25] });
-  kit.add(box(1.4, 0.18, 0.1), M.woodDark, { pos: [0, F + 6.2, X1 + 0.25] });
-  for (const x of [-3.2, -2.4, 2.4, 3.2]) kit.add(new THREE.PlaneGeometry(0.5, 3.8), glassFor(glassK++), { pos: [x, F + 5.6, X1 + 0.2], shadow: false });
+  // 제대 벽(499쪽): 가운데 살짝 들어간 판 앞에 십자가, 양옆에 파란 세로 창 — 1층 유리화 14점 가운데 13·14번째로 센다
+  kit.add(box(2.6, 7.2, 0.12), cream, { pos: [0, F + ALTAR_UP + 3.6, X1 + 0.2] });
+  kit.add(box(0.2, 3.0, 0.12), M.woodDark, { pos: [0, F + ALTAR_UP + 4.2, X1 + 0.32] });
+  kit.add(box(1.5, 0.2, 0.12), M.woodDark, { pos: [0, F + ALTAR_UP + 5.0, X1 + 0.32] });
+  kit.add(box(0.22, 1.1, 0.1), std(0xf3efe6, 0.6), { pos: [0, F + ALTAR_UP + 4.55, X1 + 0.4] });
+  for (const x of [-2.3, 2.3]) {
+    kit.add(new THREE.PlaneGeometry(1.0, 5.2), glass1(glassK++, true), { pos: [x, F + ALTAR_UP + 4.0, X1 + 0.2], shadow: false });
+    kit.add(box(1.3, 5.5, 0.1), cream, { pos: [x, F + ALTAR_UP + 4.0, X1 + 0.16] });
+  }
+  // 제단 쪽 계단식 틀 세 겹(499쪽): 안쪽으로 갈수록 좁아지는 크림색 문틀 — 걷는 데 걸리지 않게
+  for (let j = 0; j < 3; j++) {
+    const z = SAN_Z - 0.4 - j * 1.4, hx = W_IN - 0.4 - j * 1.6, yTop = CEIL_SIDE - 0.3 - j * 0.5;
+    for (const s of [1, -1]) kit.add(box(0.5, yTop - F, 0.5), cream, { pos: [s * hx, (F + yTop) / 2, z], noCollide: true });
+    const rise = (CEIL_MID - CEIL_SIDE) * (hx / W_IN), len = Math.hypot(hx, rise), a = Math.atan2(rise, hx);
+    for (const s of [1, -1]) kit.add(box(len, 0.5, 0.5), cream, { pos: [s * hx / 2, yTop + rise / 2 - 0.25, z], rot: [0, 0, s * -a], noCollide: true });
+  }
   reg.add(altar, { kind: 'info', id: 'altar', title: '제대', body: '본당 안쪽 끝, 단 위의 제대입니다. 기둥 없이 넓게 트인 회중석 어디에서나 제대가 보이도록 지어졌습니다.', anchor: v3(0, F + ALTAR_UP + 1.2, ALTAR_Z) });
   // 신도석: 가운데 통로 양쪽 두 덩이씩, 옆벽 쪽은 십자가의 길을 걷는 통로로 비운다
   const pewSpots: { x: number; y: number; z: number }[] = [];
   for (let z = SAN_Z + 3.4; z < X7 - 2.6; z += 1.18) // 맨 앞(2층 아래)에 가로 통로 약 3 m — 첫 처로 건너간다
     for (const x of [-6.3, -2.55, 2.55, 6.3]) pewSpots.push({ x, y: F, z });
-  pews(kit, M, reg, pewSpots, 0, 3.5);
+  pews(kit, { ...M, pew: oak } as Mats, reg, pewSpots, 0, 3.5);
   // 제대 앞 봉헌대(대흥동 실제 자리는 자료 없음 — [추론] 제단 계단 앞 왼쪽)
   const ids = SPACES.daeheung.candles;
   const candlesIn = candleStand(kit, M, reg, v3(-6.2, F, SAN_Z + 1.6), 0, ids.slice(0, 6),
@@ -334,8 +419,24 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   // 성모상 앞 봉헌대(제목에 「성모」 — 순례 안내가 이 봉헌대를 찾는다)
   const candlesOut = candleStand(kit, M, reg, MARY.clone().addScaledVector(maryFront, 1.3).add(v3(0, 0, 1.4)), MARY_YAW, ids.slice(6, 12),
     '성모상 앞 봉헌대', '성모님께 초를 하나 켜고 지향을 고릅니다. 켜진 초는 함께 있는 모두에게 보입니다.', '🕯️ 성모님께 초 봉헌', true);
-  // 성모동산 낮은 화단
-  kit.add(cyl(3.2, 3.2, 0.25, 28), M.grass, { pos: [MARY.x, 0.12, MARY.z], shadow: false });
+  // 성모동산 낮은 화단과 소나무(498쪽 «성모동산» 사진: 굽은 줄기에 납작한 잎 덩어리가 층층이 얹힌 소나무)
+  kit.add(cyl(4.2, 4.2, 0.3, 32), M.grass, { pos: [MARY.x, 0.15, MARY.z], shadow: false });
+  {
+    const needle = std(0x2c4a26, 1), barkM = std(0x5a4636, 0.95);
+    const pine = (x: number, z: number, h: number, lean: number, seed: number) => {
+      const r = rng(seed);
+      const g = new THREE.Group(); g.position.set(x, 0.2, z); g.rotation.y = r() * 6.28; g.userData.noCollide = true; kit.root.add(g);
+      kit.add(cyl(0.12, 0.2, h, 8), barkM, { parent: g, pos: [Math.sin(lean) * h / 2, h / 2, 0], rot: [0, 0, -lean] });
+      for (let i = 0; i < 4; i++) {
+        const t = 0.45 + i * 0.17, px = Math.sin(lean) * h * t + (r() - 0.5) * 1.6, py = h * t + 0.4, sz = 1.5 - i * 0.22;
+        kit.add(new THREE.SphereGeometry(1, 10, 6), needle, { parent: g, pos: [px, py, (r() - 0.5) * 1.4], scale: [sz * 1.3, 0.38, sz] });
+      }
+      kit.add(cyl(0.22, 0.22, 2.0, 8), barkM, { pos: [x, 1.0, z], colliderOnly: true });   // 줄기 충돌(지나가지 못한다)
+    };
+    pine(MARY.x + 2.6, MARY.z - 2.2, 5.2, 0.35, 3);
+    pine(MARY.x - 2.4, MARY.z + 2.6, 4.4, -0.3, 8);
+    pine(MARY.x + 0.4, MARY.z + 3.4, 3.6, 0.2, 13);
+  }
 
   // ── 성미술 안내 지점(B7) — 글은 설명글-초안 «성미술 안내»에서 Codex 가 확인한 것만(종탑 높이·성모상 높이·재현 작가·2층 20점 등은 뺌) ──
   const ART: [string, string, string, THREE.Vector3, THREE.Vector3, number][] = [
@@ -347,7 +448,7 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   // 성당에 없는 독서대 대신 바닥의 낮은 안내판(명동 v3-10 과 같은 방식, 걸리지 않는다)
   for (const [, title, body, , at, yaw] of ART) floorPlate(kit, M, reg, at, yaw, title, body, [title]);
 
-  // ── 구내 지도(OSM) — 둘레 건물을 단순한 상자로(부속 건물은 짓지 않는다) ──
+  // ── 구내 지도(OSM) — 둘레 건물·도로(부속 건물은 짓지 않는다). 2026-12-06: 회색 상자 대신 밝은 벽·창 무늬·초록 옥상(498쪽 항공) ──
   const outdoor = new THREE.Group(); outdoor.userData.dynamic = true; outdoor.userData.noCollide = true; kit.root.add(outdoor);
   if (site) {
     // 지도 좌표(x 동·z 남, 본당 중심이 원점) → 이 공간(정문 +z). 정면 방위 FRONT_BEARING(북에서 시계 방향)
@@ -355,17 +456,35 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     const fwd = { x: Math.sin(b), z: -Math.cos(b) }, right = { x: Math.sin(b + Math.PI / 2), z: -Math.cos(b + Math.PI / 2) };
     const CZ = (X0 + X9) / 2;                                              // 본당 몸체(종탑 뺌) 가운데
     const toLocal = (sx: number, sz: number): [number, number] => [-(sx * right.x + sz * right.z), sx * fwd.x + sz * fwd.z + CZ];
-    const bMat = std(0xb9b4ab, 0.95), bMat2 = std(0xa7aab0, 0.9);
+    const facade = tex(64, 64, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#5d6b78'; g.fillRect(12, 14, 40, 30); g.fillStyle = '#8796a3'; g.fillRect(12, 14, 40, 6); });
+    facade.wrapS = facade.wrapT = THREE.RepeatWrapping; facade.repeat.set(1 / 3.4, 1 / 3.2); // 창 한 칸 = 가로 3.4 m · 층 3.2 m
+    const walls = [0xf4f1ea, 0xe9e1d2, 0xdfe5ea, 0xf0e5d3, 0xe6e6e1, 0xdccfbe].map((c) => new THREE.MeshStandardMaterial({ map: facade, color: c, roughness: 0.85 }));
+    const roofs = [std(0x3f9a62, 0.8), std(0x9b9d98, 0.9)];
     const all = [...(site.buildings ?? []), ...(site.farBuildings ?? [])] as { osmId: number; ring: [number, number][]; height?: number }[];
     for (const bd of all) {
       if (bd.osmId === site.mainBuilding) continue;
       const cx = bd.ring.reduce((a, p) => a + p[0], 0) / bd.ring.length, cz = bd.ring.reduce((a, p) => a + p[1], 0) / bd.ring.length;
       if (Math.hypot(cx, cz) < 48) continue;                                // 성당 대지 안(부속 건물)은 짓지 않는다 — 사장님 «빼기»
       const pts = bd.ring.map(([x, z]) => toLocal(x, z));
-      const h = Math.min(60, Math.max(4, bd.height ?? 10));
+      const h = Math.min(60, Math.max(6.4, bd.height ?? 10));
       const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
-      kit.add(geo, bd.osmId % 2 ? bMat : bMat2, { parent: outdoor, collide: true, dynamic: true });
+      kit.add(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), walls[bd.osmId % walls.length]!, { collide: true });
+      kit.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), roofs[bd.osmId % 3 === 0 ? 1 : 0]!, { pos: [0, h + 0.03, 0], shadow: false });
+    }
+    // 도로: 아스팔트 띠(폭은 지도 값), 가운데 흰 선 없이 단순하게
+    const rp: number[] = [];
+    for (const rd of (site.roads ?? []) as { line: [number, number][]; width?: number; area?: boolean }[]) {
+      if (rd.area || rd.line.length < 2) continue;
+      const w = Math.max(3, rd.width ?? 6) / 2, L = rd.line.map(([x, z]) => toLocal(x, z));
+      for (let i = 0; i + 1 < L.length; i++) {
+        const [ax, az] = L[i]!, [bx, bz] = L[i + 1]!, dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, nx = -dz / len * w, nz = dx / len * w;
+        rp.push(ax + nx, 0.03, az + nz, ax - nx, 0.03, az - nz, bx + nx, 0.03, bz + nz, bx + nx, 0.03, bz + nz, ax - nx, 0.03, az - nz, bx - nx, 0.03, bz - nz);
+      }
+    }
+    if (rp.length) {
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals();
+      const nrm = rg.attributes.normal!; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);   // 뒤집힌 삼각형도 위를 보게
+      kit.add(rg, new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: 0.95, side: THREE.DoubleSide }), { shadow: false });
     }
   }
 
@@ -383,9 +502,9 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
 
   const zones: Zone[] = [
     { name: '현관', box: new THREE.Box3(v3(-T0, -1, X9), v3(T0, 12, TOWER_Z1)), outdoor: 0.4 },
-    { name: '2층 성가대석', box: new THREE.Box3(v3(-W_IN, GALLERY - 0.5, X7), v3(W_IN, 20, X9)), outdoor: 0 },
-    { name: '제대', box: new THREE.Box3(v3(-W_IN, -1, X1), v3(W_IN, 20, SAN_Z + 1)), outdoor: 0 },
-    { name: '회중석', box: new THREE.Box3(v3(-W_OUT, -1, X1), v3(W_OUT, 20, X9)), outdoor: 0 },
+    { name: '2층 성가대석', box: new THREE.Box3(v3(-W_OUT, GALLERY - 0.5, X7), v3(W_OUT, 20, X9)), outdoor: 0.22 }, // 2층이 너무 어두웠다(사장님 12-06) — 정면 창빛을 조금 더
+    { name: '제대', box: new THREE.Box3(v3(-W_IN, -1, X1), v3(W_IN, 20, SAN_Z + 1)), outdoor: 0.12 },
+    { name: '회중석', box: new THREE.Box3(v3(-W_OUT, -1, X1), v3(W_OUT, 20, X9)), outdoor: 0.12 }, // 499쪽처럼 밝은 실내(사장님 12-06)
     { name: '앞마당', box: new THREE.Box3(v3(-200, -10, -200), v3(200, 80, 200)), outdoor: 1 },
   ];
   const spawnPos = v3(0, F + 0.02, LAND_Z - 0.9);
@@ -402,6 +521,7 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     barrier: { center: v3(0, 0, (X0 + STAIR_Z) / 2), r: 48 },
     introTitle: ['대흥동성당', '대전 · 1962'],
     sunYaw: THREE.MathUtils.degToRad(FRONT_BEARING - 180),
+    fog: { near: 500, far: 4000 },   // 안개를 걷어 하늘·거리가 보이게(사장님 12-06)
     outdoorGroup: outdoor,
     floorY: F,
     interior: new THREE.Box3(v3(-W_OUT, -1, X1), v3(W_OUT, 20, X9 + 0.05)),

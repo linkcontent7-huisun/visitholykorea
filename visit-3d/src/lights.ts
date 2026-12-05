@@ -10,10 +10,10 @@
 import * as THREE from 'three';
 
 /** 성지(공간)마다 다른 큰 빛 — 색(핵심·가장자리)과 이름. 성지를 늘릴 때 여기에만 한 줄 더한다. */
-export const SANCTUARY_LIGHTS: Record<string, { name: string; core: number; rim: number; orbit: number }> = {
+export const SANCTUARY_LIGHTS: Record<string, { name: string; core: number; rim: number; orbit: number; cycle?: boolean }> = {
   cathedral: { name: '명동의 금빛', core: 0xfff1b8, rim: 0xffb23a, orbit: 0.95 },
   chapel: { name: '언덕 위 경당의 푸른 빛', core: 0xd9f2ff, rim: 0x6fb6ff, orbit: 1.15 },
-  daeheung: { name: '대흥동의 흰 빛', core: 0xffffff, rim: 0xb9d4ff, orbit: 1.05 }, // 2026-12-06 제안값(흰 종탑) — 이름·색은 사장님 확인 필요
+  daeheung: { name: '대흥동의 스테인드글라스 빛', core: 0xffe27a, rim: 0x5a8cff, orbit: 1.05, cycle: true }, // 사장님 2026-12-06: 노랑·파랑·빨강이 번갈아 도는 유리화 빛
 };
 
 const KEY = 'vhk-lights-v1';
@@ -58,7 +58,14 @@ const VERT = /* glsl */ `
     grow = grow * grow * (3.0 - 2.0 * grow);
     float burst = age > 0.0 && age < 2.5 ? 1.0 + 2.2 * (1.0 - grow) : 1.0; // 받는 순간 크게 반짝이다 자리를 잡는다
     vTw = 0.75 + 0.25 * sin(uTime * (1.7 + aLook.z * 0.3) + aOrbit.z * 5.0);
-    vCore = aCore; vRim = aRim; vShape = aOrbit.y; vAng = aOrbit.z + uTime * aOrbit.w; // 모양마다 천천히 돈다
+    vCore = aCore; vRim = aRim;
+    if (aCore.r > 1.5) {   // 여러 색이 번갈아 도는 빛(대흥동 유리화: 노랑 → 파랑 → 빨강). 다른 빛은 그대로
+      float ph = mod(uTime * 0.5 + aOrbit.z, 3.0), f = smoothstep(0.55, 1.0, fract(ph));
+      vec3 Y = vec3(1.0, 0.84, 0.32), B = vec3(0.36, 0.56, 1.0), R = vec3(1.0, 0.34, 0.3);
+      vec3 a = ph < 1.0 ? Y : ph < 2.0 ? B : R, b = ph < 1.0 ? B : ph < 2.0 ? R : Y;
+      vCore = mix(a, b, f); vRim = vCore * 0.8;
+    }
+    vShape = aOrbit.y; vAng = aOrbit.z + uTime * aOrbit.w; // 모양마다 천천히 돈다
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aLook.x * grow * burst * uPx / max(0.5, -mv.z);
@@ -124,7 +131,7 @@ export function createPilgrimLights(opts: { low: boolean; pixelRatio: number; vi
     bigSlots.push(spaceId);
     orbit.set([i, (k * 5 + 1) % 6, (k / MAX_BIG) * 6.283 + rnd(i, 3), (k % 2 ? -1 : 1) * 0.2], i * 4); // 큰 빛은 성지마다 다른 눈결정
     look.set([0.85 + rnd(i, 5) * 0.1, 0.22, 0.8 + rnd(i, 7) * 0.6, born], i * 4);
-    c.setHex(def.core); core.set([c.r, c.g, c.b], i * 3);
+    c.setHex(def.core); core.set((def as { cycle?: boolean }).cycle ? [2, 0, 0] : [c.r, c.g, c.b], i * 3); // cycle: 셰이더가 색을 번갈아 바꾼다
     c.setHex(def.rim); rim.set([c.r, c.g, c.b], i * 3);
     aOrbit.needsUpdate = aLook.needsUpdate = aCore.needsUpdate = aRim.needsUpdate = true;
   }
