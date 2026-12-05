@@ -13,6 +13,7 @@ import * as THREE from 'three';
 export const SANCTUARY_LIGHTS: Record<string, { name: string; core: number; rim: number; orbit: number }> = {
   cathedral: { name: '명동의 금빛', core: 0xfff1b8, rim: 0xffb23a, orbit: 0.95 },
   chapel: { name: '언덕 위 경당의 푸른 빛', core: 0xd9f2ff, rim: 0x6fb6ff, orbit: 1.15 },
+  daeheung: { name: '대흥동의 흰 빛', core: 0xffffff, rim: 0xb9d4ff, orbit: 1.05 }, // 2026-12-06 제안값(흰 종탑) — 이름·색은 사장님 확인 필요
 };
 
 const KEY = 'vhk-lights-v1';
