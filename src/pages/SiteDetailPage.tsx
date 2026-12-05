@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { useIsFavorite, useToggleFavorite } from '@/features/favorites/hooks/use-favorites';
 import { SiteNotesSection } from '@/features/passport/components/site-notes/SiteNotesSection';
+import { PilgrimReviewsPeek } from '@/features/passport/components/site-notes/PilgrimReviewsPeek';
 import { NearbyPilgrimPlaces } from '@/features/places/components/NearbyPilgrimPlaces';
 import { ProgramPromo } from '@/features/programs/components/ProgramCardPopup';
 import { NearbyParishesCard } from '@/features/directory/components/NearbyParishesCard';
@@ -107,7 +108,11 @@ export default function SiteDetailPage() {
             미사 시간 같은 실용 정보는 그다음이 자연스럽다(사장님 지적, 2026-09-17).
             ⚠️ 이 순서는 재기획(2026-09-14) §4-1 이 정한 "방문 정보가 역사보다 위" 결정을
             뒤집는다 — 이번 지적을 그대로 따랐다. */}
-        <SiteStorySection site={site} view={view} />
+        <SiteStorySection
+          site={site}
+          view={view}
+          afterStory={<PilgrimReviewsPeek siteId={site.id} onOpenAll={scrollToRecordSection} />}
+        />
 
         <VisitInfoSection site={site} view={view} />
 

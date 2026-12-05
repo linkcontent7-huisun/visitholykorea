@@ -3345,6 +3345,14 @@ export const DICTIONARY = {
     pt: 'Avaliações de peregrinos ({count})',
     it: 'Recensioni dei pellegrini ({count})',
   },
+  pilgrimReviewsPeekTitle: {
+    ko: '순례자 후기',
+    en: 'Pilgrim reviews',
+    es: 'Reseñas de peregrinos',
+    fr: 'Avis de pèlerins',
+    pt: 'Avaliações de peregrinos',
+    it: 'Recensioni dei pellegrini',
+  },
   reviewsShow: {
     ko: '기록 모두 보기',
     en: 'Show all reviews',

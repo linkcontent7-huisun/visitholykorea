@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { DocentPlayer } from '@/features/docent/components/DocentPlayer';
 import { buildChapters } from '@/features/docent/lib/chapters';
 import { getDocentScript } from '@/features/docent/data/scripts';
@@ -15,9 +15,12 @@ import type { HolySite } from '@/shared/types/domain';
 export function SiteStorySection({
   site,
   view,
+  afterStory,
 }: {
   site: HolySite;
   view: TranslatedSiteView | null;
+  /** 이야기 카드와 오디오 도슨트 사이에 넣을 것(순례자 후기 미리 보기 — 사장님 2026-12-05) */
+  afterStory?: ReactNode;
 }) {
   const { language, t } = useSettings();
 
@@ -118,6 +121,7 @@ export function SiteStorySection({
           <p className="text-base leading-relaxed text-app-text">{view?.history ?? site.history}</p>
         )}
       </Card>
+      {afterStory}
       {/* 오디오 도슨트 — 박물관 오디오 가이드처럼 챕터를 골라 듣는다 */}
       <DocentPlayer chapters={docentChapters} language={language} />
     </section>
