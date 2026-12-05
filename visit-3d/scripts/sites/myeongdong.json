@@ -1,0 +1,10 @@
+{
+  "name": "명동대성당",
+  "out": "public/site/myeongdong.json",
+  "center": { "lat": 37.5633, "lon": 126.9872 },
+  "radius": 140,
+  "far": 350,
+  "mainWay": 210335697,
+  "precinctWay": 355630939,
+  "spireFallback": { "spireHeight": 45, "spireSource": "en.wikipedia.org/wiki/Myeongdong_Cathedral (steeple 45 m)" }
+}
