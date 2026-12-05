@@ -1,30 +1,37 @@
 #!/usr/bin/env node
-// 명동대성당 구내 건물 윤곽·높이를 OpenStreetMap(Overpass)에서 받아
+// 성지 구내 건물 윤곽·높이를 OpenStreetMap(Overpass)에서 받아
 // 성당 본당 중심 기준 로컬 좌표(1 unit = 1 m, x=동, z=남)로 바꿔 site.json 을 쓴다.
 //
 // 데이터 권리: © OpenStreetMap contributors, ODbL 1.0 — 화면에 출처를 표시해야 한다.
-// 실행: node scripts/fetch-osm-site.mjs [출력경로]
-import { writeFileSync, mkdirSync } from 'node:fs';
+// 실행: node scripts/fetch-osm-site.mjs [성지 이름(scripts/sites/<이름>.json) = myeongdong] [출력경로]
+//   예) node scripts/fetch-osm-site.mjs              → 명동(예전과 같음)
+//       node scripts/fetch-osm-site.mjs daeheung     → public/site/daeheung.json
+//   예전처럼 첫 인자로 출력 경로(.json)를 주면 명동으로 그 경로에 쓴다.
+// 2026-12-05(대흥동 3D 틀 A4): 명동 값이 여기 박혀 있던 것을 성지별 설정 파일로 옮겼다 — 명동 설정은 예전 값 그대로.
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-const OUT = resolve(process.argv[2] ?? 'public/site/myeongdong.json');
-const CENTER = { lat: 37.5633, lon: 126.9872 };
-const RADIUS = 140; // m
-const MAIN_WAY = 210335697; // 명동대성당 본당 (building=cathedral, height=23)
-const PRECINCT_WAY = 355630939; // 명동대성당 구역 (amenity=place_of_worship)
+const arg = process.argv[2] ?? 'myeongdong';
+const oldStyle = arg.endsWith('.json');
+const SITE = JSON.parse(readFileSync(new URL(`./sites/${oldStyle ? 'myeongdong' : arg}.json`, import.meta.url), 'utf8'));
+const OUT = resolve(oldStyle ? arg : process.argv[3] ?? SITE.out);
+const CENTER = SITE.center;
+const RADIUS = SITE.radius; // m
+// 본당 way: 설정에 번호가 없으면(mainName) 중심 가까운 건물 가운데 이름이 맞는 것을 고른다(아래)
+let MAIN_WAY = SITE.mainWay ?? null;
+const PRECINCT_WAY = SITE.precinctWay ?? -1; // 구역(amenity=place_of_worship). 없으면 -1
 
 // OSM 에 종탑(tower:type=bell_tower)이 없을 때만 쓰는 보충값. 근거를 함께 남긴다.
-// 2026-11-08 기준 OSM way 1139745172 가 종탑(높이 47 m)이라 이 값은 쓰이지 않는다.
-const SPIRE_FALLBACK = { spireHeight: 45, spireSource: 'en.wikipedia.org/wiki/Myeongdong_Cathedral (steeple 45 m)' };
+// 명동: 2026-11-08 기준 OSM way 1139745172 가 종탑(높이 47 m)이라 이 값은 쓰이지 않는다.
+const SPIRE_FALLBACK = SITE.spireFallback;
 
 // 풍경용 반경 — 도로·녹지·나무·바깥 건물. 기존 buildings(RADIUS) 는 그대로 두고 새 필드로만 더한다.
-const FAR = 350;
+const FAR = SITE.far;
 const A = `around:${FAR},${CENTER.lat},${CENTER.lon}`;
 const query = `[out:json][timeout:90];
 (
   way(${A})["building"];
-  way(${PRECINCT_WAY});
-  way(${A})["highway"];
+${PRECINCT_WAY > 0 ? `  way(${PRECINCT_WAY});\n` : ''}  way(${A})["highway"];
   way(${A})["leisure"~"^(garden|park|pitch)$"];
   way(${A})["landuse"~"^(grass|forest|meadow)$"];
   way(${A})["natural"~"^(wood|scrub|tree_row)$"];
@@ -32,6 +39,7 @@ const query = `[out:json][timeout:90];
   node(${A})["natural"="tree"];
 );
 out tags geom;`;
+if (process.env.DRY) { console.log(query); process.exit(0); } // 질의만 보기(받지 않음) — 설정을 바꾼 뒤 비교용
 
 // 공개 Overpass 는 자주 502·429 를 낸다 — 미러를 차례로 시도한다.
 const MIRRORS = [
@@ -57,6 +65,12 @@ for (const url of MIRRORS) {
 }
 if (!osm) throw new Error('모든 Overpass 미러 실패 — 잠시 뒤 다시 실행');
 
+if (MAIN_WAY === null) {
+  const named = osm.elements.filter((e) => e.type === 'way' && e.tags?.building && (e.tags.name ?? '').includes(SITE.mainName));
+  if (named.length !== 1) throw new Error(`본당 이름 「${SITE.mainName}」 건물이 ${named.length}개 — 설정에 mainWay 번호를 적어 주세요`);
+  MAIN_WAY = named[0].id;
+  console.log(`본당 way ${MAIN_WAY} (${named[0].tags.name}) — scripts/sites 설정에 mainWay 로 적어 두면 다음부터 같다`);
+}
 const main = osm.elements.find((e) => e.id === MAIN_WAY);
 if (!main) throw new Error('본당 way 를 찾지 못했다 — OSM 편집으로 id 가 바뀌었는지 확인');
 

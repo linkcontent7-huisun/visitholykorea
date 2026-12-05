@@ -99,5 +99,15 @@ export interface SpaceBuild {
   fx?: { bellPull?(strength: number): void; fontDip?(): void; ropeGrab?(hand: THREE.Vector3 | null): void };
   /** v3-7 종지기 자리 — 놀이 때 캐릭터가 서는 곳·바라보는 방향과 옆에서 보는 카메라 */
   bellRinger?: { pos: THREE.Vector3; yaw: number; camPos: THREE.Vector3; camTarget: THREE.Vector3 };
+  /** 순례 안내 흐름(3초 뒤 성모상 → 문 → 종·성수 → 십자가의 길/제대 초 → 밖으로·새 빛, 스킬 6-3 #2)을 켠다. 없으면 자유롭게 걷기만 */
+  flow?: boolean;
+  /** 두 손가락으로 모았을 때의 «전체 그림» 카메라 — 내려다볼 중심과 높이(스킬 6-2). 없으면 명동 값 */
+  overview?: { center: THREE.Vector3; height: number };
+  /** 빛 결계의 중심·반지름(스킬 6-3 #9). 없으면 출발점 둘레 28 m */
+  barrier?: { center: THREE.Vector3; r: number };
+  /** 여는 장면(드론샷) 글 두 줄. 없으면 명동 글 */
+  introTitle?: [string, string];
+  /** 해의 방향을 실제 방위에 맞추는 y축 회전(라디안). 0(없음) = 명동 기준 — 성당은 늘 정문이 +z 쪽으로 짓고 바깥 세상(해)을 돌린다 */
+  sunYaw?: number;
   update(dt: number, t: number): void;
 }

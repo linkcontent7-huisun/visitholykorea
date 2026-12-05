@@ -1143,6 +1143,11 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     doors, candles: [...candles, ...outdoorCandles], zones, stations, windows,
     spawn: { pos: spawnPos, yaw: 0 },
     introFrom,
+    // 2026-12-05 대흥동 3D 틀(A1·A2): 전에는 main.ts 가 id === 'cathedral' 로 켜고 숫자를 박아 두던 것 — 값은 그대로 옮겼다
+    flow: true,
+    overview: { center: new THREE.Vector3(0.5, 0, 11), height: 118 },
+    barrier: { center: new THREE.Vector3(0.5, 0, 11), r: 60 },
+    introTitle: ['명동대성당', '종현 언덕 · 1898'],
     outdoorGroup: outdoor, shellGroup: shell ?? undefined, organPos, bellPos, floorY: F,
     interior: new THREE.Box3(v3(-AISLE_IN, -1, APSE_C - AMB_IN), v3(AISLE_IN, 30, XWALL)),
     fx: { bellPull, fontDip, ropeGrab },
