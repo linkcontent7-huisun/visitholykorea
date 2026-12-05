@@ -152,9 +152,13 @@ export function PhotoLightbox({
     [photos.length],
   );
 
+  // 처음 연 사진으로 한 번만 옮긴다. 아래 키보드 효과에 같이 두면 사진이 바뀔 때마다 처음 사진으로 되돌아간다
   useEffect(() => {
     const t = track.current;
     if (t) t.scrollLeft = start * t.clientWidth;
+  }, [start]);
+
+  useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') go(index + 1);
@@ -167,7 +171,7 @@ export function PhotoLightbox({
       window.removeEventListener('keydown', key);
       document.body.style.overflow = prev;
     };
-  }, [start, onClose, go, index]);
+  }, [onClose, go, index]);
 
   const cur = photos[index];
 
