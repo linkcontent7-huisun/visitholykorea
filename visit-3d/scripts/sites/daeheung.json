@@ -5,5 +5,6 @@
   "radius": 140,
   "far": 300,
   "mainName": "대흥동성당",
+  "mainWay": 727934719,
   "spireFallback": { "spireHeight": 37.16, "spireSource": "대흥동성당 100년사 478·480쪽(지면~종탑 끝 37,160 mm)" }
 }
