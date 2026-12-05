@@ -29,6 +29,7 @@ export function DirectoryEntryCard({
   bare = false,
   hideDistance = false,
   hideCategory = false,
+  naverFirst = false,
 }: {
   /** 반경 검색 결과(`NearbyPlace`, 거리 있음)든 검색 결과(`DirectoryEntry`)든 같은 줄로 그린다 */
   entry: DirectoryEntry | NearbyPlace;
@@ -41,6 +42,8 @@ export function DirectoryEntryCard({
   /** 분류 칩을 안 보여준다. 목록이 전부 같은 분류(예: 본당·공소)일 때, 줄마다 같은 말이
    *  반복되는 게 정보가 아니라 피로였다(사장님 지적, 2026-09-17) */
   hideCategory?: boolean;
+  /** 길찾기 단추에서 네이버지도를 맨 앞에(성지 상세 주변 성당 — 사장님 2026-12-05) */
+  naverFirst?: boolean;
 }) {
   const { t, language } = useSettings();
   const displayName = directoryDisplayName(entry, language);
@@ -150,6 +153,7 @@ export function DirectoryEntryCard({
           <QuickDirectionsButtons
             destination={{ name: displayName, lat: entry.lat as number, lng: entry.lng as number }}
             siteName={displayName}
+            naverFirst={naverFirst}
           />
         </div>
       )}

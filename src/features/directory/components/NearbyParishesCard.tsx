@@ -27,7 +27,7 @@ export function NearbyParishesCard({ site }: { site: HolySite }) {
         <ul className="divide-y divide-app-border">
           {places.map((p) => (
             <li key={p.id} className="py-3 first:pt-0 last:pb-0">
-              <DirectoryEntryCard entry={p} bare hideDistance hideCategory />
+              <DirectoryEntryCard entry={p} bare hideDistance hideCategory naverFirst />
             </li>
           ))}
         </ul>
