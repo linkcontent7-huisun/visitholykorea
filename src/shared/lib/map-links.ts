@@ -126,6 +126,15 @@ function naverWebUrl({ name, address }: Destination): string {
 }
 
 /**
+ * 네이버지도에서 그 장소의 설명 화면(소개·사진·리뷰·영업시간)을 연다 — 길찾기가 아니다.
+ * 같은 이름이 여럿일 때 엉뚱한 곳이 먼저 나오지 않게 「이름 + 시·군·구」로 찾는다.
+ * 사장님 2026-12-04: 둘러볼 곳을 누르면 내비가 아니라 장소 설명이 나와야 한다.
+ */
+export function naverPlaceUrl(name: string, address?: string | null): string {
+  return naverWebUrl({ name, address: address ?? undefined, lat: 0, lng: 0 });
+}
+
+/**
  * 네이버지도 앱 — 대중교통 길찾기(`route/public`), 목적지는 위도·경도·이름.
  * 공식 가이드: https://guide.ncloud-docs.com/docs/maps-url-scheme
  */

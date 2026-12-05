@@ -3976,12 +3976,12 @@ export const DICTIONARY = {
     it: 'Tempo per riposare in silenzio',
   },
   viewOnKakaoMap: {
-    ko: '{title} 카카오맵에서 보기',
-    en: 'View {title} on Kakao Map',
-    es: 'Ver {title} en Kakao Map',
-    fr: 'Voir {title} sur Kakao Map',
-    pt: 'Ver {title} no Kakao Map',
-    it: 'Vedi {title} su Kakao Map',
+    ko: '{title} 네이버 지도에서 설명 보기',
+    en: 'See {title} on Naver Map',
+    es: 'Ver {title} en Naver Map',
+    fr: 'Voir {title} sur Naver Map',
+    pt: 'Ver {title} no Naver Map',
+    it: 'Vedi {title} su Naver Map',
   },
   compassRetry: {
     ko: '다시 골라볼게요',
