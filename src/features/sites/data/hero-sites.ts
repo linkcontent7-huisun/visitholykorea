@@ -60,7 +60,8 @@ export const HERO_SITES: readonly HeroSite[] = [
     category: '성당',
     imageSource: '문창동성당 신정규 베드로 형제님 제공',
     photoCredit: '문창동성당 신정규 베드로 형제님 제공',
-    showWhole: true,
+    // 12/04 통째로(양옆 흐림) → 12/05 사장님 「양옆이 어색하다」 안B: 꽉 채우고 성당이 크게 보이게 아래쪽에 초점(첨탑 끝·잔디 아래는 잘림)
+    objectPosition: '50% 82%',
   },
   {
     id: '7e9b0733-1c97-4d1c-beb0-fd7e9c6ab8c0',
