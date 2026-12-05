@@ -15,13 +15,19 @@ import { buildMapLinks, type Destination, type MapLink } from '@/shared/lib/map-
 export function QuickDirectionsButtons({
   destination,
   siteName,
+  naverFirst = false,
 }: {
   destination: Destination;
   /** 접근성 라벨에 쓸 이름. destination.name 과 같을 때가 많지만 호출부가 명시한다. */
   siteName: string;
+  /** 네이버지도를 맨 앞으로(성지 상세 주변 성당 — 사장님 2026-12-05). 나머지 순서는 그대로 */
+  naverFirst?: boolean;
 }) {
   const { t, language } = useSettings();
-  const links = buildMapLinks(destination, language === 'ko');
+  const all = buildMapLinks(destination, language === 'ko');
+  const links = naverFirst
+    ? [...all.filter((l) => l.provider === 'naver'), ...all.filter((l) => l.provider !== 'naver')]
+    : all;
 
   /**
    * iOS 에서 앱 스킴이 있는 링크(네이버지도): 앱을 먼저 열어 보고, 1.5초 뒤에도
