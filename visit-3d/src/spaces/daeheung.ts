@@ -168,7 +168,11 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   let yBase = towerSolidFrom;
   TIERS.forEach(([hw, top], ti) => {
     const y0 = ti === 0 ? towerSolidFrom : yBase;
-    kit.add(box(hw * 2, top - y0, TOWER_Z1 - TOWER_Z0), mortar, { pos: [0, (y0 + top) / 2, (TOWER_Z0 + TOWER_Z1) / 2] });
+    if (ti === 0) {
+      // 밑단: 앞으로 나온 부분(z 0~2.2)만 2층 높이부터, 본당 안으로 들어간 부분(z -5.15~0)은 지붕 마루 위부터 — 실내 천장 아래로 덩어리가 내려오지 않게
+      kit.add(box(hw * 2, top - y0, TOWER_Z1 - X9), mortar, { pos: [0, (y0 + top) / 2, (X9 + TOWER_Z1) / 2] });
+      kit.add(box(hw * 2, top - RIDGE, X9 - TOWER_Z0), mortar, { pos: [0, (RIDGE + top) / 2, (TOWER_Z0 + X9) / 2] });
+    } else kit.add(box(hw * 2, top - y0, TOWER_Z1 - TOWER_Z0), mortar, { pos: [0, (y0 + top) / 2, (TOWER_Z0 + TOWER_Z1) / 2] });
     if (ti > 0) for (const s of [1, -1]) kit.add(box(0.3, top - y0, 0.25), mortar, { pos: [s * (hw - 0.15), (y0 + top) / 2, TOWER_Z1 + 0.12] });
     yBase = top;
   });
