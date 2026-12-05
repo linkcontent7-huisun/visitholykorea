@@ -20,6 +20,8 @@ export const queryKeys = {
     index: ['sites', 'index'] as const,
     /** 순례자가 올린 승인된 대표 사진 (site_id → url). 목록·상세가 공유한다. */
     featuredPhotos: ['sites', 'featured-photos'] as const,
+    /** 성지 「사진 모음」(holy_site_photos) */
+    photos: (siteId: string) => ['sites', 'photos', siteId] as const,
   },
   docent: {
     /** 한 성지의 전 언어 도슨트 원고 (docent_scripts). */

@@ -9,6 +9,9 @@ import { localizeDomainValue, localizeRegionName } from '@/shared/i18n/domain-la
 import { useSettings } from '@/shared/i18n/use-settings';
 import { sizedImageUrl } from '@/shared/lib/image-url';
 import type { HolySite } from '@/shared/types/domain';
+import type { SiteGalleryPhoto } from '@/features/sites/api/site-photos.repository';
+import { photoPlaceText } from '@/features/sites/lib/photo-places';
+import { HeroCollage, type CollagePhoto } from './HeroCollage';
 
 interface SiteHeroProps {
   site: HolySite;
@@ -19,6 +22,8 @@ interface SiteHeroProps {
   onToggleFavorite: () => void;
   /** 「기록으로 가기」 — 순례 기록 절로 스크롤 */
   onRecordAnchor: () => void;
+  /** 사진 모음(대표 사진 밖) — 있으면 맨 위를 큰 사진 1 + 작은 사진들로 묶는다(사장님 2026-12-04) */
+  gallery?: SiteGalleryPhoto[];
 }
 
 /** 성지 상세 맨 위 사진 영역 — 사진·출처·뒤로·기록 앵커·즐겨찾기·이름·태그 (#102 에서 페이지에서 떼어 냄) */
@@ -30,6 +35,7 @@ export function SiteHero({
   favoritePending,
   onToggleFavorite,
   onRecordAnchor,
+  gallery = [],
 }: SiteHeroProps) {
   const { language, t } = useSettings();
   const tags = [site.emotionTag, localizeRegionName(site.region, language), site.category].filter(
@@ -37,11 +43,31 @@ export function SiteHero({
   );
   const [heroFailed, setHeroFailed] = useState(false);
   const photoCredit = photoCreditText(site.imageSource, site.imageLicense, language);
+  // 사진 모음: 대표 사진(있으면) + 모음 사진. 두 장 이상일 때만 묶어 보인다
+  const collage: CollagePhoto[] = [
+    ...(heroPhoto.url && !heroFailed
+      ? [
+          {
+            url: heroPhoto.url,
+            place: null,
+            credit: heroPhoto.fromPilgrim ? t('photoFromPilgrim') : photoCredit,
+          },
+        ]
+      : []),
+    ...gallery.map((g) => ({
+      url: g.url,
+      place: photoPlaceText(g.placeKey, g.placeLabel, language),
+      credit: photoCreditText(g.imageSource, g.imageLicense, language),
+    })),
+  ];
+  const isCollage = collage.length >= 2;
 
   return (
     // 사진 높이는 화면의 절반 — 상단바(60px)를 뺀 나머지에서 잰다
     <div className="relative flex h-[min(55vh,520px)] w-full items-center justify-center overflow-hidden bg-app-bg">
-      {heroPhoto.url && !heroFailed ? (
+      {isCollage ? (
+        <HeroCollage photos={collage} alt={view?.name ?? site.name} />
+      ) : heroPhoto.url && !heroFailed ? (
         <>
           {/* 확대되며 나타나는 연출을 없앴다(사장님 지적, 2026-09-17) — 사진이 바로 보인다 */}
           <img
@@ -78,7 +104,9 @@ export function SiteHero({
           className="h-full w-full"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+      {!isCollage && (
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
+      )}
       {/*
           글자가 놓이는 아래쪽만 한 겹 더 어둡게 깐다.
           위 그라디언트는 가운데가 투명해서, 명동대성당처럼 하늘·나무·계단이
@@ -86,7 +114,9 @@ export function SiteHero({
           겹쳐 보인다는 신고가 여기서 나왔다(2026-09-07 영어 모드 실측).
           사진을 통째로 어둡게 하지 않고 글자 자리만 덮는다.
         */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+      {!isCollage && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+      )}
 
       {/* 화살표만 있는 전용 단추 대신 다른 화면과 같은 「← 뒤로」를 쓴다(사장님 지적,
             2026-09-19: "뒤로 버튼 종류가 두 가지로 보인다") — 사진 위라 onDark 로만 다르다. */}
@@ -121,7 +151,9 @@ export function SiteHero({
         </button>
       </div>
 
-      <div className="absolute bottom-10 left-5 right-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 lg:right-8">
+      <div
+        className={`absolute bottom-10 left-5 text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.55)] lg:left-8 ${isCollage ? `pointer-events-none right-[calc(33.333%+0.75rem)] ${collage.length >= 4 ? 'lg:right-[calc(50%+0.75rem)]' : ''}` : 'right-5 lg:right-8'}`}
+      >
         <span className="inline-block rounded-full bg-brand-blue px-3 py-1 text-xs font-bold">
           {localizeDomainValue(site.category, t)}
         </span>

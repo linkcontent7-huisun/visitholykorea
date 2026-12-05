@@ -299,6 +299,81 @@ export async function uploadSitePhoto(
   return { success: true };
 }
 
+// ── 사진 모음(holy_site_photos) — 사장님 2026-12-04 ──
+
+export interface GalleryPhotoInput {
+  placeKey: string | null;
+  placeLabel: string;
+  source: string;
+  license: string;
+}
+
+/** 모음에 사진 한 장을 더한다 — 파일은 site-photos/gallery/<site_id>/<시각>.jpg, 맨 뒤 순서로 */
+export async function addGalleryPhoto(
+  siteId: string,
+  photo: Blob,
+  input: GalleryPhotoInput,
+  sortOrder: number,
+): Promise<AdminResult> {
+  const path = `gallery/${siteId}/${Date.now()}.jpg`;
+  const { error: uploadError } = await supabase.storage
+    .from('site-photos')
+    .upload(path, photo, { upsert: false, contentType: 'image/jpeg' });
+  if (uploadError)
+    return { success: false, error: toMessage(uploadError, '사진을 올리지 못했습니다.') };
+
+  const { data: pub } = supabase.storage.from('site-photos').getPublicUrl(path);
+  const { error } = await supabase.from('holy_site_photos').insert({
+    site_id: siteId,
+    image_url: pub.publicUrl,
+    place_key: input.placeKey,
+    place_label: nullable(input.placeLabel),
+    image_source: nullable(input.source),
+    image_license: nullable(input.license),
+    sort_order: sortOrder,
+  });
+  if (error)
+    return { success: false, error: toMessage(error, '사진은 올라갔지만 모음에 넣지 못했습니다.') };
+  return { success: true };
+}
+
+/** 모음 사진의 장소 이름·출처 고치기 */
+export async function updateGalleryPhoto(
+  photoId: string,
+  input: GalleryPhotoInput,
+): Promise<AdminResult> {
+  const { error } = await supabase
+    .from('holy_site_photos')
+    .update({
+      place_key: input.placeKey,
+      place_label: nullable(input.placeLabel),
+      image_source: nullable(input.source),
+      image_license: nullable(input.license),
+    })
+    .eq('id', photoId);
+  if (error) return { success: false, error: toMessage(error, '고치지 못했습니다.') };
+  return { success: true };
+}
+
+/** 순서 다시 매기기 — ids 순서대로 0,1,2… */
+export async function reorderGalleryPhotos(ids: string[]): Promise<AdminResult> {
+  for (const [i, id] of ids.entries()) {
+    const { error } = await supabase
+      .from('holy_site_photos')
+      .update({ sort_order: i })
+      .eq('id', id);
+    if (error) return { success: false, error: toMessage(error, '순서를 바꾸지 못했습니다.') };
+  }
+  return { success: true };
+}
+
+/** 모음에서 빼기 — 행만 지운다(파일은 버킷에 남아 되살릴 수 있다) */
+export async function removeGalleryPhoto(photoId: string): Promise<AdminResult> {
+  const { error } = await supabase.from('holy_site_photos').delete().eq('id', photoId);
+  if (error) return { success: false, error: toMessage(error, '빼지 못했습니다.') };
+  return { success: true };
+}
+
 /** 승인함 — 순례자가 올린 사진들. 최근 것이 위로. */
 export async function fetchPendingPhotos(): Promise<AdminPendingPhoto[]> {
   const { data, error } = await supabase

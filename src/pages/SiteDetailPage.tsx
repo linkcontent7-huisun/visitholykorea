@@ -7,6 +7,7 @@ import { NearbyPilgrimPlaces } from '@/features/places/components/NearbyPilgrimP
 import { ProgramPromo } from '@/features/programs/components/ProgramCardPopup';
 import { NearbyParishesCard } from '@/features/directory/components/NearbyParishesCard';
 import { useSitePhoto } from '@/features/sites/hooks/use-featured-photos';
+import { useSitePhotos } from '@/features/sites/hooks/use-site-photos';
 import { useSite } from '@/features/sites/hooks/use-sites';
 import { useTranslatedSite } from '@/features/sites/hooks/use-site-translation';
 import { VirtualTourCard } from '@/features/virtual-tour/components/VirtualTourCard';
@@ -52,6 +53,7 @@ export default function SiteDetailPage() {
   // 공식 사진이 없으면 순례자가 보내준(운영자 승인) 사진이 대표 자리를 채운다.
   // 훅이므로 이른 return 위에서 부른다.
   const sitePhoto = useSitePhoto(siteId, site?.imageUrl ?? null);
+  const { data: gallery = [] } = useSitePhotos(siteId); // 사진 모음(사장님 2026-12-04)
   const { data: isFavorited = false } = useIsFavorite(siteId);
   const toggleFavorite = useToggleFavorite(siteId ?? '');
 
@@ -85,6 +87,7 @@ export default function SiteDetailPage() {
         site={site}
         view={view}
         heroPhoto={sitePhoto}
+        gallery={gallery}
         isFavorited={isFavorited}
         favoritePending={toggleFavorite.isPending}
         onToggleFavorite={handleToggleFavorite}
