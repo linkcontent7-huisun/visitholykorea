@@ -16,8 +16,7 @@ import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar,
 import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
-import { buildCathedral } from './spaces/cathedral.ts';
-import { buildChapel } from './spaces/chapel.ts';
+import { SPACE_RECIPES } from './spaces/registry.ts';
 import type { Interactable, SpaceBuild } from './spaces/types.ts';
 import { Player } from './player.ts';
 import { Sound } from './audio.ts';
@@ -352,10 +351,15 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // 두 손가락을 모으면 멀어져(camDist 증가) 11 m 를 넘는 순간부터 카메라가 하늘로 올라 성당과 계단 «전체 그림» 으로, 벌리면 다시 내려와 캐릭터에게 초점이 모인다.
   // 11 m 까지는 전과 같은 어깨 뒤 따라가기다. 확정된 조작이다(성지만들기 스킬 6-2) — 성지가 바뀌어도 같게: 전체 그림의 중심·높이만 그 성지 크기에 맞춘다.
   const CAM_CHASE_MAX = 11, CAM_OVER = 60;
-  const OV_CENTER = new THREE.Vector3(0.5, 0, 11), OV_H = 118, OV_PITCH = (78 * Math.PI) / 180; // 성당(z 7 ~ -52)과 계단(z 70)까지 세로로 다 들어오는 높이
-  const ovPos = new THREE.Vector3(OV_CENTER.x, OV_CENTER.y + OV_H * Math.sin(OV_PITCH), OV_CENTER.z + OV_H * Math.cos(OV_PITCH));
-  const ovQuat = (() => { const o = new THREE.PerspectiveCamera(); // 카메라여야 -Z 쪽을 바라본다(Object3D 는 +Z)
-    o.position.copy(ovPos); o.lookAt(OV_CENTER); return o.quaternion.clone(); })();
+  // 전체 그림의 중심·높이는 공간이 정한다(SpaceBuild.overview). 없으면 명동 값: 성당(z 7 ~ -52)과 계단(z 70)까지 세로로 다 들어오는 높이
+  const OV_PITCH = (78 * Math.PI) / 180;
+  const ovPos = new THREE.Vector3(), ovQuat = new THREE.Quaternion();
+  function setOverview(center = new THREE.Vector3(0.5, 0, 11), h = 118) {
+    ovPos.set(center.x, center.y + h * Math.sin(OV_PITCH), center.z + h * Math.cos(OV_PITCH));
+    const o = new THREE.PerspectiveCamera(); // 카메라여야 -Z 쪽을 바라본다(Object3D 는 +Z)
+    o.position.copy(ovPos); o.lookAt(center); ovQuat.copy(o.quaternion);
+  }
+  setOverview();
   const youRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd678, transparent: true, opacity: 0.95, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   youRing.renderOrder = 9; youRing.visible = false; scene.add(youRing);
   let bodyYaw = 0, mySpeed = 0;
@@ -376,7 +380,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   $('btnMe')?.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('entry', '1'); location.href = u.toString(); });
 
   let space: SpaceBuild | null = null;
-  let site: SiteData | null | undefined;
+  const sites = new Map<string, SiteData | null>(); // 구내 지도 파일 → 받은 것(공간마다)
   let spaceLoading = false;
   let outdoor = 1;
   const reactCounts = new Map<string, number>();
@@ -437,10 +441,13 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     reactCounts.clear();
 
     const M = makeMaterials();
-    if (id === 'cathedral' && site === undefined) {
-      try { site = await loadSite(`${import.meta.env.BASE_URL}site/myeongdong.json`); } catch (e) { console.warn('[site] 구내 지도를 불러오지 못했다', e); site = null; }
+    const recipe = SPACE_RECIPES[id];
+    if (recipe.siteFile && !sites.has(recipe.siteFile)) {
+      try { sites.set(recipe.siteFile, await loadSite(`${import.meta.env.BASE_URL}site/${recipe.siteFile}`)); } catch (e) { console.warn('[site] 구내 지도를 불러오지 못했다', e); sites.set(recipe.siteFile, null); }
     }
-    space = id === 'cathedral' ? buildCathedral(M, site, { light: !high }) : buildChapel(M);
+    space = recipe.build(M, recipe.siteFile ? sites.get(recipe.siteFile) ?? null : null, { light: !high });
+    setOverview(space.overview?.center, space.overview?.height);
+    setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
     nav = new Nav(space.bvh); // 눌러서 걸을 때 벽을 피해 길을 찾는다
     simplifyOutdoor(space.root); // 바깥 둘레를 단순하게(simplify.ts, ?full 이면 그대로)
@@ -509,8 +516,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       if (enterAt && params.has('time')) { toast(`입장에 ${((performance.now() - enterAt) / 1000).toFixed(1)}초 걸렸습니다`); enterAt = 0; }
     }));
     savedIds.clear(); saved = null;
-    // 결계의 중심·크기: 명동은 성당 한가운데·반지름 60 m, 그 밖은 출발점 둘레 28 m
-    if (id === 'cathedral') barrier.setSite(new THREE.Vector3(0.5, 0, 11), 60); else barrier.setSite(space.spawn.pos.clone().setY(space.spawn.pos.y), 28);
+    // 결계의 중심·크기는 공간이 정한다(명동: 성당 한가운데·반지름 60 m). 없으면 출발점 둘레 28 m
+    if (space.barrier) barrier.setSite(space.barrier.center.clone(), space.barrier.r); else barrier.setSite(space.spawn.pos.clone().setY(space.spawn.pos.y), 28);
     barrierLevel(); startDemo();
     void refreshSaved(id, true);
     await net.join(id, nick);
@@ -553,6 +560,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     nightStars.setNight(nightLevel); (scene.fog as THREE.Fog).color.copy(FOG_DAY).lerp(FOG_NIGHT, nightLevel);
     const az = Math.PI * k;
     sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), 0.55 * Math.sin(az) * Math.cos(el)).normalize();
+    if (space?.sunYaw) sunDir.applyAxisAngle(UP, space.sunYaw); // 실제 방위(대흥동: 정면이 동쪽) — 명동은 0
     su.sunPosition.value.copy(sunDir);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 150);
     envDirty = true;
@@ -861,7 +869,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   /** 첫 터치: 누른 자리가 아니라 성모상으로 길 따라 걸어간다(순례를 마친 기기·이미 시작한 순례는 평소처럼) */
   function guideFirstTouch(): boolean {
-    if (!space || space.id !== 'cathedral' || !introDone || intro || spaceLoading || quest !== 'none' || guideTried || points.has('pilgrimage-done')) return false;
+    if (!space || !space.flow || !introDone || intro || spaceLoading || quest !== 'none' || guideTried || points.has('pilgrimage-done')) return false;
     guideTried = true; startGuide(); goMary(); return true;
   }
   function goMary() {
@@ -989,7 +997,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   /** 밖으로 나오는 순간: 순례를 마쳤으면 이 성지의 큰 빛 한 개를 받는다 */
   function checkExit() {
-    if (!space || space.id !== 'cathedral') return;
+    if (!space || !space.flow) return;
     const inside = !!space.interior && space.interior.containsPoint(player.pos);
     if (inside) { wasInside = true; return; }
     if (!wasInside) return;
@@ -1480,6 +1488,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const camHold = new THREE.Vector3(), quatHold = new THREE.Quaternion();
   function startIntro(end: THREE.Vector3, from: THREE.Vector3) {
     introDone = true;
+    const tt = space?.introTitle; if (tt) { const a = cine.querySelector('.t1'), b = cine.querySelector('.t2'); if (a) a.textContent = tt[0]; if (b) b.textContent = tt[1]; }
     // 2026-11-24 사장님: 드론샷은 언덕 아래 ㄷ 계단 맨 아래(from)에서 낮게 시작해, 계단을 따라 올라가 계단 위 평지에 선 캐릭터(end)의 어깨 뒤에 내려앉는다.
     // 카메라 높이는 아래 땅에서 1.7 m 이상으로 지킨다(runIntro). 6.5초, 누르면 끝으로 건너뛴다
     const f = (x: number, y: number, z: number) => new THREE.Vector3(from.x + x, from.y + y, from.z + z);
@@ -1632,7 +1641,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (youRing.visible) { youRing.position.set(player.pos.x, player.pos.y + 0.15, player.pos.z); youRing.scale.setScalar((1 + 7 * ov) * (1 + 0.12 * Math.sin(t * 5))); }
       }
 
-      if (!introDone && !spaceLoading && space.id === 'cathedral' && space.introFrom && player.pos.distanceTo(space.spawn.pos) < 3) startIntro(player.pos.clone(), space.introFrom);
+      if (!introDone && !spaceLoading && space.introFrom && player.pos.distanceTo(space.spawn.pos) < 3) startIntro(player.pos.clone(), space.introFrom);
       runIntro(dt);
 
       for (const d of space.doors) {
@@ -1710,7 +1719,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           if (on !== h.on) { h.on = on; if (on) { h.sticky = guideWalk; holoSay(h); } else if (bubbleKey === `holo:${h.ia.id}`) { askEl.hidden = true; bubbleKey = ''; stopSpeech(); const f = afterHoloClose; afterHoloClose = null; f?.(); } }
         }
         // ── 순례 순서 안내: 시작 · 4초 가만히 있으면 성모상으로 · 밖으로 나오면 새 빛 ──
-        if (space.id === 'cathedral' && introDone && !intro && !spaceLoading && quest === 'none' && !guideTried && !points.has('pilgrimage-done')) {
+        if (space.flow && introDone && !intro && !spaceLoading && quest === 'none' && !guideTried && !points.has('pilgrimage-done')) {
           // 사장님 2026-11-28: 「터치해서 움직이라고 해도 터치를 안 하고 있으면 3초 기다렸다가 성모상 앞으로 움직여줘」 — 입장(도입 끝) 뒤 3초 동안 아무것도 안 하면 성모상으로 간다.
           // 직접 걷기 시작한 사람(조이스틱·키보드)은 끌고 가지 않는다. 첫 터치는 3초 안이라도 바로 성모상으로(guideFirstTouch)
           if (guideStart === 0) guideStart = now;
