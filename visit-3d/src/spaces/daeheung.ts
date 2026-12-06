@@ -8,6 +8,7 @@
 // 좌표(1 = 1 m): 정면 벽(X9) z = 0, 종탑 앞끝(X11) z = +2.2, 제대 뒤끝(X0) z = -48.6. 폭 x = ±12.8(25.6 m).
 // 땅 y = 0, 본당 바닥 F = 1.5(땅보다 약 1.5 m 높다 🔶).
 import * as THREE from 'three';
+import { plantTrees, type Planting } from '../sitemap/trees.ts';
 import { Kit } from '../kit.ts';
 import type { Mats } from '../materials.ts';
 import { box, cyl, extrude, shapeFrom } from '../geo.ts';
@@ -65,21 +66,38 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   };
   const rng = (seed: number) => { let r = seed * 9301 + 49297; return () => ((r = (r * 9301 + 49297) % 233280) / 233280); };
   // 유리화 — 원본 그림을 베끼지 않고 색·구도만(성미술 책자 10·11쪽): 1층은 납선 격자의 옅은 유리 + 아래쪽 1/3 에 색 장면, 2층은 격자 가득 짙은 색 조각
-  const glass1 = (seed: number, blue = false) => M.glass(tex(48, 384, (g) => {
-    const r = rng(seed + 11), pal = blue ? ['#1d4fa8', '#2f6fd0', '#7fb2ec', '#123a80'] : [['#2a5fc0', '#e3b21c', '#c43a2a'], ['#2f8a48', '#2a5fc0', '#efd36a'], ['#b8322c', '#e9a21a', '#f2e6b0'], ['#6a3a9c', '#2a5fc0', '#e3b21c'], ['#c43a2a', '#2f8a48', '#1d4fa8']][seed % 5]!;
-    for (let y = 0; y < 384; y += 16) for (let x = 0; x < 48; x += 24) { const v = 222 + Math.floor(r() * 26); g.fillStyle = blue ? pal[Math.floor(r() * pal.length)]! : `rgb(${v - 6},${v},${v + 6})`; g.fillRect(x, y, 24, 16); }
-    if (!blue) for (let i = 0; i < 9; i++) { g.fillStyle = pal[Math.floor(r() * pal.length)]!; g.globalAlpha = 0.9; g.beginPath(); const cx = r() * 48, cy = 250 + r() * 130; g.moveTo(cx, cy - 20 - r() * 40); g.lineTo(cx + 8 + r() * 16, cy + r() * 20); g.lineTo(cx - 8 - r() * 16, cy + r() * 20); g.fill(); }
-    g.globalAlpha = 1; g.strokeStyle = '#3a3a3a'; g.lineWidth = 2;
-    for (let y = 0; y <= 384; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(48, y); g.stroke(); }
-    for (const x of [1, 24, 47]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 384); g.stroke(); }
-  }));
-  const glass2 = (seed: number) => M.glass(tex(64, 96, (g) => {
-    const r = rng(seed + 501), pal = ['#1d4fa8', '#e3b21c', '#c43a2a', '#2f8a48', '#f2e6b0', '#6a3a9c', '#2f6fd0'];
-    for (let y = 0; y < 96; y += 12) for (let x = 0; x < 64; x += 16) { g.fillStyle = pal[Math.floor(r() * pal.length)]!; g.fillRect(x, y, 16, 12); }
-    g.strokeStyle = '#2e2e2e'; g.lineWidth = 2;
-    for (let y = 0; y <= 96; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y); g.stroke(); }
-    for (let x = 0; x <= 64; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 96); g.stroke(); }
-  }));
+  // 2차(사장님 12-06): 흰 빛에 묻혀 흐렸다 → 창 전체를 진한 색 조각으로 채우고, 창마다 무늬(마름모·띠·둥근 꽃창·꺾쇠·흩뿌림)와 색 조합을 다르게
+  const GPAL = [
+    ['#1a4fd0', '#f2b705', '#d42a1e', '#1e8f4a', '#2f74f0'],
+    ['#2a62e0', '#e8407a', '#f5c518', '#7a2fc0', '#1640a8'],
+    ['#c8201a', '#f29a0c', '#1d4fd8', '#f5d23a', '#8a1a14'],
+    ['#1b7f9e', '#2a52c8', '#e9b310', '#c22a2a', '#0f4a8a'],
+    ['#6a2fb8', '#1f5fe0', '#f0c020', '#e0402a', '#2a2f9a'],
+    ['#14883e', '#f2c41a', '#2a5ad8', '#e26a12', '#0e5a2a'],
+    ['#d02a5a', '#2a4fd0', '#f6d24a', '#1f9a7a', '#7a1a40'],
+  ];
+  const mosaic = (W: number, H: number, cw: number, ch: number, seed: number, pal: string[], kind: number) => tex(W, H, (g) => {
+    const r = rng(seed), cols = W / cw, rows = H / ch, n = pal.length, mc = (cols - 1) / 2, mr = (rows - 1) / 2;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      let k: number;
+      const dx = i - mc, dy = j - mr;
+      if (kind === 0) k = Math.floor(Math.abs(dx) + Math.abs((j % 8) - 3.5)) + Math.floor(j / 8);            // 마름모
+      else if (kind === 1) k = (i + Math.floor(j / 3)) % 2 === 0 ? 0 : 1 + (Math.floor(j / 6) % (n - 1));     // 비스듬한 띠
+      else if (kind === 2) { const d = Math.hypot(dx, dy), R0 = cols * 0.42; k = d < R0 ? Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2) * 6) : d < R0 + 0.8 ? 2 : (j % 4 < 2 ? 0 : 4); } // 둥근 꽃창
+      else if (kind === 3) k = Math.floor((j + Math.abs(dx) * 2) / 3);                                         // 꺾쇠
+      else k = r() < 0.45 ? 0 : Math.floor(r() * n);                                                            // 흩뿌림(파랑이 많게)
+      if (r() < 0.12) k += 1 + Math.floor(r() * (n - 1));
+      const c = new THREE.Color(pal[((k % n) + n) % n]!).offsetHSL(0, 0.05, (r() - 0.5) * 0.08);
+      g.fillStyle = `#${c.getHexString()}`; g.fillRect(i * cw, j * ch, cw, ch);
+    }
+    g.strokeStyle = '#1e1e1e'; g.lineWidth = 2;
+    for (let y = 0; y <= H; y += ch) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let x = 0; x <= W; x += cw) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  });
+  const glass1 = (seed: number, blue = false) => M.glass(blue
+    ? mosaic(48, 384, 12, 16, seed + 11, ['#1d4fa8', '#2f6fd0', '#7fb2ec', '#123a80'], 4)
+    : mosaic(48, 384, 8, 12, seed * 37 + 11, GPAL[(seed * 3) % GPAL.length]!, seed % 5));
+  const glass2 = (seed: number) => M.glass(mosaic(64, 96, 8, 8, seed * 53 + 501, GPAL[(seed * 5 + 2) % GPAL.length]!, (seed + 2) % 5));
 
   /** (x0,z0)→(x1,z1) 사이의 벽(아래 y0, 높이 h, 두께 t) */
   const wallSeg = (x0: number, z0: number, x1: number, z1: number, y0: number, h: number, mat: THREE.Material, t = WALL_T, o: { collide?: boolean } = {}) => {
@@ -419,24 +437,15 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   // 성모상 앞 봉헌대(제목에 「성모」 — 순례 안내가 이 봉헌대를 찾는다)
   const candlesOut = candleStand(kit, M, reg, MARY.clone().addScaledVector(maryFront, 1.3).add(v3(0, 0, 1.4)), MARY_YAW, ids.slice(6, 12),
     '성모상 앞 봉헌대', '성모님께 초를 하나 켜고 지향을 고릅니다. 켜진 초는 함께 있는 모두에게 보입니다.', '🕯️ 성모님께 초 봉헌', true);
-  // 성모동산 낮은 화단과 소나무(498쪽 «성모동산» 사진: 굽은 줄기에 납작한 잎 덩어리가 층층이 얹힌 소나무)
+  // 성모동산 낮은 화단과 소나무(498쪽 «성모동산» 사진: 굽은 붉은 줄기 위로 넓게 퍼진 솔잎 수관)
+  // 2차(사장님 12-06): 접시 쌓은 모양 대신 명동 나무와 같은 방식(trees.ts — 가지를 뻗고 솔잎 무리를 붙인 소나무). 아래는 줄기 충돌만
   kit.add(cyl(4.2, 4.2, 0.3, 32), M.grass, { pos: [MARY.x, 0.15, MARY.z], shadow: false });
-  {
-    const needle = std(0x2c4a26, 1), barkM = std(0x5a4636, 0.95);
-    const pine = (x: number, z: number, h: number, lean: number, seed: number) => {
-      const r = rng(seed);
-      const g = new THREE.Group(); g.position.set(x, 0.2, z); g.rotation.y = r() * 6.28; g.userData.noCollide = true; kit.root.add(g);
-      kit.add(cyl(0.12, 0.2, h, 8), barkM, { parent: g, pos: [Math.sin(lean) * h / 2, h / 2, 0], rot: [0, 0, -lean] });
-      for (let i = 0; i < 4; i++) {
-        const t = 0.45 + i * 0.17, px = Math.sin(lean) * h * t + (r() - 0.5) * 1.6, py = h * t + 0.4, sz = 1.5 - i * 0.22;
-        kit.add(new THREE.SphereGeometry(1, 10, 6), needle, { parent: g, pos: [px, py, (r() - 0.5) * 1.4], scale: [sz * 1.3, 0.38, sz] });
-      }
-      kit.add(cyl(0.22, 0.22, 2.0, 8), barkM, { pos: [x, 1.0, z], colliderOnly: true });   // 줄기 충돌(지나가지 못한다)
-    };
-    pine(MARY.x + 2.6, MARY.z - 2.2, 5.2, 0.35, 3);
-    pine(MARY.x - 2.4, MARY.z + 2.6, 4.4, -0.3, 8);
-    pine(MARY.x + 0.4, MARY.z + 3.4, 3.6, 0.2, 13);
-  }
+  const PINES: Planting[] = [
+    { p: [MARY.x + 2.6, MARY.z - 2.2], sp: 'pine', h: 7.8 },
+    { p: [MARY.x - 2.4, MARY.z + 2.6], sp: 'pine', h: 6.8 },
+    { p: [MARY.x + 0.6, MARY.z + 3.6], sp: 'pine', h: 6.0 },
+  ];
+  for (const t of PINES) kit.add(cyl(0.24, 0.24, 2.4, 8), M.grass, { pos: [t.p[0], 1.2, t.p[1]], colliderOnly: true }); // 줄기 충돌(지나가지 못한다)
 
   // ── 성미술 안내 지점(B7) — 글은 설명글-초안 «성미술 안내»에서 Codex 가 확인한 것만(종탑 높이·성모상 높이·재현 작가·2층 20점 등은 뺌) ──
   const ART: [string, string, string, THREE.Vector3, THREE.Vector3, number][] = [
@@ -450,6 +459,15 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
 
   // ── 구내 지도(OSM) — 둘레 건물·도로(부속 건물은 짓지 않는다). 2026-12-06: 회색 상자 대신 밝은 벽·창 무늬·초록 옥상(498쪽 항공) ──
   const outdoor = new THREE.Group(); outdoor.userData.dynamic = true; outdoor.userData.noCollide = true; kit.root.add(outdoor);
+  { const pines = plantTrees(PINES, () => 0.3, false, 21, [MARY.x, MARY.z], 1e6); // 498쪽 소나무는 키에 비해 수관이 좁다 — 나무마다 가로만 0.72 배로 줄인다(밑동 자리는 그대로)
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    pines.group.traverse((o) => {
+      o.castShadow = true;
+      const im = o as THREE.InstancedMesh; if (!im.isInstancedMesh) return;
+      for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); m.decompose(p, q, sc); sc.x *= 0.72; sc.z *= 0.72; im.setMatrixAt(i, m.compose(p, q, sc)); }
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+    });
+    outdoor.add(pines.group); }
   if (site) {
     // 지도 좌표(x 동·z 남, 본당 중심이 원점) → 이 공간(정문 +z). 정면 방위 FRONT_BEARING(북에서 시계 방향)
     const b = THREE.MathUtils.degToRad(FRONT_BEARING);
@@ -471,20 +489,64 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
       kit.add(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), walls[bd.osmId % walls.length]!, { collide: true });
       kit.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), roofs[bd.osmId % 3 === 0 ? 1 : 0]!, { pos: [0, h + 0.03, 0], shadow: false });
     }
-    // 도로: 아스팔트 띠(폭은 지도 값), 가운데 흰 선 없이 단순하게
-    const rp: number[] = [];
-    for (const rd of (site.roads ?? []) as { line: [number, number][]; width?: number; area?: boolean }[]) {
-      if (rd.area || rd.line.length < 2) continue;
-      const w = Math.max(3, rd.width ?? 6) / 2, L = rd.line.map(([x, z]) => toLocal(x, z));
-      for (let i = 0; i + 1 < L.length; i++) {
-        const [ax, az] = L[i]!, [bx, bz] = L[i + 1]!, dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, nx = -dz / len * w, nz = dx / len * w;
+    // 도로(2차, 사장님 12-06): 밝은 회색 아스팔트 + 흰 차선·횡단보도. 배치·폭은 지도(OSM) 그대로
+    const rp: number[] = [], lp: number[] = [];
+    const quad = (cx: number, cz: number, ux: number, uz: number, hl: number, hw: number) => {  // 중심·길 방향(단위)·반길이·반폭
+      const vx = -uz, vz = ux, y = 0.05;
+      const p = [[cx - ux * hl - vx * hw, cz - uz * hl - vz * hw], [cx + ux * hl - vx * hw, cz + uz * hl - vz * hw], [cx + ux * hl + vx * hw, cz + uz * hl + vz * hw], [cx - ux * hl + vx * hw, cz - uz * hl + vz * hw]];
+      for (const i of [0, 1, 2, 0, 2, 3]) lp.push(p[i]![0]!, y, p[i]![1]!);
+    };
+    const roads = ((site.roads ?? []) as { line: [number, number][]; width?: number; area?: boolean; oneway?: boolean }[])
+      .filter((rd) => !rd.area && rd.line.length >= 2).map((rd) => ({ w: Math.max(3, rd.width ?? 6), oneway: !!rd.oneway, L: rd.line.map(([x, z]) => toLocal(x, z)) }));
+    // 교차로 = 세 갈래 이상 만나는 점(같은 길이 이어지는 점은 빼고)
+    const deg = new Map<string, { n: number; w: number; p: [number, number] }>();
+    for (const rd of roads) rd.L.forEach((pt, i) => {
+      const key = `${pt[0].toFixed(1)},${pt[1].toFixed(1)}`, e = deg.get(key) ?? { n: 0, w: 0, p: pt };
+      e.n += (i > 0 ? 1 : 0) + (i + 1 < rd.L.length ? 1 : 0); e.w = Math.max(e.w, rd.w); deg.set(key, e);
+    });
+    const cross = [...deg.values()].filter((e) => e.n >= 3);
+    const nearCross = (x: number, z: number) => cross.find((c) => Math.hypot(c.p[0] - x, c.p[1] - z) < c.w / 2 + 4.5);
+    for (const rd of roads) {
+      const w = rd.w / 2;
+      for (let i = 0; i + 1 < rd.L.length; i++) {
+        const [ax, az] = rd.L[i]!, [bx, bz] = rd.L[i + 1]!, dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, nx = -uz * w, nz = ux * w;
         rp.push(ax + nx, 0.03, az + nz, ax - nx, 0.03, az - nz, bx + nx, 0.03, bz + nz, bx + nx, 0.03, bz + nz, ax - nx, 0.03, az - nz, bx - nx, 0.03, bz - nz);
+        if (Math.hypot((ax + bx) / 2, (az + bz) / 2 - CZ) > 220) continue;   // 차선은 성당 둘레만(먼 길은 보이지 않는다)
+        // 가운데 선: 양방향 길은 흰 점선, 넓은 길(10 m 넘게)은 차로 경계 점선 둘 + 가장자리 실선
+        const lanes = rd.w >= 10 ? [-w * 0.5, w * 0.5] : rd.oneway ? [] : [0];
+        for (let t = 1.5; t + 1.5 < len; t += 6) {
+          const cx = ax + ux * t, cz = az + uz * t;
+          if (nearCross(cx, cz)) continue;
+          for (const o of lanes) quad(cx - uz * o, cz + ux * o, ux, uz, 1.5, 0.08);
+        }
+        if (rd.w >= 10) for (let t = 0; t < len; t += 4) {
+          const cx = ax + ux * (t + 2), cz = az + uz * (t + 2);
+          if (t + 2 > len || nearCross(cx, cz)) continue;
+          for (const o of [-(w - 0.4), w - 0.4]) quad(cx - uz * o, cz + ux * o, ux, uz, 2, 0.08);
+        }
+        // 횡단보도: 교차로에서 나가는 길 머리에 흰 줄무늬(길 방향으로 3 m, 폭 0.45 m 줄을 1 m 간격)
+        for (const [sx, sz, dir] of [[ax, az, 1], [bx, bz, -1]] as [number, number, number][]) {
+          const c = cross.find((e) => Math.hypot(e.p[0] - sx, e.p[1] - sz) < 0.2);
+          if (!c || len < c.w / 2 + 6) continue;
+          const d = c.w / 2 + 2.5, cx = sx + ux * d * dir, cz = sz + uz * d * dir;
+          for (let o = -w + 0.6; o <= w - 0.5; o += 1.0) quad(cx - uz * o, cz + ux * o, ux, uz, 1.5, 0.225);
+        }
       }
     }
+    // 삼각형을 모두 위에서 보아 반시계로(뒤집힌 삼각형은 양면 재질에서 아래를 보는 면으로 칠해져 검게 보였다)
+    for (const arr of [rp, lp]) for (let i = 0; i < arr.length; i += 9) {
+      const x1 = arr[i + 3]! - arr[i]!, z1 = arr[i + 5]! - arr[i + 2]!, x2 = arr[i + 6]! - arr[i]!, z2 = arr[i + 8]! - arr[i + 2]!;
+      if (z1 * x2 - x1 * z2 < 0) for (let k = 0; k < 3; k++) { const t = arr[i + 3 + k]!; arr[i + 3 + k] = arr[i + 6 + k]!; arr[i + 6 + k] = t; }
+    }
     if (rp.length) {
-      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals();
-      const nrm = rg.attributes.normal!; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);   // 뒤집힌 삼각형도 위를 보게
-      kit.add(rg, new THREE.MeshStandardMaterial({ color: 0x6a6e73, roughness: 0.95, side: THREE.DoubleSide }), { shadow: false });
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+      rg.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(rp.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      kit.add(rg, new THREE.MeshStandardMaterial({ color: 0x80848a, roughness: 0.92 }), { shadow: false });
+    }
+    if (lp.length) {
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+      lg.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(lp.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      kit.add(lg, new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), { shadow: false });
     }
   }
 
