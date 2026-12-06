@@ -5,6 +5,7 @@ import type { SpaceId } from '../../shared/spaces.ts';
 import type { SpaceBuild } from './types.ts';
 import { buildCathedral } from './cathedral.ts';
 import { buildChapel } from './chapel.ts';
+import { buildDaeheung } from './daeheung.ts';
 
 export interface SpaceRecipe {
   /** `public/site/` 아래 구내 지도(OSM) 파일. 없으면 지도 없이 짓는다 */
@@ -15,4 +16,5 @@ export interface SpaceRecipe {
 export const SPACE_RECIPES: Record<SpaceId, SpaceRecipe> = {
   cathedral: { siteFile: 'myeongdong.json', build: (M, site, opts) => buildCathedral(M, site, opts) },
   chapel: { build: (M) => buildChapel(M) },
+  daeheung: { siteFile: 'daeheung.json', build: (M, site, opts) => buildDaeheung(M, site, opts) },
 };

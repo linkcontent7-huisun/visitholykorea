@@ -447,6 +447,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     }
     space = recipe.build(M, recipe.siteFile ? sites.get(recipe.siteFile) ?? null : null, { light: !high });
     setOverview(space.overview?.center, space.overview?.height);
+    { const fg = scene.fog as THREE.Fog; fg.near = space.fog?.near ?? 140; fg.far = space.fog?.far ?? 1500; } // 대흥동은 안개를 걷는다 — 명동은 그대로
     setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
     nav = new Nav(space.bvh); // 눌러서 걸을 때 벽을 피해 길을 찾는다
@@ -710,6 +711,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     };
     step(0);
   }
+  /** 이 공간의 십자가의 길 처 수 — 명동 15(부활 포함), 대흥동 14. 공간에 걸린 station0… 표지를 센다 */
+  function stationTotal() {
+    let n = 0;
+    while (n < STATION_NAMES.length && space?.interactables.some((i) => i.id === `station${n}`)) n++;
+    return n || STATION_NAMES.length;
+  }
   function startStations() {
     quest = 'stations'; stationK = 0; stationShown = -1;
     const a = stationAnchor(0);
@@ -724,10 +731,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function reachStation(k: number) {
     stationShown = k;
     const hk = holos.find((h) => h.ia.id === `station${k}`); if (hk) { hk.hidden = false; hk.md = undefined; } // 이 처 앞에 닿았으면 그 처의 설명 글이 반드시 뜨게(앞서 가려졌던 상태를 풀어 준다)
-    const total = STATION_NAMES.length;
+    const total = stationTotal();
     award(`station${k}`, PTS.station, `제${k + 1}처에 이르렀습니다`);
     if (k >= total - 1) {
-      award('stations-all', PTS.allStations, '십자가의 길 열다섯 처를 모두 걸었습니다');
+      award('stations-all', PTS.allStations, total === 15 ? '십자가의 길 열다섯 처를 모두 걸었습니다' : `십자가의 길 ${total}처를 모두 걸었습니다`);
       toast('십자가의 길을 다 걸었습니다 🙏'); showStation(k);   // 제15처 글도 읽고 «마치기»를 누르면 이어서 할 것을 묻는다
       return;
     }
@@ -737,7 +744,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   /** 제k처 설명 말풍선(+ «다음 처로» 단추). 처에 닿을 때, 그리고 닫은 뒤 «설명» 단추를 누를 때 띄운다 */
   function showStation(k: number) {
-    const total = STATION_NAMES.length;
+    const total = stationTotal();
     const sIa = holos.find((h) => h.ia.id === `station${k}`);
     const sa = stationAnchor(k); if (sa) faceTo(sa);   // 그 처를 바라보고 선다 — 오른쪽 아래 «설명» 단추도 이 처를 가리킨다
     const go = (n: number) => () => {
@@ -917,6 +924,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (flowBell && fontDone) { offerNext(); return; }
     const buttons: { label: string; on: () => void }[] = [];
     const b = bellIa(), f = fontIa();
+    if (!b && !f) { offerNext(); return; }   // 종·성수대가 없는 성당(대흥동): 문을 열면 바로 십자가의 길 / 제대 초를 고른다
     if (b && !flowBell) buttons.push({ label: '🔔 종치기', on: () => { setGuide(null); guideWalk = true; goInside(() => act({ ia: b, hit: { distance: 1 } as THREE.Intersection })); } });
     if (f && !fontDone) buttons.push({ label: '💧 성수 찍기', on: () => { setGuide(b ? null : f.anchor); flowFont(f); } });
     buttons.push({ label: '다음으로', on: () => offerNext() });
@@ -1002,7 +1010,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (inside) { wasInside = true; return; }
     if (!wasInside) return;
     wasInside = false;
-    const complete = points.has('font') && (points.has('candle-altar') || points.has('stations-all'));
+    const complete = (!fontIa() || points.has('font')) && (points.has('candle-altar') || points.has('stations-all')); // 성수대가 없는 성당(대흥동)은 성수 찍기 없이
     if (complete && !points.has('pilgrimage-done')) {
       points.award('pilgrimage-done', 0);
       grantLight(space.id);
@@ -1011,9 +1019,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   /** 성수를 찍은 뒤: 봉헌초와 십자가의 길 가운데 고른다 */
   function offerNext() {
     quest = 'choose'; setGuide(null);
-    openCard('순례 안내', '이제 성당 안을 걸어 보세요', '', '제대 앞에서 초를 봉헌하거나, 측랑 벽을 따라 십자가의 길(제1처~제15처 부활)을 차례로 걸으며 기도할 수 있습니다. 미션을 마칠 때마다 포인트가 오릅니다.', [
+    const st = stationTotal();   // 명동 15(부활 포함) — 문구는 그대로, 대흥동 14
+    openCard('순례 안내', '이제 성당 안을 걸어 보세요', '', st === 15 ? '제대 앞에서 초를 봉헌하거나, 측랑 벽을 따라 십자가의 길(제1처~제15처 부활)을 차례로 걸으며 기도할 수 있습니다. 미션을 마칠 때마다 포인트가 오릅니다.' : `제대 앞에서 초를 봉헌하거나, 양쪽 벽을 따라 십자가의 길(제1처~제${st}처)을 차례로 걸으며 기도할 수 있습니다. 미션을 마칠 때마다 포인트가 오릅니다.`, [
       { label: '🕯️ 제대 앞 봉헌초로', on: () => { closeCard(); goAltarCandle(); } },
-      { label: '✝️ 십자가의 길 걷기 — 제1처부터 제15처 부활까지', on: () => { closeCard(); startStations(); } },
+      { label: st === 15 ? '✝️ 십자가의 길 걷기 — 제1처부터 제15처 부활까지' : `✝️ 십자가의 길 걷기 — 제1처부터 제${st}처까지`, on: () => { closeCard(); startStations(); } },
     ]);
   }
   function endRinging() {
@@ -1684,7 +1693,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       renderer.toneMappingExposure = 0.88 + (1 - outdoor) * 0.39; // v3-3: 바깥 노출을 낮춰 하늘·밝은 벽이 날아가지 않게(실내 1.27 그대로)
       grade.uniforms.uOutdoor.value = outdoor;
       // 빛 번짐은 실내(색유리·촛불)에서만 — 바깥 하늘까지 번지면 뿌옇게 된다
-      if (bloom) { bloom.strength = 0.08 + (1 - outdoor) * 0.36; bloom.threshold = 0.86 + outdoor * 0.1; }
+      if (bloom) { bloom.strength = 0.08 + (1 - outdoor) * 0.36; bloom.threshold = 0.86 + outdoor * ((space?.bloomSkyThreshold ?? 0.96) - 0.86); }
       if (space.outdoorGroup) space.outdoorGroup.visible = zone.outdoor > 0;
       if (space.shellGroup) space.shellGroup.visible = zone.outdoor >= 1;
       document.body.classList.toggle('indoors', zone.outdoor < 1);
