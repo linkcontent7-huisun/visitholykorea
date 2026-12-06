@@ -111,5 +111,7 @@ export interface SpaceBuild {
   sunYaw?: number;
   /** 바깥 안개 거리(없으면 기본 140~1500 m — 명동) */
   fog?: { near: number; far: number };
+  /** 바깥(outdoor=1)에서의 빛번짐 기준 밝기(기본 0.96). 안개 없이 하늘이 밝은 곳은 높여, 하늘빛이 가는 가지 위로 번지지 않게 한다 */
+  bloomSkyThreshold?: number;
   update(dt: number, t: number): void;
 }

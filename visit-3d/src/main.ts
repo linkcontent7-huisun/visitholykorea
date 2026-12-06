@@ -1693,7 +1693,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       renderer.toneMappingExposure = 0.88 + (1 - outdoor) * 0.39; // v3-3: 바깥 노출을 낮춰 하늘·밝은 벽이 날아가지 않게(실내 1.27 그대로)
       grade.uniforms.uOutdoor.value = outdoor;
       // 빛 번짐은 실내(색유리·촛불)에서만 — 바깥 하늘까지 번지면 뿌옇게 된다
-      if (bloom) { bloom.strength = 0.08 + (1 - outdoor) * 0.36; bloom.threshold = 0.86 + outdoor * 0.1; }
+      if (bloom) { bloom.strength = 0.08 + (1 - outdoor) * 0.36; bloom.threshold = 0.86 + outdoor * ((space?.bloomSkyThreshold ?? 0.96) - 0.86); }
       if (space.outdoorGroup) space.outdoorGroup.visible = zone.outdoor > 0;
       if (space.shellGroup) space.shellGroup.visible = zone.outdoor >= 1;
       document.body.classList.toggle('indoors', zone.outdoor < 1);

@@ -466,6 +466,9 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
       const im = o as THREE.InstancedMesh; if (!im.isInstancedMesh) return;
       for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); m.decompose(p, q, sc); sc.x *= 0.72; sc.z *= 0.72; im.setMatrixAt(i, m.compose(p, q, sc)); }
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+      // 먼 데서 잎이 사라지던 것(사장님 12-06): 가는 솔잎은 축소판(밉맵)에서 투명도가 평균돼 기준(0.5) 아래로 떨어진다 — 이 세 그루만 축소판을 쓰지 않는다(명동 나무는 그대로)
+      const lm = im.material as THREE.MeshStandardMaterial;
+      if (im.name.startsWith('leaves-') && lm.map && lm.map.generateMipmaps) { const t = lm.map.clone(); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; lm.map = t; }
     });
     outdoor.add(pines.group); }
   if (site) {
@@ -583,7 +586,7 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     barrier: { center: v3(0, 0, (X0 + STAIR_Z) / 2), r: 48 },
     introTitle: ['대흥동성당', '대전 · 1962'],
     sunYaw: THREE.MathUtils.degToRad(FRONT_BEARING - 180),
-    fog: { near: 500, far: 4000 },   // 안개를 걷어 하늘·거리가 보이게(사장님 12-06)
+    fog: { near: 500, far: 4000 }, bloomSkyThreshold: 4,   // 안개를 걷어 하늘·거리가 보이게(사장님 12-06)
     outdoorGroup: outdoor,
     floorY: F,
     interior: new THREE.Box3(v3(-W_OUT, -1, X1), v3(W_OUT, 20, X9 + 0.05)),
