@@ -505,7 +505,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (space.organPos) sound.setOrgan(space.root, space.organPos);
     $('spaceTitle').textContent = space.title;
     $<HTMLAnchorElement>('btnBack').href = mainHref(siteHref(id));
-    $('attrib').textContent = space.attribution ?? '';
+    $('attrib').textContent = space.attribution ? `${space.attribution} · 음악 «Carefree» Kevin MacLeod (incompetech.com) CC BY 4.0` : '';
     $('attrib').hidden = !space.attribution;
     // space 만 바꾸고 다른 쿼리(?from=site 등)와 해시는 그대로 둔다
     const u = new URL(location.href); u.searchParams.set('space', id);
