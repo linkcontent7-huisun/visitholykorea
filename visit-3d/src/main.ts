@@ -1065,7 +1065,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     target = player.gliding ? null : (firstPerson() ? pickAt(new THREE.Vector2(0, 0)) : null) ?? nearTarget();
     const hint = $('hint');
     if (target && !cardOpen()) {
-      hint.hidden = touch;
+      hint.hidden = touch || !askEl.hidden;   // 아래 «순례 안내» 말풍선이 떠 있으면 [E] 글자를 숨긴다 — 캐릭터를 가렸다(사장님 2026-12-07). 문·초·종 앞에서는 그대로
       hint.textContent = `${touch ? '' : '[E] '}${HINT[target.ia.kind]} — ${target.ia.title}`;
       $('actBtn').hidden = !touch || target.ia.id.startsWith('station');   // 십자가의 길 벽에는 동그란 «설명» 단추를 안 띄운다(사장님 2026-11-29 — 아래 한 줄로 펼침)
       $('actBtn').textContent = HINT[target.ia.kind].split(' ')[0];
