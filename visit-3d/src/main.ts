@@ -723,10 +723,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     setGuide(a, `십자가의 길 제1처 — ${STATION_NAMES[0]}`);
     if (!a) return;
     // 제1처 앞으로 저절로 걸어가 선다: 중앙 통로로 들어서 → 제1처와 같은 높이까지 → 옆 측랑으로 → 벽 앞 1 m
-    const mid = new THREE.Vector3(0, player.pos.y, a.z), stand = new THREE.Vector3(a.x - 1.0, player.pos.y, a.z);
+    const mid = new THREE.Vector3(0, player.pos.y, a.z), stand = new THREE.Vector3(a.x + (a.x > 0 ? -1.0 : 1.0), player.pos.y, a.z);   // 처가 왼쪽 벽이어도 벽 안쪽 1 m(대흥동)
     toast('제1처 앞으로 걸어갑니다 — 움직이면 멈춥니다'); guideWalk = true;
-    walkVia([new THREE.Vector3(0, player.pos.y, player.pos.z), mid, stand], () => {});
+    walkVia([new THREE.Vector3(0, player.pos.y, player.pos.z), mid, stand], () => faceStation(a));
   }
+  /** 처 앞에 다 걸어와 멈춘 뒤: 몸은 그 처의 그림(벽)을 바라보고, 화면은 순례자 뒤 조금 옆에서 순례자와 그림이 함께 보이게(사장님 2026-12-07 — 걷던 방향 그대로 서 있었다) */
+  function faceStation(a: THREE.Vector3) { faceTo(a); player.yaw = bodyYaw - 0.5; userLookT = performance.now(); }
   /** 제k처 앞에 도착했다 — 카드는 열지 않는다(설명은 공중에 뜨는 글 하나뿐). 포인트를 주고 다음 처로 안내한다 */
   function reachStation(k: number) {
     stationShown = k;
@@ -751,7 +753,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       const na = stationAnchor(n); if (!na) return;
       stationK = n; setGuide(na, `십자가의 길 제${n + 1}처 — ${STATION_NAMES[n]}`);
       toast(`제${n + 1}처 앞으로 함께 걸어갑니다 — 움직이면 멈춥니다`); guideWalk = true;
-      walkVia([new THREE.Vector3(na.x + (na.x > 0 ? -1.0 : 1.0), player.pos.y, na.z)], () => {});
+      walkVia([new THREE.Vector3(na.x + (na.x > 0 ? -1.0 : 1.0), player.pos.y, na.z)], () => faceStation(na));
     };
     const btns: { label: string; on: () => void }[] = [];
     if (k > 0) btns.push({ label: `← 이전(제${k}처)`, on: go(k - 1) });   // 사장님 2026-11-29: 되돌아가기
