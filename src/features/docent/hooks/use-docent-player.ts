@@ -286,7 +286,8 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
       // 파일 재생: OS 가 멈춰 두었으면 그 자리부터 다시 튼다
       if (isFileVoiceRef.current) {
         const a = audioRef.current;
-        if (a && a.paused && !a.ended) a.play().catch(() => {});
+        // 다시 틀기를 OS 가 거부하면(iOS 등) «재생 중» 표시만 남지 않게 멈춤으로 돌린다
+        if (a && a.paused && !a.ended) a.play().catch(() => setIsPlaying(false));
         return;
       }
       if (!isSupported) return;
