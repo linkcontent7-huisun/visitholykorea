@@ -7,6 +7,9 @@
 //  · 칸에 몸이 들어가는지는 걷기 충돌과 같은 캡슐 검사로 본다(벽·기둥·의자에서 6 cm 여유).
 //  · 목적지가 벽 속이거나 닿을 수 없으면 가장 가까이 갈 수 있는 칸까지 간다.
 //  · 문은 열려 있다고 보고 길을 짠다(닫힌 문은 가까이 가면 저절로 열린다).
+//  · 층이 둘인 곳(대흥동 2층 성가대석, 2026-12-08): 같은 x,z 에 1층 바닥과 2층 바닥이 겹친다. 칸·방문 기록을 높이(1.5 m 단위)로도 나누고,
+//    목적지가 실제 바닥 위에 있으면(2층 바닥을 누름) 그 높이(±0.8 m)에 닿아야 도착으로 본다 — 예전에는 2층을 누르면 1층의 같은 자리(2층 아래)로 곧게 걸어갔다.
+//    목적지 높이가 바닥 위가 아니면(설명대·종처럼 «내 키 높이»로 넘긴 자리) 예전처럼 높이를 보지 않는다 — 명동 언덕 동작은 그대로.
 import * as THREE from 'three';
 import type { MeshBVH } from 'three-mesh-bvh';
 
@@ -14,6 +17,8 @@ const CELL = 0.5;
 const R = 0.32, HEIGHT = 1.7, MARGIN = 0.06;
 const STEP_UP = 0.4, STEP_DOWN = 0.6;
 const MAX_NODES = 9000;
+const LEVEL = 1.5, GOAL_DY = 0.8;
+const lv = (y: number) => Math.round(y / LEVEL);
 const NB: readonly [number, number, number][] = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
   [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
@@ -31,11 +36,19 @@ export class Nav {
   private bvh: MeshBVH;
   constructor(bvh: MeshBVH) { this.bvh = bvh; }
 
-  private key(ix: number, iz: number) { return (ix + 4096) * 8192 + (iz + 4096); }
+  private key(ix: number, iz: number, l = 0) { return ((l + 64) * 8192 + (ix + 4096)) * 8192 + (iz + 4096); }
+  /** 목적지가 실제 바닥 위인가(그 높이를 지켜야 하나) — 바닥 위면 그 높이, 아니면 null */
+  private goalY: number | null = null;
+  private floorAt(p: THREE.Vector3): number | null {
+    this.ray.origin.set(p.x, p.y + 0.5, p.z); this.ray.direction.set(0, -1, 0);
+    const g = this.bvh.raycastFirst(this.ray, THREE.DoubleSide);
+    return g && g.distance < 0.5 + 0.3 ? p.y + 0.5 - g.distance : null;
+  }
+  private heightOk(y: number) { return this.goalY === null || Math.abs(y - this.goalY) <= GOAL_DY; }
 
   /** x,z 에서 몸이 서 있을 수 있는가 — 바닥 높이는 fromY 위 0.9 m 에서 아래로 쏘아 잰다 */
   private cell(ix: number, iz: number, fromY: number): Cell {
-    const k = this.key(ix, iz);
+    const k = this.key(ix, iz, lv(fromY));
     const hit = this.cache.get(k);
     if (hit) return hit;
     const x = ix * CELL, z = iz * CELL;
@@ -68,8 +81,8 @@ export class Nav {
     return !blocked;
   }
 
-  /** from → to 를 곧게 걸을 수 있는가(0.25 m 마다 몸이 들어가는지 본다) */
-  private straight(a: THREE.Vector3, b: THREE.Vector3): boolean {
+  /** from → to 를 곧게 걸을 수 있는가(0.25 m 마다 몸이 들어가는지 본다). toGoal 이면 끝 높이가 목적지 층이어야 한다 */
+  private straight(a: THREE.Vector3, b: THREE.Vector3, toGoal = false): boolean {
     const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
     const n = Math.ceil(len / 0.25);
     let y = a.y;
@@ -83,16 +96,18 @@ export class Nav {
       y = ny;
       if (!this.clear(x, y, z)) return false;
     }
-    return true;
+    // 길 중간 지점끼리 잇는 경우(끈 당기기)는 그 지점의 높이, 목적지면 목적지 층 — 2층 아래로 지름길을 내지 않게
+    return toGoal ? this.heightOk(y) : Math.abs(y - b.y) <= GOAL_DY;
   }
 
   /** 길(중간 지점들, 마지막은 목적지 쪽). 길이 없으면 null — 호출하는 쪽이 곧게 간다 */
   find(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] | null {
     this.cache.clear();
+    this.goalY = this.floorAt(to);
     const six = Math.round(from.x / CELL), siz = Math.round(from.z / CELL);
     const gix = Math.round(to.x / CELL), giz = Math.round(to.z / CELL);
     // 곧게 갈 수 있으면 그대로(가장 흔한 경우, 빠르다)
-    if (this.straight(from, to)) return [to.clone()];
+    if (this.straight(from, to, true)) return [to.clone()];
 
     const startY = from.y;
     interface Node { ix: number; iz: number; y: number; g: number; f: number; parent: Node | null }
@@ -100,19 +115,21 @@ export class Nav {
     const best = new Map<number, number>();
     const h = (ix: number, iz: number) => Math.hypot(ix - gix, iz - giz);
     const startNode: Node = { ix: six, iz: siz, y: startY, g: 0, f: h(six, siz) * 1.3, parent: null };
-    open.push(startNode); best.set(this.key(six, siz), 0);
-    let closest = startNode, closestH = h(six, siz), expanded = 0, goal: Node | null = null;
+    open.push(startNode); best.set(this.key(six, siz, lv(startY)), 0);
+    // 가장 가까운 칸은 목적지 층에 있는 칸을 먼저(다른 층의 같은 자리에서 멈추지 않게)
+    const near = (n: Node) => h(n.ix, n.iz) + (this.heightOk(n.y) ? 0 : 1000);
+    let closest = startNode, closestH = near(startNode), expanded = 0, goal: Node | null = null;
     while (open.length && expanded < MAX_NODES) {
       // 가장 작은 f (열린 목록이 작아 선형 탐색으로 충분)
       let bi = 0;
       for (let i = 1; i < open.length; i++) if (open[i]!.f < open[bi]!.f) bi = i;
       const cur = open[bi]!; open[bi] = open[open.length - 1]!; open.pop();
-      if (cur.g > (best.get(this.key(cur.ix, cur.iz)) ?? Infinity) + 1e-6) continue;
+      if (cur.g > (best.get(this.key(cur.ix, cur.iz, lv(cur.y))) ?? Infinity) + 1e-6) continue;
       expanded++;
-      const ch = h(cur.ix, cur.iz);
-      if (ch < closestH) { closestH = ch; closest = cur; }
-      if (cur.ix === gix && cur.iz === giz) { goal = cur; break; }
-      if (ch < 1.2 && this.straight(new THREE.Vector3(cur.ix * CELL, cur.y, cur.iz * CELL), to)) { goal = cur; closest = cur; break; }
+      const ch = h(cur.ix, cur.iz), cn = near(cur);
+      if (cn < closestH) { closestH = cn; closest = cur; }
+      if (cur.ix === gix && cur.iz === giz && this.heightOk(cur.y)) { goal = cur; break; }
+      if (ch < 1.2 && this.straight(new THREE.Vector3(cur.ix * CELL, cur.y, cur.iz * CELL), to, true)) { goal = cur; closest = cur; break; }
       for (const [dx, dz, cost] of NB) {
         const nx = cur.ix + dx, nz = cur.iz + dz;
         const c = this.cell(nx, nz, cur.y);
@@ -123,7 +140,7 @@ export class Nav {
           if (!this.cell(cur.ix + dx, cur.iz, cur.y).ok || !this.cell(cur.ix, cur.iz + dz, cur.y).ok) continue;
         }
         const g = cur.g + cost;
-        const kk = this.key(nx, nz);
+        const kk = this.key(nx, nz, lv(c.y));
         if (g >= (best.get(kk) ?? Infinity)) continue;
         best.set(kk, g);
         open.push({ ix: nx, iz: nz, y: c.y, g, f: g + h(nx, nz) * 1.3, parent: cur });
@@ -142,7 +159,7 @@ export class Nav {
     let i = 0;
     while (i < raw.length - 1) {
       let j = raw.length - 1;
-      while (j > i + 1 && !this.straight(raw[i]!, raw[j]!)) j--;
+      while (j > i + 1 && !this.straight(raw[i]!, raw[j]!, !!goal && j === raw.length - 1)) j--;
       out.push(raw[j]!.clone());
       i = j;
     }
