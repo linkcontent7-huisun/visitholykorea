@@ -1266,6 +1266,15 @@ export const DICTIONARY = {
     pt: 'Ouça enquanto caminha, como num museu',
     it: 'Ascolta mentre cammini, come al museo',
   },
+  // 미리 만든 음성 파일(Supertonic 3)로 들려줄 때 — 기계가 만든 소리임을 밝히는 것이 사용 조건(2026-12-07)
+  docentAiVoice: {
+    ko: 'AI 음성',
+    en: 'AI voice',
+    es: 'Voz de IA',
+    fr: 'Voix IA',
+    pt: 'Voz de IA',
+    it: 'Voce IA',
+  },
   docentDraft: {
     ko: '초안 — 현장 확인 전',
     en: 'Draft — not field-verified',

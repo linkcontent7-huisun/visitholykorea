@@ -52,6 +52,9 @@ export function buildDbChapters(
     narration: p.body,
     location: null,
     lookFor: p.lookFor,
+    ...(p.id && p.updatedAt
+      ? { audio: { scriptId: p.id, language: lang, updatedAt: p.updatedAt } }
+      : {}),
   }));
 }
 

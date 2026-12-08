@@ -23,6 +23,7 @@ function readViteEnv(): EnvBag {
       VITE_TOUR_PROXY_URL: import.meta.env.VITE_TOUR_PROXY_URL,
       VITE_KAKAO_JS_KEY: import.meta.env.VITE_KAKAO_JS_KEY,
       VITE_APP_URL: import.meta.env.VITE_APP_URL,
+      VITE_DOCENT_AUDIO_BASE: import.meta.env.VITE_DOCENT_AUDIO_BASE,
       MODE: import.meta.env.MODE,
     };
   } catch {
@@ -79,6 +80,11 @@ export const env = {
   tourApiServiceKey: optional('TOUR_API_SERVICE_KEY'),
   kakaoJsKey: optional('VITE_KAKAO_JS_KEY'),
   appUrl: optional('VITE_APP_URL', currentOrigin()),
+  /**
+   * 도슨트 음성 파일 자리의 앞부분(공개 주소, 비밀 아님). 비어 있으면 재생기는 내장 음성만 쓴다
+   * — `features/docent/lib/audio-files.ts`. 자리는 아직 정하지 않았다(지시서 11호, 2026-12-08).
+   */
+  docentAudioBase: optional('VITE_DOCENT_AUDIO_BASE'),
   // Vite 는 MODE 를 문자열로 준다. Node 스크립트에서는 값이 없어 false 가 된다.
   isDev: source.MODE === 'development',
 } as const;

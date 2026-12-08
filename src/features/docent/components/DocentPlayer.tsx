@@ -28,6 +28,7 @@ export function DocentPlayer({ chapters, language }: DocentPlayerProps) {
     cycleRate,
     rateKey,
     isSupported,
+    isAiVoice,
     isVoiceMissing,
     hasError,
     headphoneGate,
@@ -78,6 +79,12 @@ export function DocentPlayer({ chapters, language }: DocentPlayerProps) {
               <span className="text-sm font-bold tabular-nums text-app-text-muted">
                 {currentIndex + 1}/{chapters.length}
               </span>
+              {/* 미리 만든 음성 파일일 때만 — 기계가 만든 소리임을 밝힌다(사용 조건). 내장 음성이면 안 보인다 */}
+              {isAiVoice && (
+                <span className="whitespace-nowrap rounded border border-app-border px-1.5 text-xs font-medium text-app-text-muted">
+                  {t('docentAiVoice')}
+                </span>
+              )}
             </div>
             <p className="mt-0.5 truncate text-sm text-app-text-muted">{t('docentHint')}</p>
             {/* 「초안 — 현장 확인 전」 배지를 화면에서 뺐다(사장님 지적, 2026-09-17).

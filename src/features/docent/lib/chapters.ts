@@ -1,4 +1,5 @@
 import type { Language } from '@/shared/i18n/dictionary';
+import type { ChapterAudioKey } from './audio-files';
 
 /**
  * 오디오 도슨트의 챕터 구성.
@@ -99,6 +100,8 @@ export interface DocentChapter {
   narration: string;
   location: string | null;
   lookFor: string | null;
+  /** DB 원고에서 온 챕터만 — 미리 만든 음성 파일을 찾는 열쇠 (`audio-files.ts`) */
+  audio?: ChapterAudioKey;
 }
 
 /** 성지 데이터가 아니라 앱의 고정 문구다 — 원고 없는 성지의 맺음말. */

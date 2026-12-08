@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { env } from '@/shared/config/env';
 import { SPEECH_LOCALE, type Language } from '@/shared/i18n/dictionary';
+import { loadManifest, resolveAudioUrl, type AudioManifest } from '../lib/audio-files';
 import type { DocentChapter } from '../lib/chapters';
 import {
   detectHeadphones,
@@ -45,6 +47,15 @@ export const SPEECH_RATES = [
 ] as const;
 
 export type SpeechRateKey = (typeof SPEECH_RATES)[number]['key'];
+
+/** 음성 파일은 «보통»이 원래 빠르기(1.0)다 — 내장 음성 속도를 보통 기준 비율로 옮긴다. */
+const FILE_RATE_BASE = SPEECH_RATES[1].rate;
+
+/** QA 브라우저(`scripts/qa/silence.js`)가 소리 없이 낭독 여부를 확인하는 기록. 파일 재생도 남긴다. */
+function recordQa(entry: { text: string; lang: string; file: string }) {
+  const log = (window as unknown as { __qaTts?: unknown[] }).__qaTts;
+  if (Array.isArray(log)) log.push({ ...entry, text: entry.text.slice(0, 80) });
+}
 
 /** 사용자가 멈췄을 때도 브라우저는 error 를 던진다 — 이건 고장이 아니다. */
 const BENIGN_ERRORS = new Set(['interrupted', 'canceled', 'cancelled']);
@@ -137,10 +148,43 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
   const isSupported = detectSupport();
   const voices = useVoices(isSupported);
 
+  /**
+   * 미리 만든 음성 파일(`../lib/audio-files.ts`). 자리 주소(VITE_DOCENT_AUDIO_BASE)가 비었거나
+   * 목록을 못 받으면 manifest 는 null 이고, 아래 동작은 전부 예전 그대로(내장 음성)다.
+   */
+  const [manifest, setManifest] = useState<AudioManifest | null>(null);
+  const audioLanguage = chapters.find((c) => c.audio)?.audio?.language;
+  useEffect(() => {
+    setManifest(null);
+    if (!audioLanguage || !env.docentAudioBase) return;
+    let alive = true;
+    void loadManifest(audioLanguage).then((m) => {
+      if (alive) setManifest(m);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [audioLanguage]);
+  const manifestRef = useRef(manifest);
+  manifestRef.current = manifest;
+  const fileUrlFor = (chapter: DocentChapter | undefined) =>
+    resolveAudioUrl(env.docentAudioBase, manifestRef.current, chapter?.audio);
+  const hasFiles = manifest !== null && chapters.some((c) => fileUrlFor(c) !== null);
+  /** 소리를 낼 길이 하나라도 있는가 — 내장 음성이 없는 곳(카카오톡 인앱 등)도 파일이면 들린다 */
+  const canPlay = isSupported || hasFiles;
+  // 파일 재생기는 하나를 계속 쓴다 — 처음 누른 그 동작에서 만든 것이라 모바일이 자동 넘김을 허락한다
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isFileVoice, setIsFileVoice] = useState(false);
+  const isFileVoiceRef = useRef(false);
+  const setFileVoice = (on: boolean) => {
+    isFileVoiceRef.current = on;
+    setIsFileVoice(on);
+  };
+
   const locale = SPEECH_LOCALE[language];
   const voice = pickVoice(voices, locale);
   /** 목록을 받았는데도 그 언어 음성이 없으면, 눌러도 소리가 안 날 것을 미리 안다. */
-  const isVoiceMissing = isSupported && voices.length > 0 && voice === null;
+  const isVoiceMissing = isSupported && voices.length > 0 && voice === null && !hasFiles;
 
   /**
    * 성당 예절 가드 — 휴대폰·태블릿에서는 이어폰 없이 재생하지 않는다.
@@ -151,7 +195,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
   const headphonesRef = useRef<HeadphoneState>('unknown');
 
   useEffect(() => {
-    if (!isSupported || !isCoarsePointer()) return;
+    if (!canPlay || !isCoarsePointer()) return;
     let alive = true;
     const check = async () => {
       const state = await detectHeadphones();
@@ -160,6 +204,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
       // 재생 중에 이어폰이 뽑히면 즉시 멈춘다 — 스피커로 새어 나가기 전에
       if (state === 'none') {
         window.speechSynthesis?.cancel();
+        audioRef.current?.pause();
         setIsPlaying(false);
         setHeadphoneGate('blocked');
       } else if (state === 'connected') {
@@ -172,7 +217,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
       alive = false;
       navigator.mediaDevices?.removeEventListener?.('devicechange', check);
     };
-  }, [isSupported]);
+  }, [canPlay]);
 
   const earphoneConfirmed = () => {
     try {
@@ -210,6 +255,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     return () => {
       sessionRef.current += 1;
       window.speechSynthesis?.cancel();
+      audioRef.current?.pause();
     };
   }, [chapters]);
 
@@ -233,10 +279,17 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
    * 문장 사이의 짧은 공백과 구분하려고 잠깐 기다린 뒤 판정한다.
    */
   useEffect(() => {
-    if (!isPlaying || !isSupported) return;
+    if (!isPlaying || !canPlay) return;
     let timer = 0;
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
+      // 파일 재생: OS 가 멈춰 두었으면 그 자리부터 다시 튼다
+      if (isFileVoiceRef.current) {
+        const a = audioRef.current;
+        if (a && a.paused && !a.ended) a.play().catch(() => {});
+        return;
+      }
+      if (!isSupported) return;
       window.speechSynthesis.resume();
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -249,12 +302,12 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
       document.removeEventListener('visibilitychange', onVisible);
       window.clearTimeout(timer);
     };
-  }, [isPlaying, isSupported]);
+  }, [isPlaying, isSupported, canPlay]);
 
   // 잠금화면·이어폰 버튼 → 도슨트 조작. 최신 함수를 ref 로 넘겨 매 렌더 재등록을 피한다.
   const actionsRef = useRef({ play: () => {}, pause: () => {}, next: () => {}, prev: () => {} });
   useEffect(() => {
-    if (!isSupported) return;
+    if (!canPlay) return;
     const chapter = chapters[currentIndex];
     if (!chapter) return;
     applyMediaSession(
@@ -267,15 +320,24 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
       },
       isPlaying,
     );
-  }, [isSupported, chapters, currentIndex, isPlaying]);
+  }, [canPlay, chapters, currentIndex, isPlaying]);
   useEffect(() => () => clearMediaSession(), []);
 
-  const playFrom = (index: number) => {
+  /**
+   * @param forceSpeech 파일을 못 틀었을 때(끊김·404·형식) 같은 챕터를 내장 음성으로 다시 읽는다
+   */
+  const playFrom = (index: number, forceSpeech = false) => {
     const chapter = chaptersRef.current[index];
     if (!chapter) return;
+    const fileUrl = forceSpeech ? null : fileUrlFor(chapter);
     // 음성이 없는 브라우저(카카오톡 인앱 등)에서도 챕터 본문 읽기는 되게 한다
-    if (!isSupported) {
+    if (!isSupported && !fileUrl) {
+      audioRef.current?.pause();
       setCurrentIndex(index);
+      if (forceSpeech) {
+        setIsPlaying(false);
+        setHasError(true);
+      }
       return;
     }
     // 성당 예절 가드: 휴대폰·태블릿은 이어폰이 확인되기 전에는 소리를 내지 않는다
@@ -292,6 +354,13 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     // 자동으로 다음 챕터로 넘어올 때는 이미 켜져 있어 아무 일도 안 한다.
     if (silentLoopRef.current === undefined) silentLoopRef.current = createSilentLoop();
     silentLoopRef.current?.start();
+
+    if (fileUrl) {
+      playFile(index, chapter, fileUrl, session);
+      return;
+    }
+    audioRef.current?.pause();
+    setFileVoice(false);
 
     // 문장 단위로 끊어 읽어야 사이에 호흡이 생긴다 (한 문단 통짜는 기계처럼 들린다)
     const sentences = splitSentences(chapter.narration);
@@ -356,9 +425,54 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     setIsPlaying(true);
   };
 
+  /** 미리 만든 음성 파일로 한 챕터를 튼다. 못 틀면 같은 챕터를 내장 음성으로 넘긴다. */
+  const playFile = (index: number, chapter: DocentChapter, url: string, session: number) => {
+    if (isSupported && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+    const a = (audioRef.current ??= new Audio());
+    const fallback = () => {
+      if (sessionRef.current !== session) return;
+      playFrom(index, true);
+    };
+    a.onended = () => {
+      if (sessionRef.current !== session) return;
+      const next = index + 1;
+      if (next < chaptersRef.current.length) playFrom(next);
+      else setIsPlaying(false);
+    };
+    a.onerror = fallback;
+    // 재생 막대 — 파일은 길이를 알려 주므로 시간 비율로 보여 준다(문장 개수 대신 천분율)
+    a.ontimeupdate = () => {
+      if (sessionRef.current !== session || !(a.duration > 0)) return;
+      setTotalSentences(1000);
+      setSentenceIndex(Math.min(1000, Math.floor((a.currentTime / a.duration) * 1000)));
+    };
+    a.src = url;
+    // src 를 바꾸면 속도가 기본값으로 돌아간다 — 바꾼 뒤에 정한다
+    a.defaultPlaybackRate = rateRef.current / FILE_RATE_BASE;
+    a.playbackRate = rateRef.current / FILE_RATE_BASE;
+    setTotalSentences(0);
+    setSentenceIndex(0);
+    recordQa({ text: chapter.narration, lang: localeRef.current, file: url });
+    resumeRef.current = () => {
+      if (sessionRef.current !== session) return;
+      a.play().catch(() => {});
+    };
+    a.play().catch((err: unknown) => {
+      // 새 src 로 바꾸며 앞의 play() 가 끊긴 것(AbortError)은 고장이 아니다
+      if ((err as { name?: string } | null)?.name === 'AbortError') return;
+      fallback();
+    });
+    setFileVoice(true);
+    setCurrentIndex(index);
+    setIsPlaying(true);
+  };
+
   const stop = () => {
     sessionRef.current += 1;
     resumeRef.current = null;
+    audioRef.current?.pause();
     window.speechSynthesis?.cancel();
     setIsPlaying(false);
     setSentenceIndex(0);
@@ -423,6 +537,11 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     const next = (rateIndex + 1) % SPEECH_RATES.length;
     setRateIndex(next);
     rateRef.current = SPEECH_RATES[next]!.rate;
+    // 파일은 처음부터 다시 틀 필요 없이 그 자리에서 빠르기만 바꾼다
+    if (isPlaying && isFileVoiceRef.current && audioRef.current) {
+      audioRef.current.playbackRate = rateRef.current / FILE_RATE_BASE;
+      return;
+    }
     if (isPlaying) playFrom(currentIndex);
   };
 
@@ -434,7 +553,13 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     stop,
     cycleRate,
     rateKey: SPEECH_RATES[rateIndex]!.key,
-    isSupported,
+    /** 소리를 낼 수 있는가 — 내장 음성 또는 미리 만든 음성 파일 */
+    isSupported: canPlay,
+    /**
+     * 미리 만든 AI 음성(파일)으로 들려주는 중인가 / 누르면 그럴 것인가.
+     * 사용 조건(OpenRAIL-M)상 기계가 만든 소리임을 화면에 밝혀야 한다.
+     */
+    isAiVoice: isPlaying ? isFileVoice : fileUrlFor(chapters[currentIndex]) !== null,
     isVoiceMissing,
     hasError,
     headphoneGate,
