@@ -43,6 +43,16 @@ describe('localizeMassValue', () => {
     );
   });
 
+  it('시각이 가운데 낀 「첫 토요일 07:00 성모신심미사」도 바꾼다 (가회동 성당 평일, QA 12/08)', () => {
+    const v =
+      '월 07:00 · 화·목 19:00 · 수·금 10:00 (토 18:00 주일미사) · 첫 토요일 07:00 성모신심미사';
+    expect(localizeMassValue(v, 'en')).toBe(
+      'Mon 07:00 · Tue·Thu 19:00 · Wed·Fri 10:00 (Sat 18:00 Sunday Mass) · first Saturday 07:00: Marian devotion Mass',
+    );
+    for (const lang of ['es', 'fr', 'pt', 'it'] as const)
+      expect(localizeMassValue(v, lang)).not.toMatch(/[가-힣]/);
+  });
+
   it('사전에 없는 고유명사는 한국어로 남긴다', () => {
     expect(localizeMassValue('성모동산 개방', 'pt')).toBe('성모동산 개방');
   });

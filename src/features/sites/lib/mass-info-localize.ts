@@ -71,6 +71,17 @@ const PHRASES: Array<[string, Phrase]> = [
     },
   ],
   [
+    // 가회동 성당 평일 줄 — 시각이 가운데 끼어 있어 아래 구절에 안 잡혔다(QA 2026-12-08)
+    '첫 토요일 07:00 성모신심미사',
+    {
+      en: 'first Saturday 07:00: Marian devotion Mass',
+      es: 'primer sábado 07:00: misa de devoción mariana',
+      fr: 'premier samedi 07:00 : messe de dévotion mariale',
+      pt: 'primeiro sábado 07:00: missa de devoção mariana',
+      it: 'primo sabato 07:00: messa di devozione mariana',
+    },
+  ],
+  [
     '첫 토요일 성모신심미사',
     {
       en: 'first Saturday: Marian devotion Mass',
