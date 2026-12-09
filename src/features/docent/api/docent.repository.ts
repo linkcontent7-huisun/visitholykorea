@@ -17,6 +17,10 @@ export interface DocentSource {
 }
 
 export interface DocentPointEntry {
+  /** `docent_scripts.id` — 음성 파일 이름 */
+  id?: string;
+  /** 원고를 마지막으로 고친 시각 — 음성 파일이 옛 글인지 가린다 */
+  updatedAt?: string;
   seq: number;
   title: string;
   body: string;
@@ -79,6 +83,8 @@ export function groupRows(rows: DocentScriptRow[]): DocentSiteScripts {
       lang.introSources = pickLinkedSources(row.sources);
     } else {
       lang.points.push({
+        id: row.id,
+        updatedAt: row.updated_at,
         seq: row.seq,
         title: row.title ?? '',
         body: row.body,
@@ -94,7 +100,7 @@ export function groupRows(rows: DocentScriptRow[]): DocentSiteScripts {
 export async function fetchDocentScripts(siteId: string): Promise<DocentSiteScripts> {
   const { data, error } = await supabase
     .from(TABLE)
-    .select('site_id, language, kind, seq, title, body, look_for, sources')
+    .select('id, site_id, language, kind, seq, title, body, look_for, sources, updated_at')
     .eq('site_id', siteId)
     .order('seq', { ascending: true });
   if (error) throw new Error(`fetchDocentScripts: ${error.message}`);
