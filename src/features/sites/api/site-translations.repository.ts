@@ -112,16 +112,3 @@ export async function fetchSiteListTranslations(
       .map(([id, v]) => [id, { name: v.name, address: v.address }]),
   );
 }
-
-/** 이름만 필요한 호출부(코스 매칭)용. */
-export async function fetchSiteNameTranslations(
-  siteIds: string[],
-  languages: string[],
-): Promise<Record<string, string>> {
-  const rows = await fetchSiteListTranslations(siteIds, languages);
-  return Object.fromEntries(
-    Object.entries(rows)
-      .filter(([, v]) => v.name)
-      .map(([id, v]) => [id, v.name as string]),
-  );
-}
