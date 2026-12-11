@@ -6681,6 +6681,15 @@ export const DICTIONARY = {
     pt: 'Desculpe, o guia está indisponível agora. Tente novamente em instantes.',
     it: 'Spiacenti, la guida non è disponibile ora. Riprova tra poco.',
   },
+  // 외국어를 고른 사람의 홈 탭 제목(2026-12-11 A안). 한국어 검색용 제목(HOME_TITLE)은 그대로 둔다
+  homeDocumentTitle: {
+    ko: '성지순례 - 한국 천주교 성지 200여 곳 지도·미사·순교 이야기 | 비지트홀리코리아',
+    en: 'Catholic pilgrimage in Korea — 200+ shrines: map, Mass and martyrs’ stories | Visit Holy Korea',
+    es: 'Peregrinación católica en Corea: más de 200 santuarios, mapa, misas e historias de mártires | Visit Holy Korea',
+    fr: 'Pèlerinage catholique en Corée : plus de 200 sanctuaires, carte, messes et récits des martyrs | Visit Holy Korea',
+    pt: 'Peregrinação católica na Coreia: mais de 200 santuários, mapa, missas e histórias dos mártires | Visit Holy Korea',
+    it: 'Pellegrinaggio cattolico in Corea: oltre 200 santuari, mappa, messe e storie dei martiri | Visit Holy Korea',
+  },
   heroPhotoCourtesy: {
     ko: '사진 제공: {name}',
     en: 'Photo courtesy of {name}',

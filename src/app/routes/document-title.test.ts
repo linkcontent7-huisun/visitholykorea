@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { titleFromHeading } from './document-title';
+import { foreignTitleFromHeading, titleFromHeading } from './document-title';
 
 describe('titleFromHeading', () => {
   it('화면 제목 뒤에 앱 이름을 붙인다', () => {
@@ -16,5 +16,20 @@ describe('titleFromHeading', () => {
     expect(titleFromHeading('', '/records')).toBeNull();
     expect(titleFromHeading(undefined, '/records')).toBeNull();
     expect(titleFromHeading('Visit Holy Korea — 소개', '/x')).toBeNull();
+  });
+});
+
+describe('foreignTitleFromHeading — 외국어를 고른 사람의 탭 제목 (2026-12-11 A안)', () => {
+  it('성지 상세도 한국어 꼬리 없이 그 언어 제목 + 앱 이름', () => {
+    expect(foreignTitleFromHeading('Catedral de Myeongdong', '/sites/abc')).toBe(
+      'Catedral de Myeongdong | Visit Holy Korea',
+    );
+    expect(foreignTitleFromHeading(' Buscar\n santuarios ', '/search')).toBe(
+      'Buscar santuarios | Visit Holy Korea',
+    );
+  });
+  it('홈·빈 제목은 null — 홈은 사전의 홈 제목을 쓴다', () => {
+    expect(foreignTitleFromHeading('Inicio', '/')).toBeNull();
+    expect(foreignTitleFromHeading('', '/faq')).toBeNull();
   });
 });

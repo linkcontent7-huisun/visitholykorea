@@ -25,6 +25,7 @@ vi.mock('@/shared/i18n/use-settings', () => ({
     wideView: false,
     needsLanguageChoice: false,
     dismissLanguageChoice: vi.fn(),
+    languageChosen: true,
     origin: null,
     setOrigin: vi.fn(),
     gpsLocation: gps.location,

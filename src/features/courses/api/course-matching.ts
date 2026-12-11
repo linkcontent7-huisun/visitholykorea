@@ -12,7 +12,7 @@
  */
 
 import { fetchSitesByEmotion } from '@/features/sites/api/holy-sites.repository';
-import { fetchSiteNameTranslations } from '@/features/sites/api/site-translations.repository';
+import { fetchSiteListTranslations } from '@/features/sites/api/site-translations.repository';
 import { FALLBACK_CHAIN, type Language } from '@/shared/i18n/dictionary';
 import { haversineKm } from '@/shared/lib/geo';
 import type { EmotionTag, HolySite } from '@/shared/types/domain';
@@ -111,7 +111,10 @@ export function countInNextRadius(
   return wider - now;
 }
 
-/** 마음에 맞는 성지 전체(최대 62곳). 이름은 요청 언어로 번역해 둔다 — 카드가 한 곳씩 조회하지 않게. */
+/**
+ * 마음에 맞는 성지 전체(최대 62곳). 이름과 주소를 요청 언어로 바꿔 둔다 — 카드가 한 곳씩 조회하지 않게.
+ * 주소는 로마자 주소로(2026-12-11 QA 재검증: 외국어 결과 카드에 한국어 주소가 보였다).
+ */
 export async function fetchEmotionSites(
   emotion: EmotionTag,
   language: Language,
@@ -120,11 +123,15 @@ export async function fetchEmotionSites(
   const wanted =
     language === 'ko' ? [] : [language, ...FALLBACK_CHAIN[language]].filter((l) => l !== 'ko');
   if (wanted.length === 0) return sites;
-  const nameById = await fetchSiteNameTranslations(
+  const byId = await fetchSiteListTranslations(
     sites.map((s) => s.id),
     wanted,
   );
-  return sites.map((s) => (nameById[s.id] ? { ...s, name: nameById[s.id]! } : s));
+  return sites.map((s) => {
+    const tr = byId[s.id];
+    if (!tr) return s;
+    return { ...s, name: tr.name ?? s.name, location: tr.address ?? s.location };
+  });
 }
 
 /** 최상위 진입점: 마음 · 출발지 · 시간 → 반경 안 후보 전부(거리순). TourAPI 호출 0. */
