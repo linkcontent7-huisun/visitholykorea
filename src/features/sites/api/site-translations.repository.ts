@@ -62,16 +62,17 @@ export interface SiteListTranslation {
  * 주소가 비어 있으면 영어 주소를 쓴다 (주소는 208곳 전부 영어 번역이 있다, 2026-09-12).
  */
 export async function fetchSiteListTranslations(
-  siteIds: string[],
+  siteIds: string[] | null,
   languages: string[],
 ): Promise<Record<string, SiteListTranslation>> {
-  if (siteIds.length === 0 || languages.length === 0) return {};
+  if ((siteIds && siteIds.length === 0) || languages.length === 0) return {};
 
-  const { data, error } = await supabase
+  // siteIds 가 null 이면 그 언어의 성지 전부(213곳 × 2개 언어 ≈ 430줄, 서버 한도 1,000줄 안)
+  const base = supabase
     .from('holy_site_translations')
     .select('site_id, language, name, address_romanized')
-    .in('site_id', siteIds)
     .in('language', languages);
+  const { data, error } = await (siteIds ? base.in('site_id', siteIds) : base);
 
   if (error) {
     console.warn('fetchSiteListTranslations skipped:', error.message);
@@ -109,18 +110,5 @@ export async function fetchSiteListTranslations(
     [...best]
       .filter(([, v]) => v.name || v.address)
       .map(([id, v]) => [id, { name: v.name, address: v.address }]),
-  );
-}
-
-/** 이름만 필요한 호출부(코스 매칭)용. */
-export async function fetchSiteNameTranslations(
-  siteIds: string[],
-  languages: string[],
-): Promise<Record<string, string>> {
-  const rows = await fetchSiteListTranslations(siteIds, languages);
-  return Object.fromEntries(
-    Object.entries(rows)
-      .filter(([, v]) => v.name)
-      .map(([id, v]) => [id, v.name as string]),
   );
 }

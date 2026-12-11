@@ -21,10 +21,13 @@ import { QuickDirectionsButtons } from '@/shared/components/ui/QuickDirectionsBu
 export function DirectionsCard({
   site,
   addressEnglish = null,
+  displayName,
 }: {
   site: HolySite;
   /** 영문(로마자) 주소. 있으면 한국어 주소 아래에 작게 병기한다. */
   addressEnglish?: string | null;
+  /** 화면 언어의 성지 이름 — 단추의 읽기 이름에 쓴다. 지도 앱 검색어는 한국어 이름 그대로 둔다 */
+  displayName?: string;
 }) {
   const { t, language } = useSettings();
   const [copied, setCopied] = useState(false);
@@ -71,7 +74,7 @@ export function DirectionsCard({
         <button
           onClick={() => void handleCopy(site.location)}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-app-text-muted transition-colors hover:bg-app-bg hover:text-brand-blue"
-          aria-label={`${t('addressKorean')} — ${copied ? t('copied') : 'Copy'}`}
+          aria-label={`${t('addressKorean')} — ${copied ? t('copied') : t('copyAction')}`}
           aria-live="polite"
         >
           {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
@@ -83,7 +86,7 @@ export function DirectionsCard({
       {hasCoordinates ? (
         <QuickDirectionsButtons
           destination={{ name: site.name, lat, lng, address: site.location }}
-          siteName={site.name}
+          siteName={displayName ?? site.name}
         />
       ) : (
         <div className="flex items-center gap-3 rounded-lg border border-dashed border-app-border bg-white px-5 py-4">

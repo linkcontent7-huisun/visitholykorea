@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { CalendarHeart, ChevronRight, Droplets, Footprints, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,7 +17,11 @@ import { homeRotationDay, selectDailyRotation, sortByDistance } from '@/features
 import { HeroCarousel, type HeroSlide } from '@/features/sites/components/HeroCarousel';
 import { SiteGridCard } from '@/features/sites/components/SiteGridCard';
 import { HERO_SITES } from '@/features/sites/data/hero-sites';
-import { useLocalizedSites, useSites } from '@/features/sites/hooks/use-sites';
+import {
+  siteNameTranslationsQuery,
+  useLocalizedSites,
+  useSites,
+} from '@/features/sites/hooks/use-sites';
 import { MichaelIcon } from '@/shared/components/icons/MichaelIcon';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { ScrollHintRow } from '@/shared/components/ui/ScrollHintRow';
@@ -113,7 +118,7 @@ function EntryCard({
 }
 
 export default function HomePage() {
-  const { language, t, gpsLocation } = useSettings();
+  const { language, t, gpsLocation, needsLanguageChoice } = useSettings();
   const { session } = useSession();
   const [aiOpen, setAiOpen] = useState(false);
   const [baptismOpen, setBaptismOpen] = useState(false);
@@ -123,13 +128,16 @@ export default function HomePage() {
   const quizChecked = useRef(false);
   const todaysQuizIndex = useMemo(() => quizIndexOfDay(new Date()), []);
   useEffect(() => {
+    // 첫 방문 언어 창이 떠 있으면 기다린다 — 두 창이 같이 뜨면 서로를 inert 로 잠가 휴대폰에서
+    // 아무것도 안 눌렸다(2026-12-11 QA 재검증, 차단급). 언어를 고른 뒤에 퀴즈가 뜬다.
+    if (needsLanguageChoice) return;
     // 개발 모드(StrictMode)는 효과를 두 번 돌려 두 번째엔 「이미 띄움」으로 보이므로 ref 로 한 번만 확인한다.
     if (quizChecked.current) return;
     quizChecked.current = true;
     if (!searchParams.has('ai') && !searchParams.has('auth_error') && claimTodaysPopup()) {
       setQuizOpen(true);
     }
-  }, [searchParams]);
+  }, [searchParams, needsLanguageChoice]);
   // `/ai-guide` 옛 주소나 외부 링크로 온 `?ai=1` 은 미카엘을 바로 연다. 카카오·네이버 함수가
   // 실패하면 `?auth_error=…` 로 돌아오는데, 그동안 주소창에만 남아 이용자가 몰랐다(9/20 실측).
   const authError = searchParams.get('auth_error');
@@ -152,6 +160,8 @@ export default function HomePage() {
   const allSites = useLocalizedSites(allSitesRaw);
   const { data: routesRaw = [] } = usePilgrimageRoutes();
   const routes = useLocalizedRoutes(routesRaw);
+  // 성지 목록보다 번역이 먼저 온다(앱 시작 때 미리 받음) — 목록이 오기 전 슬라이드 이름도 번역으로(QA #3)
+  const { data: nameTranslations } = useQuery(siteNameTranslationsQuery(language));
 
   /** 히어로 5곳 — DB 행(번역 포함)이 있으면 그것을, 아직 없으면 고정표의 대체 표기를 쓴다. 사진은 항상 자체 파일. */
   const heroSlides = useMemo<HeroSlide[]>(() => {
@@ -163,14 +173,18 @@ export default function HomePage() {
       return {
         id: h.id,
         slug: h.slug,
-        name: site?.name ?? h.name,
+        name: site?.name ?? nameTranslations?.[h.id]?.name ?? h.name,
         caption: `${region} · ${category}`,
         objectPosition: h.objectPosition,
-        photoCredit: h.photoCredit,
+        // 외국어 화면에서는 한국어 「…형제님 제공」 대신 「Photo: 로마자 이름」 (2026-12-11, QA #8)
+        photoCredit:
+          language !== 'ko' && h.photoCreditRomanized
+            ? fillPlaceholders(t('heroPhotoCourtesy'), { name: h.photoCreditRomanized })
+            : h.photoCredit,
         showWhole: h.showWhole,
       };
     });
-  }, [allSites, language, t]);
+  }, [allSites, nameTranslations, language, t]);
 
   /** 원문 이름순을 순위로 삼아 언어를 바꿔도 같은 날짜에는 같은 성지가 보이게 한다. */
   const readySites = useMemo(

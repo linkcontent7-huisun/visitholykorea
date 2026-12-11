@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { useSettings } from '@/shared/i18n/use-settings';
 
 /**
  * 수정 중(저장 안 함) 상태에서 화면을 벗어나려 하면 경고한다(2026-09-20 사장님 지적 —
@@ -9,9 +10,10 @@ import { useBlocker } from 'react-router-dom';
  * 새로고침·탭 닫기는 `beforeunload` 로. 문구는 브라우저가 정하며 우리 텍스트는 안 보인다.
  */
 export function useUnsavedChangesGuard(isDirty: boolean) {
+  const { t } = useSettings();
   useBlocker(() => {
     if (!isDirty) return false;
-    return !window.confirm('저장하지 않은 수정 내용이 있습니다. 이 화면을 나가시겠어요?');
+    return !window.confirm(t('unsavedLeaveConfirm'));
   });
 
   useEffect(() => {

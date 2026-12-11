@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { queryKeys } from '@/shared/api/query-keys';
-import { FALLBACK_CHAIN } from '@/shared/i18n/dictionary';
+import { FALLBACK_CHAIN, type Language } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
 import type { HolySite } from '@/shared/types/domain';
 import {
@@ -67,20 +67,26 @@ export function useSiteSearch(term: string) {
  * 조회가 카드 수만큼 늘어난다. 여기는 보이는 성지 전체의 이름만 한 번의 조회로
  * 받아 온다. 번역이 없는 성지는 원문 이름(한국어)이 그대로 남는다 — 빈 이름보다 낫다.
  */
+/** 성지 이름·주소 번역 조회 설정 — 화면과 미리 받기(app/providers/TranslationsPrefetch)가 같은 캐시를 쓴다 */
+export function siteNameTranslationsQuery(language: Language) {
+  const wanted =
+    language === 'ko' ? [] : [language, ...FALLBACK_CHAIN[language]].filter((l) => l !== 'ko');
+  return {
+    queryKey: queryKeys.sites.allNameTranslations(language),
+    queryFn: () => fetchSiteListTranslations(null, wanted),
+    enabled: wanted.length > 0,
+    staleTime: 1000 * 60 * 30,
+  };
+}
+
 export function useLocalizedSites<T extends Pick<HolySite, 'id' | 'name'> & { location?: string }>(
   sites: T[] | undefined,
 ): T[] {
   const { language } = useSettings();
-  const ids = useMemo(() => (sites ?? []).map((s) => s.id), [sites]);
-  const wanted =
-    language === 'ko' ? [] : [language, ...FALLBACK_CHAIN[language]].filter((l) => l !== 'ko');
-
-  const { data: byId = {} } = useQuery({
-    queryKey: queryKeys.sites.nameTranslations(ids, language),
-    queryFn: () => fetchSiteListTranslations(ids, wanted),
-    enabled: ids.length > 0 && wanted.length > 0,
-    staleTime: 1000 * 60 * 10,
-  });
+  // 번역은 화면의 성지 목록과 상관없이 **언어 단위로 한 번** 받는다(2026-12-11, QA #3).
+  // 예전엔 목록 조회가 끝나야 id 묶음으로 번역을 물었고, 화면마다 묶음이 달라 매번 새로 물어
+  // 외국어 화면에서 3.5~5.5초 동안 한국어 이름이 보였다. 이제 목록과 동시에 출발하고 화면끼리 나눠 쓴다.
+  const { data: byId = {} } = useQuery(siteNameTranslationsQuery(language));
 
   // 외국어 화면에서는 주소도 영문(로마자) 주소로 바꾼다 — 카드에 한국어 주소만 있으면
   // 외국 순례자가 어느 도시인지조차 못 읽는다 (2026-09-12). 한국어 원 주소는

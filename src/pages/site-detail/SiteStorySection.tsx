@@ -2,7 +2,10 @@ import { useMemo, type ReactNode } from 'react';
 import { DocentPlayer } from '@/features/docent/components/DocentPlayer';
 import { buildChapters } from '@/features/docent/lib/chapters';
 import { getDocentScript } from '@/features/docent/data/scripts';
-import { useDocentScripts } from '@/features/docent/hooks/use-docent-script';
+import {
+  useDocentScripts,
+  useDocentScriptsPending,
+} from '@/features/docent/hooks/use-docent-script';
 import { buildDbChapters, pickIntro } from '@/features/docent/lib/db-chapters';
 import { splitMassInfo } from '@/features/sites/lib/mass-info';
 import type { TranslatedSiteView } from '@/features/sites/lib/translated-site';
@@ -35,7 +38,9 @@ export function SiteStorySection({
   // 2026-09-18 부터 원고는 DB(docent_scripts)가 기준. DB 에 그 성지의 투어가 없거나 아직 안 왔으면
   // 저장소 JSON → 소개·역사 순으로 폴백한다 (buildChapters 가 뒤 두 단계를 맡는다).
   const dbScripts = useDocentScripts(site.id);
-  const docentScript = getDocentScript(site.id);
+  const dbPending = useDocentScriptsPending(site.id);
+  // DB 원고를 받는 동안 외국어 화면은 저장소 JSON(영어 중심)을 건너뛰고 그 언어의 소개·역사로 잠시 보인다(QA #3-1)
+  const docentScript = dbPending && language !== 'ko' ? null : getDocentScript(site.id);
   const docentChapters = useMemo(
     () =>
       buildDbChapters(dbScripts, language) ??

@@ -24,6 +24,8 @@ vi.mock('@/features/auth/hooks/use-session', () => ({
 const askMock = vi.fn();
 vi.mock('../api/ai-guide.client', () => ({
   askAIGuide: (...args: unknown[]) => askMock(...args),
+  FALLBACK_ANSWER:
+    '죄송합니다. 현재 가이드 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해주세요.',
 }));
 
 const fetchHistoryMock = vi.fn();
@@ -124,6 +126,19 @@ describe('AiGuideSheet', () => {
     await send('절두산');
     await waitFor(() =>
       expect(screen.getByText(DICTIONARY.aiFallbackNotice.ko)).toBeInTheDocument(),
+    );
+  });
+
+  it('서버가 아예 답하지 못한 한국어 대체 문장은 사전 문구로 바꿔 보인다 (2026-12-11)', async () => {
+    askMock.mockResolvedValue({
+      text: '죄송합니다. 현재 가이드 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해주세요.',
+      fallback: true,
+      sources: [],
+    });
+    render(<AiGuideSheet isOpen onClose={vi.fn()} />);
+    await send('절두산');
+    await waitFor(() =>
+      expect(screen.getByText(DICTIONARY.aiGuideUnavailable.ko)).toBeInTheDocument(),
     );
   });
 });
