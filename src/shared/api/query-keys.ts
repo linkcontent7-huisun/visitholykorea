@@ -67,6 +67,8 @@ export const queryKeys = {
     nearby: (lat: number, lng: number, radiusKm = 5) =>
       ['directory', 'nearby', lat, lng, radiusKm] as const,
     search: (term: string) => ['directory', 'search', term] as const,
+    translation: (id: string, language: string) =>
+      ['directory', 'translation', id, language] as const,
   },
   favorites: {
     ids: ['favorites', 'ids'] as const,

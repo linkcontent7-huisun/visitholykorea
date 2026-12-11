@@ -275,6 +275,22 @@ export interface CompassResponseRow {
   created_at: string;
 }
 
+/**
+ * 본당 안내 번역 (마이그레이션 20261211120000). 원문은 catholic_directory, 여기엔 번역만.
+ * 칸 이름은 번역클로드의 INSERT 파일과 맞춘다 — 바꾸면 그 파일도 고친다.
+ */
+export interface CatholicDirectoryTranslationRow {
+  id: string;
+  directory_id: string;
+  language: string;
+  description: string | null;
+  mass_times: string | null;
+  patron: string | null;
+  translation_status: 'machine' | 'reviewed';
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CatholicDirectoryRow {
   id: string;
   name: string;

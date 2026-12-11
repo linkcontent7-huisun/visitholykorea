@@ -5,6 +5,8 @@ import { useSettings } from '@/shared/i18n/use-settings';
 import { localizeDomainValue } from '@/shared/i18n/domain-labels';
 import { Card } from '@/shared/components/ui/Card';
 import type { DirectoryEntry } from '../api/directory.repository';
+import { useDirectoryTranslation } from '../hooks/use-nearby-directory';
+import { localizeDirectoryDetails } from '../lib/directory-translation';
 import {
   directoryDisplayAddress,
   directoryDisplayName,
@@ -52,8 +54,14 @@ export function DirectoryEntryCard({
     ? null
     : (distanceKm ?? ('distanceKm' in entry ? entry.distanceKm : null));
   const hasCoords = entry.lat != null && entry.lng != null;
-  const details = entry.details ?? null;
   const [open, setOpen] = useState(false);
+  // 외국어 화면은 펼쳤을 때 그 언어 번역을 받아 칸마다 겹친다. 없으면 한국어 원문(2026-12-11)
+  const { data: translation } = useDirectoryTranslation(
+    entry.id,
+    language,
+    open && Boolean(entry.details) && language !== 'ko',
+  );
+  const details = entry.details ? localizeDirectoryDetails(entry.details, translation) : null;
 
   const body = (
     <>
