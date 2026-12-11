@@ -60,12 +60,19 @@ function readStoredOrigin(): Region | null {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(readStoredLanguage);
   const [needsLanguageChoice, setNeedsLanguageChoice] = useState(readNeedsLanguageChoice);
+  const [languageChosen, setLanguageChosen] = useState(
+    () => localStorage.getItem(STORAGE_KEY_LANG) !== null,
+  );
   // 언어를 바꾸는 모든 길(상단 단추·설정·첫 방문 창)은 「고른 것」으로 친다 — 창은 다시 안 뜬다
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
     setNeedsLanguageChoice(false);
+    setLanguageChosen(true);
   }, []);
-  const dismissLanguageChoice = useCallback(() => setNeedsLanguageChoice(false), []);
+  const dismissLanguageChoice = useCallback(() => {
+    setNeedsLanguageChoice(false);
+    setLanguageChosen(true);
+  }, []);
   const [textSize, setTextSize] = useState<TextSize>(readStoredTextSize);
   const [origin, setOrigin] = useState<Region | null>(readStoredOrigin);
   const [wideView, setWideView] = useState(matchWideView);
@@ -134,6 +141,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setLanguage,
       needsLanguageChoice,
       dismissLanguageChoice,
+      languageChosen,
       textSize,
       setTextSize,
       largeText,
@@ -152,6 +160,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setLanguage,
       needsLanguageChoice,
       dismissLanguageChoice,
+      languageChosen,
       textSize,
       largeText,
       setLargeText,

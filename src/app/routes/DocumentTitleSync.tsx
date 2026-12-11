@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
-import { HOME_TITLE, titleFromHeading } from './document-title';
+import { useSettings } from '@/shared/i18n/use-settings';
+import { foreignTitleFromHeading, HOME_TITLE, titleFromHeading } from './document-title';
 
 /**
  * 브라우저 탭 제목을 화면마다 바꾼다 (2026-11-03, 11/2 점검 「모든 화면의 탭 제목이 같다」).
@@ -15,12 +16,34 @@ import { HOME_TITLE, titleFromHeading } from './document-title';
  */
 export function DocumentTitleSync() {
   const { pathname } = useLocation();
+  const { language, languageChosen, t } = useSettings();
+  // 외국어를 직접 고른 사람만 탭 제목을 그 언어로(2026-12-11 A안). 로봇은 고르지 않아 한국어 검색 제목 그대로.
+  const foreign = languageChosen && language !== 'ko';
+  const homeTitle = foreign ? t('homeDocumentTitle') : HOME_TITLE;
   const first = useRef<{ path: string; title: string } | null>(null);
   if (first.current === null && typeof document !== 'undefined') {
     first.current = { path: pathname, title: document.title };
   }
 
   useEffect(() => {
+    if (foreign) {
+      if (pathname === '/') {
+        document.title = homeTitle;
+        return;
+      }
+      const applyForeign = () => {
+        const next = foreignTitleFromHeading(document.querySelector('h1')?.textContent, pathname);
+        if (next && document.title !== next) document.title = next;
+      };
+      applyForeign();
+      const foreignObserver = new MutationObserver(applyForeign);
+      foreignObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      return () => foreignObserver.disconnect();
+    }
     const initial = first.current;
     if (pathname === '/') {
       document.title = initial?.path === '/' ? initial.title : HOME_TITLE;
@@ -40,7 +63,7 @@ export function DocumentTitleSync() {
     const observer = new MutationObserver(apply);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, foreign, homeTitle]);
 
   return null;
 }

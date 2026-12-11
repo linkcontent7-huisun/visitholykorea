@@ -24,6 +24,7 @@ function mockSettings(language: SettingsContextValue['language'], setLanguage = 
     wideView: false,
     needsLanguageChoice: false,
     dismissLanguageChoice: vi.fn(),
+    languageChosen: true,
   });
   return setLanguage;
 }

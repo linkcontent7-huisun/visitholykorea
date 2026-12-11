@@ -9,6 +9,11 @@ export const TEXT_SIZES: readonly TextSize[] = ['sm', 'md', 'lg'];
 export interface SettingsContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
+  /**
+   * 사람이 언어를 직접 고른 적이 있는가(저장된 선택이 있거나 이번에 골랐다).
+   * 검색 로봇은 고르지 않으므로 false — 탭 제목을 한국어 검색용 그대로 두는 데 쓴다(2026-12-11).
+   */
+  languageChosen: boolean;
   /** 첫 방문이라 아직 언어를 고르지 않았는가 — true 면 언어 고르기 창(FirstVisitLanguageDialog)이 뜬다 */
   needsLanguageChoice: boolean;
   /** 고르지 않고 창을 닫는다(ESC) — 지금 언어(브라우저 언어)를 그대로 저장한다 */
