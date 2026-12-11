@@ -2620,6 +2620,39 @@ export const DICTIONARY = {
 
   // 로그인 화면
   // 처음 온 사람(심사위원)도 로그인 탭을 보므로 「다시 오신」 전제를 뺐다(사장님 결정 2026-09-21)
+  // 오디오 도슨트 장 제목·맺음말 — 현장 원고가 없는 성지의 소개·역사 장(2026-12-11 QA 3차)
+  docentChapterIntro: {
+    ko: '여는 말',
+    en: 'Welcome',
+    es: 'Bienvenida',
+    fr: 'Accueil',
+    pt: 'Boas-vindas',
+    it: 'Benvenuto',
+  },
+  docentChapterHistory: {
+    ko: '역사',
+    en: 'History',
+    es: 'Historia',
+    fr: 'Histoire',
+    pt: 'História',
+    it: 'Storia',
+  },
+  docentChapterOutro: {
+    ko: '맺음말',
+    en: 'Farewell',
+    es: 'Despedida',
+    fr: 'Au revoir',
+    pt: 'Despedida',
+    it: 'Congedo',
+  },
+  docentClosing: {
+    ko: '함께 걸어주셔서 감사합니다. 평화로운 순례 되시길 바랍니다.',
+    en: 'Thank you for walking with us. May your pilgrimage be peaceful.',
+    es: 'Gracias por caminar con nosotros. Que tu peregrinación sea serena.',
+    fr: 'Merci d’avoir marché avec nous. Bon et paisible pèlerinage.',
+    pt: 'Obrigado por caminhar connosco. Que a sua peregrinação seja serena.',
+    it: 'Grazie per aver camminato con noi. Buon pellegrinaggio, nella pace.',
+  },
   loginWelcomeBack: {
     ko: '로그인',
     en: 'Sign in',

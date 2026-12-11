@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DICTIONARY, type Language } from '@/shared/i18n/dictionary';
 import { buildChapters, type DocentScript } from './chapters';
 
 const basic = { name: '절두산 순교성지', description: '소개문', history: '역사문' };
@@ -149,6 +150,31 @@ describe('buildChapters', () => {
     };
     const result = buildChapters(basic, partialEs, 'es');
     expect(result.map((c) => c.id)).toEqual(['intro', 'history', 'outro']);
-    expect(result[0]?.title).toBe('Welcome');
+    expect(result[0]?.title).toBe('Bienvenida'); // 장 제목은 앱 문구라 화면 언어로(2026-12-11 QA 3차 전에는 영어)
+  });
+});
+
+describe('원고 없는 성지의 장 제목·맺음말 — 화면 언어로 (2026-12-11 QA 3차)', () => {
+  const LANGS: Language[] = ['ko', 'en', 'es', 'fr', 'pt', 'it'];
+  it.each(LANGS)('%s: 여는 말·역사·맺음말 제목과 맺음말 문장이 그 언어', (lang) => {
+    const result = buildChapters(
+      { name: 'x', description: 'intro', history: 'history' },
+      null,
+      lang,
+    );
+    expect(result.map((c) => c.title)).toEqual([
+      DICTIONARY.docentChapterIntro[lang],
+      DICTIONARY.docentChapterHistory[lang],
+      DICTIONARY.docentChapterOutro[lang],
+    ]);
+    expect(result[2]?.narration).toBe(DICTIONARY.docentClosing[lang]);
+  });
+  it('fr·pt·it 에 영어 장 제목·맺음말이 남지 않는다', () => {
+    for (const lang of ['fr', 'pt', 'it'] as const) {
+      const text = buildChapters({ name: 'x', description: 'a', history: 'b' }, null, lang)
+        .map((c) => `${c.title} ${c.id === 'outro' ? c.narration : ''}`)
+        .join(' ');
+      expect(text).not.toMatch(/Welcome|History|Farewell|Thank you/);
+    }
   });
 });

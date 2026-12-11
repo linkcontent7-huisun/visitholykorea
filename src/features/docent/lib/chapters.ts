@@ -1,4 +1,4 @@
-import type { Language } from '@/shared/i18n/dictionary';
+import { DICTIONARY, type Language } from '@/shared/i18n/dictionary';
 import type { ChapterAudioKey } from './audio-files';
 
 /**
@@ -104,17 +104,18 @@ export interface DocentChapter {
   audio?: ChapterAudioKey;
 }
 
-/** 성지 데이터가 아니라 앱의 고정 문구다 — 원고 없는 성지의 맺음말. */
-const CLOSING = {
-  ko: '함께 걸어주셔서 감사합니다. 평화로운 순례 되시길 바랍니다.',
-  en: 'Thank you for walking with us. May your pilgrimage be peaceful.',
-} as const;
-
-const TITLES: Record<ScriptLanguage, { intro: string; history: string; outro: string }> = {
-  ko: { intro: '여는 말', history: '역사', outro: '맺음말' },
-  en: { intro: 'Welcome', history: 'History', outro: 'Farewell' },
-  es: { intro: 'Bienvenida', history: 'Historia', outro: 'Despedida' },
-};
+/**
+ * 장 제목·맺음말은 성지 데이터가 아니라 앱의 고정 문구라 사전(6개 언어)에서 꺼낸다.
+ * 예전엔 여기 ko·en(·es)만 있어, 원고 없는 성지 85곳(2026-12-11, 213곳 중)과 원고를 받는 중인
+ * 느린 망에서 fr·pt·it(맺음말은 es 도) 화면에 영어 장 제목·맺음말이 나왔다(QA 3차).
+ */
+function titlesFor(language: Language) {
+  return {
+    intro: DICTIONARY.docentChapterIntro[language],
+    history: DICTIONARY.docentChapterHistory[language],
+    outro: DICTIONARY.docentChapterOutro[language],
+  };
+}
 
 export function buildChapters(
   basic: { name: string; description: string | null; history: string | null },
@@ -124,7 +125,7 @@ export function buildChapters(
   const language = scriptLanguage(requestedLanguage, script);
 
   if (script && hasFullTranslation(script, language)) {
-    const titles = TITLES[language];
+    const titles = titlesFor(language);
     return [
       {
         id: 'intro',
@@ -150,9 +151,9 @@ export function buildChapters(
     ];
   }
 
-  // 폴백 본문은 아직 한국어·영어뿐이다 (DB 번역이 폴백 사슬로 그 언어를 이미 시도한 뒤 넘어온다).
-  const fallback = language === 'ko' ? 'ko' : 'en';
-  const t = TITLES[fallback];
+  // 폴백 본문(소개·역사)은 호출부가 화면 언어 번역(없으면 영어→한국어)으로 넘긴다.
+  // 장 제목·맺음말은 앱 문구라 늘 화면 언어로 낸다.
+  const t = titlesFor(requestedLanguage);
   const body: DocentChapter[] = [];
   if (basic.description) {
     body.push({
@@ -177,7 +178,7 @@ export function buildChapters(
   body.push({
     id: 'outro',
     title: t.outro,
-    narration: CLOSING[fallback],
+    narration: DICTIONARY.docentClosing[requestedLanguage],
     location: null,
     lookFor: null,
   });
