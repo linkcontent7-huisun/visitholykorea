@@ -18,6 +18,7 @@ import {
   type NearbyPlace,
 } from '../lib/nearby-directory';
 import { directoryCoreTerm, rankDirectoryResults } from '../lib/directory-search';
+import { pickDirectoryTranslation, type DirectoryTranslation } from '../lib/directory-translation';
 
 /** 순례자에게 보여줄 가치가 있는 구분만. 출판사·단체까지 내밀면 소음이 된다. */
 const VISITOR_CATEGORIES = ['본당', '공소', '피정의집'];
@@ -125,4 +126,25 @@ export async function fetchNearbyDirectory(
     return [];
   }
   return rankNearby(lat, lng, (data ?? []) as CatholicDirectoryRow[], radiusKm, limit);
+}
+
+/**
+ * 본당 한 곳의 설명·미사 시간·주보성인 번역(요청 언어 → 영어 한 번에).
+ * 표가 아직 운영에 없거나(팀장 승낙 뒤 생성) 번역이 없으면 null — 화면은 한국어 원문을 쓴다.
+ */
+export async function fetchDirectoryTranslation(
+  directoryId: string,
+  languages: string[],
+): Promise<DirectoryTranslation | null> {
+  if (languages.length === 0) return null;
+  const { data, error } = await supabase
+    .from('catholic_directory_translations')
+    .select('language, description, mass_times, patron')
+    .eq('directory_id', directoryId)
+    .in('language', languages);
+  if (error) {
+    console.warn('fetchDirectoryTranslation 건너뜀:', error.message);
+    return null;
+  }
+  return pickDirectoryTranslation(data ?? [], languages);
 }
