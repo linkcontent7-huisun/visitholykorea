@@ -66,12 +66,12 @@ export const EXTRA_QUIZZES: HolyQuiz[] = [
     ],
     0,
     [
-      '북경 북천주당의 예수회 선교사였습니다.',
-      'He was a Jesuit missionary at the North Church in Beijing.',
-      'Era un misionero jesuita de la Iglesia del Norte de Pekín.',
-      'C’était un missionnaire jésuite de l’Église du Nord, à Pékin.',
-      'Era um missionário jesuíta da Igreja do Norte, em Pequim.',
-      'Era un missionario gesuita della Chiesa del Nord a Pechino.',
+      '북경 북천주당의 선교사였습니다.',
+      'He was a missionary at the North Church in Beijing.',
+      'Era un misionero de la Iglesia del Norte de Pekín.',
+      'C’était un missionnaire de l’Église du Nord, à Pékin.',
+      'Era um missionário da Igreja do Norte, em Pequim.',
+      'Era un missionario della Chiesa del Nord a Pechino.',
     ],
     [
       '이승훈은 북천주당에서 선교사들과 필담으로 교리를 배우고, 1784년 그라몽 신부에게 세례를 받았습니다.',

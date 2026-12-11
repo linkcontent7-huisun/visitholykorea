@@ -551,12 +551,12 @@ const CORE_QUIZZES: HolyQuiz[] = [
       it: 'Il papa polacco che visitò la Corea per il bicentenario della sua Chiesa.',
     },
     explanation: {
-      ko: '1984년 5월 6일 요한 바오로 2세 교황이 여의도광장에서 103위를 성인으로 선포했습니다. 바티칸 밖에서 열린 첫 시성식이었습니다.',
-      en: 'On 6 May 1984 Pope John Paul II declared the 103 martyrs saints at Yeouido Plaza, the first canonization held outside the Vatican.',
-      es: 'El 6 de mayo de 1984 el papa Juan Pablo II proclamó santos a los 103 mártires en la plaza de Yeouido; fue la primera canonización celebrada fuera del Vaticano.',
-      fr: 'Le 6 mai 1984, le pape Jean-Paul II a proclamé saints les 103 martyrs sur la place de Yeouido : la première canonisation célébrée hors du Vatican.',
-      pt: 'Em 6 de maio de 1984 o papa João Paulo II proclamou santos os 103 mártires na praça de Yeouido; foi a primeira canonização celebrada fora do Vaticano.',
-      it: 'Il 6 maggio 1984 papa Giovanni Paolo II proclamò santi i 103 martiri in piazza Yeouido: fu la prima canonizzazione celebrata fuori dal Vaticano.',
+      ko: '1984년 5월 6일 요한 바오로 2세 교황이 여의도광장에서 103위를 성인으로 선포했습니다. 14세기 아비뇽 시기 이후 처음으로 바티칸 밖에서 열린 시성식으로 알려져 있습니다.',
+      en: 'On 6 May 1984 Pope John Paul II declared the 103 martyrs saints at Yeouido Plaza. It is known as the first canonization held outside the Vatican since the Avignon period of the 14th century.',
+      es: 'El 6 de mayo de 1984 el papa Juan Pablo II proclamó santos a los 103 mártires en la plaza de Yeouido. Se considera la primera canonización celebrada fuera del Vaticano desde el período de Aviñón, en el siglo XIV.',
+      fr: 'Le 6 mai 1984, le pape Jean-Paul II a proclamé saints les 103 martyrs sur la place de Yeouido. Elle passe pour la première canonisation célébrée hors du Vatican depuis la période d’Avignon, au XIVe siècle.',
+      pt: 'Em 6 de maio de 1984 o papa João Paulo II proclamou santos os 103 mártires na praça de Yeouido. É considerada a primeira canonização celebrada fora do Vaticano desde o período de Avignon, no século XIV.',
+      it: 'Il 6 maggio 1984 papa Giovanni Paolo II proclamò santi i 103 martiri in piazza Yeouido. È ritenuta la prima canonizzazione celebrata fuori dal Vaticano dal periodo avignonese, nel XIV secolo.',
     },
   },
   {

@@ -2653,12 +2653,12 @@ export const FUN_QUIZZES: HolyQuiz[] = [
       'La cattedrale di Myeongdong era ancora in costruzione.',
     ],
     [
-      '1896년 4월 26일 서울 약현성당에서 강도영, 정규하, 강성삼 세 사람이 사제품을 받았습니다. 우리나라 땅에서 열린 첫 사제 서품식입니다.',
-      'On 26 April 1896 Kang Do-yeong, Jeong Gyu-ha and Kang Seong-sam were ordained at Yakhyeon Church in Seoul — the first priestly ordination held in Korea.',
-      'El 26 de abril de 1896 Kang Do-yeong, Jeong Gyu-ha y Kang Seong-sam fueron ordenados en la iglesia de Yakhyeon, en Seúl: la primera ordenación sacerdotal celebrada en Corea.',
-      'Le 26 avril 1896, Kang Do-yeong, Jeong Gyu-ha et Kang Seong-sam ont été ordonnés à l’église de Yakhyeon, à Séoul : la première ordination sacerdotale célébrée en Corée.',
-      'Em 26 de abril de 1896 Kang Do-yeong, Jeong Gyu-ha e Kang Seong-sam foram ordenados na igreja de Yakhyeon, em Seul: a primeira ordenação sacerdotal realizada na Coreia.',
-      'Il 26 aprile 1896 Kang Do-yeong, Jeong Gyu-ha e Kang Seong-sam furono ordinati nella chiesa di Yakhyeon, a Seul: la prima ordinazione sacerdotale celebrata in Corea.',
+      '1896년 4월 26일 서울 약현성당에서 강도영, 정규하, 강성삼 세 사람이 사제품을 받은 것으로 알려져 있습니다. 우리나라 땅에서 열린 첫 사제 서품식으로 꼽힙니다.',
+      'Kang Do-yeong, Jeong Gyu-ha and Kang Seong-sam are known to have been ordained at Yakhyeon Church in Seoul on 26 April 1896 — regarded as the first priestly ordination held in Korea.',
+      'Se sabe que el 26 de abril de 1896 Kang Do-yeong, Jeong Gyu-ha y Kang Seong-sam fueron ordenados en la iglesia de Yakhyeon, en Seúl; se considera la primera ordenación sacerdotal celebrada en Corea.',
+      'Selon les sources connues, Kang Do-yeong, Jeong Gyu-ha et Kang Seong-sam ont été ordonnés le 26 avril 1896 à l’église de Yakhyeon, à Séoul ; on y voit la première ordination sacerdotale célébrée en Corée.',
+      'Sabe-se que em 26 de abril de 1896 Kang Do-yeong, Jeong Gyu-ha e Kang Seong-sam foram ordenados na igreja de Yakhyeon, em Seul; é considerada a primeira ordenação sacerdotal realizada na Coreia.',
+      'Risulta che il 26 aprile 1896 Kang Do-yeong, Jeong Gyu-ha e Kang Seong-sam furono ordinati nella chiesa di Yakhyeon, a Seul; è ritenuta la prima ordinazione sacerdotale celebrata in Corea.',
     ],
   ),
   q(
@@ -2775,7 +2775,7 @@ export const FUN_QUIZZES: HolyQuiz[] = [
     'galmaemot-why',
     [
       '1866년 다블뤼 주교 일행이 서울이 아니라 멀리 보령 갈매못에서 처형된 까닭으로 전해지는 것은?',
-      'Why, according to the records, were Bishop Daveluy and his companions executed far away at Galmaemot rather than in Seoul in 1866?',
+      'Why, according to tradition, were Bishop Daveluy and his companions executed far away at Galmaemot rather than in Seoul in 1866?',
       'Según la tradición, ¿por qué el obispo Daveluy y sus compañeros fueron ejecutados lejos, en Galmaemot, y no en Seúl en 1866?',
       'Selon la tradition, pourquoi Mgr Daveluy et ses compagnons ont-ils été exécutés loin, à Galmaemot, plutôt qu’à Séoul en 1866 ?',
       'Segundo a tradição, por que Dom Daveluy e seus companheiros foram executados longe, em Galmaemot, e não em Seul em 1866?',
@@ -2826,7 +2826,7 @@ export const FUN_QUIZZES: HolyQuiz[] = [
     ],
     [
       '고종의 혼례를 앞두고 서울에서 처형하기를 꺼려, 충청 수영이 있던 보령으로 옮겨 처형했다고 전해집니다.',
-      'With King Gojong’s wedding approaching, an execution in Seoul was avoided, and the prisoners were sent to Boryeong, where the Chungcheong naval headquarters stood.',
+      'It is said that, with King Gojong’s wedding approaching, an execution in Seoul was avoided, and the prisoners were sent to Boryeong, where the Chungcheong naval headquarters stood.',
       'Se cuenta que, como se acercaba la boda del rey Gojong, se quiso evitar una ejecución en Seúl y los presos fueron llevados a Boryeong, sede del cuartel naval de Chungcheong.',
       'On raconte que, le mariage du roi Gojong approchant, on voulut éviter une exécution à Séoul ; les prisonniers furent emmenés à Boryeong, siège du quartier général naval du Chungcheong.',
       'Conta-se que, como o casamento do rei Gojong se aproximava, quis-se evitar uma execução em Seul, e os presos foram levados para Boryeong, sede do quartel naval de Chungcheong.',
