@@ -1,5 +1,7 @@
 import { Analytics } from '@vercel/analytics/react';
 import { RouterProvider } from 'react-router-dom';
+import { TranslationsPrefetch } from './providers/TranslationsPrefetch';
+import { FirstVisitLanguageDialog } from '@/shared/i18n/FirstVisitLanguageDialog';
 import { AppProviders } from './providers/AppProviders';
 import { router } from './routes/router';
 
@@ -7,6 +9,9 @@ export function App() {
   return (
     <AppProviders>
       <RouterProvider router={router} />
+      {/* 저장된 언어가 없는 첫 방문에만 뜬다(2026-12-11) */}
+      <FirstVisitLanguageDialog />
+      <TranslationsPrefetch />
       {/*
         방문 통계(v7.0, 2026-11-13 사장님 결정): 지금까지 몇 명이 왔는지조차 몰랐다.
         Vercel Web Analytics 는 쿠키를 쓰지 않아 동의 팝업이 필요 없다.

@@ -111,16 +111,17 @@ export async function fetchRouteTranslations(
  * languages 는 우선순위 순서(요청 언어 → 폴백)로 넘기고, 칸마다 그 순서로 첫 값을 채택한다.
  */
 export async function fetchRouteListTranslations(
-  routeIds: string[],
+  routeIds: string[] | null,
   languages: string[],
 ): Promise<Record<string, RouteTranslation>> {
-  if (routeIds.length === 0 || languages.length === 0) return {};
+  if ((routeIds && routeIds.length === 0) || languages.length === 0) return {};
 
-  const { data, error } = await supabase
+  // routeIds 가 null 이면 그 언어의 코스 전부(11개 × 2개 언어)
+  const base = supabase
     .from('pilgrimage_route_translations')
     .select('route_id, language, title, subtitle, description')
-    .in('route_id', routeIds)
     .in('language', languages);
+  const { data, error } = await (routeIds ? base.in('route_id', routeIds) : base);
 
   if (error) {
     console.warn('fetchRouteListTranslations skipped:', error.message);

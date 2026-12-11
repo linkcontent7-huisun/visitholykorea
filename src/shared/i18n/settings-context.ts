@@ -9,6 +9,10 @@ export const TEXT_SIZES: readonly TextSize[] = ['sm', 'md', 'lg'];
 export interface SettingsContextValue {
   language: Language;
   setLanguage: (lang: Language) => void;
+  /** 첫 방문이라 아직 언어를 고르지 않았는가 — true 면 언어 고르기 창(FirstVisitLanguageDialog)이 뜬다 */
+  needsLanguageChoice: boolean;
+  /** 고르지 않고 창을 닫는다(ESC) — 지금 언어(브라우저 언어)를 그대로 저장한다 */
+  dismissLanguageChoice: () => void;
   /**
    * 출발지(시·도). 이걸 정해 두면 홈·탐색이 가까운 성지부터 보여준다.
    * 성지는 전국에 흩어져 있어서, 어디서 출발하는지를 모르면 "갈 수 있는 곳"을 못 고른다.

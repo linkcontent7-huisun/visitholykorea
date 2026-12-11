@@ -6,6 +6,7 @@ import { AppLayout } from '@/app/layouts/AppLayout';
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { PROGRAMS_HIDDEN, SUBMISSION_MODE } from '@/shared/lib/feature-flags';
 import { paths } from './paths';
+import { useSettings } from '@/shared/i18n/use-settings';
 
 // 첫 화면 이후의 페이지는 필요할 때 내려받는다(초기 로딩 시간 단축).
 const HomePage = lazy(() => import('@/pages/HomePage'));
@@ -45,28 +46,29 @@ function withSuspense(node: ReactNode) {
  * 사용자 언어로 된 출구를 준다 — 설문 링크로 처음 온 분이 보는 화면일 수 있다.
  */
 function RouteErrorPage() {
+  const { t } = useSettings();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-app-bg px-8 text-center">
       <p className="text-4xl">🕯️</p>
       <h1 className="font-display text-[1.625rem] leading-tight text-app-text">
-        화면을 여는 데 문제가 생겼어요
+        {t('routeErrorTitle')}
       </h1>
       <p className="text-base leading-relaxed text-app-text-muted">
-        새 버전이 방금 배포되었을 수 있어요.
+        {t('routeErrorBody')}
         <br />
-        새로고침하면 대부분 해결됩니다.
+        {t('routeErrorHint')}
       </p>
       <button
         onClick={() => window.location.reload()}
         className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-blue px-6 text-base font-bold text-white transition-colors hover:bg-brand-blue/90"
       >
-        새로고침
+        {t('routeErrorReload')}
       </button>
       <a
         href="/"
         className="inline-flex min-h-11 items-center text-base font-bold text-app-text-muted underline underline-offset-4"
       >
-        홈으로 돌아가기
+        {t('backToHome')}
       </a>
     </div>
   );

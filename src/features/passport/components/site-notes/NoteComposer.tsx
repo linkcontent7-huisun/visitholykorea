@@ -128,9 +128,7 @@ export function NoteComposer({ site }: { site: HolySite }) {
         <div className="px-5 pb-5">
           {/* 오늘의 질문 — 빈 입력창은 쓰기 어렵지만 질문에는 답하게 된다. */}
           <blockquote className="border-l-2 border-brand-blue/40 pl-3 text-sm font-medium leading-relaxed text-brand-blue">
-            {language === 'ko'
-              ? resolveReflectionQuestion(site.name, site.category).ko
-              : resolveReflectionQuestion(site.name, site.category).en}
+            {resolveReflectionQuestion(site.name, site.category)[language]}
           </blockquote>
           <p className="mt-2 text-sm leading-relaxed text-app-text-muted">{t('noteHint')}</p>
           <SquircleSurface

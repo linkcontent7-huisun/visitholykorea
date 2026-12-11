@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/shared/api/query-keys';
-import { FALLBACK_CHAIN } from '@/shared/i18n/dictionary';
+import { FALLBACK_CHAIN, type Language } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
 import type { PilgrimageRoute, PilgrimageRouteStop } from '@/shared/types/domain';
 import {
@@ -27,18 +27,21 @@ export function usePilgrimageRoutes() {
  * `useLocalizedSites` 와 같은 이유 — 카드마다 훅을 부르면 조회가 늘어나므로,
  * 보이는 코스 전체의 번역을 한 번의 조회로 받는다.
  */
-export function useLocalizedRoutes(routes: PilgrimageRoute[] | undefined): PilgrimageRoute[] {
-  const { language } = useSettings();
-  const ids = useMemo(() => (routes ?? []).map((r) => r.id), [routes]);
+/** 코스 카드 번역 조회 설정 — 언어 단위로 한 번(2026-12-11, QA #3). 미리 받기와 같은 캐시를 쓴다 */
+export function routeListTranslationsQuery(language: Language) {
   const wanted =
     language === 'ko' ? [] : [language, ...FALLBACK_CHAIN[language]].filter((l) => l !== 'ko');
-
-  const { data: byId = {} } = useQuery({
-    queryKey: queryKeys.routes.listTranslations(ids, language),
-    queryFn: () => fetchRouteListTranslations(ids, wanted),
-    enabled: ids.length > 0 && wanted.length > 0,
+  return {
+    queryKey: queryKeys.routes.allListTranslations(language),
+    queryFn: () => fetchRouteListTranslations(null, wanted),
+    enabled: wanted.length > 0,
     staleTime: 1000 * 60 * 30,
-  });
+  };
+}
+
+export function useLocalizedRoutes(routes: PilgrimageRoute[] | undefined): PilgrimageRoute[] {
+  const { language } = useSettings();
+  const { data: byId = {} } = useQuery(routeListTranslationsQuery(language));
 
   return useMemo(() => {
     if (!routes || Object.keys(byId).length === 0) return routes ?? [];

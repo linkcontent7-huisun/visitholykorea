@@ -13,6 +13,7 @@ import { HAS_ANY_SOCIAL, isSocialEnabled } from '@/features/auth/lib/providers';
 import { BackButton } from '@/shared/components/ui/BackButton';
 import { Button } from '@/shared/components/ui/Button';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
+import { LanguagePicker } from '@/shared/i18n/LanguagePicker';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import naverIcon from '@/features/auth/assets/social/naver.svg';
@@ -149,8 +150,10 @@ export default function LoginPage() {
 
   return (
     <PageContainer width="narrow" className="flex min-h-screen flex-col bg-white pb-10">
-      <div className="pt-4">
+      {/* 로그인 화면은 상단바가 없어 언어를 바꿀 곳이 없었다 — 오른쪽 위에 언어 고르기를 둔다(2026-12-11) */}
+      <div className="flex items-center justify-between pt-4">
         <BackButton />
+        <LanguagePicker />
       </div>
 
       <div className="flex-1">

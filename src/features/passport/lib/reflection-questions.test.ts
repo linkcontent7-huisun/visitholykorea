@@ -33,4 +33,32 @@ describe('resolveReflectionQuestion', () => {
       expect(q.en.endsWith('?')).toBe(true);
     }
   });
+
+  it('네 외국어(es·fr·pt·it)도 영어를 베끼지 않고 그 언어로 채웠다 (QA #2, 2026-12-11)', () => {
+    const names = [
+      '절두산',
+      '솔뫼',
+      '해미',
+      '배론',
+      '갈매못',
+      '명동',
+      '약현',
+      '전동',
+      '되재',
+      '풍수원',
+    ];
+    const byCategory = ['순교성지', '주교좌성당', '역사사적지', '순례길', null] as const;
+    const questions = [
+      ...names.map((n) => resolveReflectionQuestion(n, null)),
+      ...byCategory.map((c) => resolveReflectionQuestion('이름 모를 곳', c)),
+    ];
+    for (const q of questions) {
+      for (const lang of ['es', 'fr', 'pt', 'it'] as const) {
+        expect(q[lang], `${q.en} → ${lang}`).toBeTruthy();
+        expect(q[lang]).not.toBe(q.en);
+        expect(q[lang]).not.toMatch(/[가-힣]/);
+        expect(q[lang].trim().endsWith('?')).toBe(true);
+      }
+    }
+  });
 });

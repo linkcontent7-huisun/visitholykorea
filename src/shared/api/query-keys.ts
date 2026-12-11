@@ -8,8 +8,8 @@ export const queryKeys = {
   sites: {
     translation: (siteId: string, lang: string) => ['sites', 'translation', siteId, lang] as const,
     /** 목록·카드용 이름·영문 주소 일괄 번역. ids 순서가 같으면 같은 캐시를 쓴다. */
-    nameTranslations: (ids: string[], lang: string) =>
-      ['sites', 'list-translations', ids, lang] as const,
+    /** 한 언어의 성지 이름·주소 번역 전체 — 화면마다 id 묶음이 달라도 한 번만 받는다(2026-12-11) */
+    allNameTranslations: (lang: string) => ['sites', 'list-translations-all', lang] as const,
     all: ['sites'] as const,
     list: (filters: Record<string, unknown> = {}) => ['sites', 'list', filters] as const,
     detail: (id: string) => ['sites', 'detail', id] as const,
@@ -37,8 +37,8 @@ export const queryKeys = {
     all: ['routes'] as const,
     detail: (slug: string) => ['routes', 'detail', slug] as const,
     /** 목록 카드용 제목·부제·설명 일괄 번역. */
-    listTranslations: (ids: string[], lang: string) =>
-      ['routes', 'list-translations', ids, lang] as const,
+    /** 한 언어의 코스 카드 번역 전체 — 화면마다 다시 묻지 않는다(2026-12-11) */
+    allListTranslations: (lang: string) => ['routes', 'list-translations-all', lang] as const,
     /** 코스 1곳의 전문 번역 — 상세 화면이 폴백까지 겹쳐 쓴다. */
     translation: (routeId: string, lang: string) =>
       ['routes', 'translation', routeId, lang] as const,

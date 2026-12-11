@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { fillPlaceholders } from '@/shared/i18n/dictionary';
+import { useSettings } from '@/shared/i18n/use-settings';
 import { sizedImageUrl } from '@/shared/lib/image-url';
 
 export interface CollagePhoto {
@@ -77,12 +79,13 @@ function Tile({
   morePc?: number;
   priority?: boolean;
 }) {
+  const { t } = useSettings();
   return (
     <button
       type="button"
       onClick={onClick}
       className={`relative overflow-hidden ${big ? 'col-span-2 row-span-2' : ''} ${className}`}
-      aria-label={`${photo.place ?? alt} — 크게 보기`}
+      aria-label={fillPlaceholders(t('photoViewLarge'), { name: photo.place ?? alt })}
     >
       <img
         src={sizedImageUrl(photo.url, big ? 960 : 480)}
@@ -139,6 +142,8 @@ export function PhotoLightbox({
   alt: string;
   onClose: () => void;
 }) {
+  // 아래 go() 안의 `t`(스크롤 칸)와 겹치지 않게 이름을 바꿔 받는다
+  const { t: tr } = useSettings();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(start);
 
@@ -180,7 +185,7 @@ export function PhotoLightbox({
       className="fixed inset-0 z-[70] flex flex-col bg-black"
       role="dialog"
       aria-modal="true"
-      aria-label={`${alt} 사진`}
+      aria-label={fillPlaceholders(tr('photoGalleryAria'), { name: alt })}
     >
       <div className="flex items-center justify-between px-4 py-3 text-white">
         <span className="text-sm font-bold">
@@ -189,7 +194,7 @@ export function PhotoLightbox({
         <button
           type="button"
           onClick={onClose}
-          aria-label="닫기"
+          aria-label={tr('close')}
           className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/15"
         >
           <X size={26} />
@@ -226,7 +231,7 @@ export function PhotoLightbox({
         <button
           type="button"
           onClick={() => go(index - 1)}
-          aria-label="이전 사진"
+          aria-label={tr('photoPrev')}
           className="absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white"
         >
           <ChevronLeft size={28} />
@@ -236,7 +241,7 @@ export function PhotoLightbox({
         <button
           type="button"
           onClick={() => go(index + 1)}
-          aria-label="다음 사진"
+          aria-label={tr('photoNext')}
           className="absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white"
         >
           <ChevronRight size={28} />

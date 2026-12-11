@@ -10,7 +10,7 @@ import { almostSiteIds, buildNudge, computeDioceseProgress } from '@/features/ma
 import { SiteThumbnail } from '@/features/sites/components/SiteThumbnail';
 import { useLocalizedSites, useSites } from '@/features/sites/hooks/use-sites';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
-import { localizeRegionName } from '@/shared/i18n/domain-labels';
+import { localizeDomainValue, localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { Button, ButtonLink } from '@/shared/components/ui/Button';
 import { Chip } from '@/shared/components/ui/Chip';
@@ -49,7 +49,7 @@ export default function MapPage() {
   // 진행률은 필터와 무관하게 **전체 기준**으로 센다.
   const progress = useMemo(() => computeDioceseProgress(sites, visitedIds), [sites, visitedIds]);
   const almostIds = useMemo(() => almostSiteIds(progress), [progress]);
-  const nudge = useMemo(() => buildNudge(progress), [progress]);
+  const nudge = useMemo(() => buildNudge(progress, language), [progress, language]);
 
   const visibleSites = useMemo(() => {
     const term = keyword.trim();
@@ -101,7 +101,8 @@ export default function MapPage() {
   const selectedCard = selectedSite && (
     <div className="rounded-lg border border-brand-blue/40 bg-white p-5">
       <span className="text-sm font-bold text-brand-blue">
-        {selectedSite.region} · {selectedSite.category}
+        {localizeRegionName(selectedSite.region, language)} ·{' '}
+        {localizeDomainValue(selectedSite.category, t)}
       </span>
       <h2 className="mt-0.5 text-lg font-bold text-app-text">{selectedSite.name}</h2>
       <p className="mt-1 text-sm text-app-text-muted">{selectedSite.location}</p>
@@ -245,6 +246,7 @@ export default function MapPage() {
                 photoUrl={featured[site.id] ?? null}
                 visited={visitedIds.has(site.id)}
                 visitedLabel={t('visited')}
+                categoryLabel={localizeDomainValue(site.category, t)}
                 active={site.id === selectedId}
                 onHover={() => wideView && setSelectedId(site.id)}
                 rowRef={(el) => {
@@ -290,6 +292,7 @@ function MapListRow({
   photoUrl,
   visited,
   visitedLabel,
+  categoryLabel,
   active,
   onHover,
   rowRef,
@@ -298,6 +301,8 @@ function MapListRow({
   photoUrl: string | null;
   visited: boolean;
   visitedLabel: string;
+  /** 분류(순교성지 등)를 지금 언어로 바꾼 것 */
+  categoryLabel: string;
   active: boolean;
   onHover: () => void;
   rowRef: (el: HTMLDivElement | null) => void;
@@ -333,7 +338,7 @@ function MapListRow({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-xs font-bold text-brand-blue">{site.category}</span>
+          <span className="text-xs font-bold text-brand-blue">{categoryLabel}</span>
           <h3 className="truncate text-base font-bold text-app-text">{site.name}</h3>
           <p className="mt-0.5 truncate text-sm text-app-text-muted">{site.location}</p>
         </div>

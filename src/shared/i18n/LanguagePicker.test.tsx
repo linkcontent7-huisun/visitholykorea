@@ -22,6 +22,8 @@ function mockSettings(language: SettingsContextValue['language'], setLanguage = 
     clearGpsLocation: vi.fn(),
     t: ((k: string) => k) as SettingsContextValue['t'],
     wideView: false,
+    needsLanguageChoice: false,
+    dismissLanguageChoice: vi.fn(),
   });
   return setLanguage;
 }

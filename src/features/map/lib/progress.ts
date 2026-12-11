@@ -10,6 +10,8 @@
  * 안 간 곳도 실패로 보이면 안 된다 — 흐리게 두되 부정적이지 않게.
  */
 
+import { DICTIONARY, fillPlaceholders, type Language } from '@/shared/i18n/dictionary';
+import { dioceseLabel } from '@/shared/i18n/domain-labels';
 import type { HolySite } from '@/shared/types/domain';
 
 /** 핀 하나가 가질 수 있는 상태 */
@@ -113,17 +115,18 @@ export function pinStateOf(
  *
  * 가장 가까이 온 교구 하나만 고른다. 여러 줄을 동시에 띄우면 어느 것도 눈에 안 들어온다.
  */
-export function buildNudge(progress: DioceseProgress[]): string | null {
+export function buildNudge(progress: DioceseProgress[], language: Language = 'ko'): string | null {
   const target = progress.find((p) => p.almost);
   if (!target) return null;
 
   const left = target.remainingSites.length;
+  const diocese = dioceseLabel(target.diocese, language);
 
   if (left === 1) {
-    const name = target.remainingSites[0]?.name ?? '';
-    return `${target.diocese}교구는 ${name} 한 곳만 남았습니다`;
+    const site = target.remainingSites[0]?.name ?? '';
+    return fillPlaceholders(DICTIONARY.mapNudgeOne[language], { diocese, site });
   }
-  return `${target.diocese}교구는 ${left}곳 남았습니다`;
+  return fillPlaceholders(DICTIONARY.mapNudgeMany[language], { diocese, n: left });
 }
 
 /** 전체 요약. "208곳 중 12곳" 처럼 쓴다. */

@@ -8,6 +8,17 @@ import { ENABLED_LANGUAGES, isLanguage, type Language } from './dictionary';
  *      (2026-09-20 6개 국어를 켜면서 — 스페인어 브라우저는 스페인어로 시작한다)
  * 가입 국가·IP 로 언어를 강제하지 않는다. 언제든 바꿀 수 있다(LanguagePicker).
  */
+/**
+ * 사람이 아니라 기계가 연 화면인가 — 검색 로봇·링크 미리보기·사전 렌더 도구.
+ * 이들에게 첫 방문 언어 창을 띄우면 본문이 가려진 채로 색인·미리보기가 만들어진다.
+ */
+const AUTOMATED_UA =
+  /bot|crawl|spider|slurp|lighthouse|headlesschrome|prerender|facebookexternalhit|embedly|whatsapp|kakaotalk-scrap|yeti|daumoa|preview/i;
+
+export function isAutomatedVisitor(userAgent: string): boolean {
+  return AUTOMATED_UA.test(userAgent);
+}
+
 export function resolveInitialLanguage(
   stored: string | null,
   browserLanguages: readonly string[],

@@ -29,6 +29,8 @@ export interface HeroSite {
   objectPosition?: string;
   /** 사진 제공자 — 있으면 사진 오른쪽 아래에 아주 작게 나온다(사장님 2026-11-30: 「문창동성당 신정규 베드로 형제님 제공」) */
   photoCredit?: string;
+  /** 외국어 화면의 제공자 이름(로마자). 「Photo: …」 틀은 사전 `heroPhotoCourtesy` (2026-12-11, QA #8) */
+  photoCreditRomanized?: string;
   /** true 면 사진을 자르지 않고 통째로 보이고, 남는 양옆은 같은 사진을 흐리게 깔아 채운다(사장님 2026-12-04: 공세리 — 성당이 잘리지 않게) */
   showWhole?: boolean;
 }
@@ -60,6 +62,8 @@ export const HERO_SITES: readonly HeroSite[] = [
     category: '성당',
     imageSource: '문창동성당 신정규 베드로 형제님 제공',
     photoCredit: '문창동성당 신정규 베드로 형제님 제공',
+    // ❓ 로마자 표기는 개발클로드가 국어의 로마자 표기법으로 옮긴 것 — 본인이 쓰는 표기가 있으면 바꾼다
+    photoCreditRomanized: 'Peter Sin Jeong-gyu, Munchang-dong Catholic Church',
     // 12/04 통째로(양옆 흐림) → 12/05 사장님 「양옆이 어색하다」 안B: 꽉 채우고 성당이 크게 보이게 아래쪽에 초점(첨탑 끝·잔디 아래는 잘림)
     objectPosition: '50% 82%',
   },
