@@ -69,7 +69,11 @@ export function VisitInfoSection({
       <ContactCard site={site} />
 
       {/* 주소와 외부 지도 — 외국인 방문자를 기준으로 만든 화면 */}
-      <DirectionsCard site={site} addressEnglish={view?.addressRomanized ?? null} />
+      <DirectionsCard
+        site={site}
+        addressEnglish={view?.addressRomanized ?? null}
+        displayName={view?.name}
+      />
     </section>
   );
 }

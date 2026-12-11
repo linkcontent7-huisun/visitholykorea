@@ -78,6 +78,8 @@ const REGION_ROMANIZED: Record<string, string> = {
   전주: 'Jeonju',
   안동: 'Andong',
   마산: 'Masan',
+  // 군종교구는 지역이 아니라 군인 사목 교구다 — 외국어로는 공식 이름 Military Ordinariate 를 쓴다
+  군종: 'Military Ordinariate',
   기타: 'Other',
   전체: 'All',
 };
@@ -96,6 +98,7 @@ const ARCHDIOCESES = new Set(['서울', '대구', '광주']);
  * 한국어는 「서울대교구」「수원교구」, 그 외 언어는 「Seoul Archdiocese」「Suwon Diocese」.
  */
 export function dioceseLabel(diocese: string, language: Language): string {
+  if (diocese === '군종') return language === 'ko' ? '군종교구' : 'Military Ordinariate of Korea';
   const arch = ARCHDIOCESES.has(diocese);
   if (language === 'ko') return `${diocese}${arch ? '대교구' : '교구'}`;
   return `${localizeRegionName(diocese, language)} ${arch ? 'Archdiocese' : 'Diocese'}`;

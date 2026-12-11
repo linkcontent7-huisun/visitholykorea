@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isRegion, type Region } from '@/shared/lib/regions';
 import { DICTIONARY, type Language } from './dictionary';
-import { resolveInitialLanguage } from './language-default';
+import { isAutomatedVisitor, resolveInitialLanguage } from './language-default';
 import { SettingsContext, type SettingsContextValue, type TextSize } from './settings-context';
 
 const STORAGE_KEY_LANG = 'vhk_language';
@@ -32,6 +32,15 @@ function readStoredLanguage(): Language {
   return resolveInitialLanguage(raw, browserLanguages);
 }
 
+/**
+ * 첫 방문인가 — 저장된 언어가 없으면 언어 고르기 창을 띄운다(사장님 2026-12-11).
+ * 검색 로봇·사전 렌더 도구에는 띄우지 않는다: 창이 본문을 가리면 검색 결과가 망가진다.
+ */
+function readNeedsLanguageChoice(): boolean {
+  if (localStorage.getItem(STORAGE_KEY_LANG) !== null) return false;
+  return typeof navigator === 'undefined' || !isAutomatedVisitor(navigator.userAgent);
+}
+
 /** 저장된 출발지. 값이 시·도 목록에 없으면(이전 버전·손댄 값) 안 고른 것으로 본다. */
 /**
  * 저장된 글자 크기. 예전 켬/끔('true'/'false') 값도 읽어 준다.
@@ -49,7 +58,14 @@ function readStoredOrigin(): Region | null {
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(readStoredLanguage);
+  const [language, setLanguageState] = useState<Language>(readStoredLanguage);
+  const [needsLanguageChoice, setNeedsLanguageChoice] = useState(readNeedsLanguageChoice);
+  // 언어를 바꾸는 모든 길(상단 단추·설정·첫 방문 창)은 「고른 것」으로 친다 — 창은 다시 안 뜬다
+  const setLanguage = useCallback((lang: Language) => {
+    setLanguageState(lang);
+    setNeedsLanguageChoice(false);
+  }, []);
+  const dismissLanguageChoice = useCallback(() => setNeedsLanguageChoice(false), []);
   const [textSize, setTextSize] = useState<TextSize>(readStoredTextSize);
   const [origin, setOrigin] = useState<Region | null>(readStoredOrigin);
   const [wideView, setWideView] = useState(matchWideView);
@@ -106,8 +122,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('lang', language);
-    localStorage.setItem(STORAGE_KEY_LANG, language);
-  }, [language]);
+    // 첫 방문 창이 떠 있는 동안은 저장하지 않는다 — 고르지 않고 닫은 창(탭 닫기)이면 다음에 다시 묻는다
+    if (!needsLanguageChoice) localStorage.setItem(STORAGE_KEY_LANG, language);
+  }, [language, needsLanguageChoice]);
 
   const t = useCallback((key: keyof typeof DICTIONARY) => DICTIONARY[key][language], [language]);
 
@@ -115,6 +132,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => ({
       language,
       setLanguage,
+      needsLanguageChoice,
+      dismissLanguageChoice,
       textSize,
       setTextSize,
       largeText,
@@ -130,6 +149,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }),
     [
       language,
+      setLanguage,
+      needsLanguageChoice,
+      dismissLanguageChoice,
       textSize,
       largeText,
       setLargeText,

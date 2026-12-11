@@ -23,6 +23,8 @@ const gps = {
 vi.mock('@/shared/i18n/use-settings', () => ({
   useSettings: () => ({
     wideView: false,
+    needsLanguageChoice: false,
+    dismissLanguageChoice: vi.fn(),
     origin: null,
     setOrigin: vi.fn(),
     gpsLocation: gps.location,

@@ -7,7 +7,7 @@ import { MichaelIcon } from '@/shared/components/icons/MichaelIcon';
 import { useModalFocus } from '@/shared/hooks/use-modal-focus';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { useSession } from '@/features/auth/hooks/use-session';
-import { askAIGuide } from '../api/ai-guide.client';
+import { askAIGuide, FALLBACK_ANSWER } from '../api/ai-guide.client';
 import { clearChatHistory, fetchChatHistory, saveChatTurns } from '../api/ai-chat.repository';
 import { logQuestion } from '../api/ai-question-log';
 import { chatStore, useChatMessages } from '../lib/chat-store';
@@ -194,7 +194,12 @@ export function AiGuideSheet({ isOpen, onClose }: AiGuideSheetProps) {
                           </p>
                         )}
                         <div className={MARKDOWN_CLASS}>
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {/* 서버가 아예 답하지 못하면 한국어 대체 문장이 온다 — 화면에서는 고른 언어로 바꿔 보인다 */}
+                            {msg.fallback && msg.text === FALLBACK_ANSWER
+                              ? t('aiGuideUnavailable')
+                              : msg.text}
+                          </ReactMarkdown>
                         </div>
                         {msg.sources && msg.sources.length > 0 && (
                           <p className="mt-2 text-xs text-app-text-muted">
