@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HOLY_QUIZZES } from '../data/holy-quiz';
+import { LANGUAGES } from '@/shared/i18n/dictionary';
+import { HOLY_QUIZZES, type QuizText } from '../data/holy-quiz';
 import { claimTodaysPopup, dayKey, quizIndexOfDay } from './daily-quiz';
 
 describe('holy quiz data', () => {
@@ -12,6 +13,35 @@ describe('holy quiz data', () => {
       expect(q.answer).toBeLessThan(4);
       expect(q.explanation.ko.length).toBeGreaterThan(0);
       expect(q.explanation.en.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('모든 문항의 문제·보기·힌트·해설이 6개 언어(ko·en·es·fr·pt·it)를 다 갖는다', () => {
+    const missing: string[] = [];
+    for (const q of HOLY_QUIZZES) {
+      const texts: [string, QuizText][] = [
+        ['question', q.question],
+        ...q.choices.map((c, i): [string, QuizText] => [`choice${i}`, c]),
+        ['hint', q.hint],
+        ['explanation', q.explanation],
+      ];
+      for (const [field, text] of texts) {
+        for (const lang of LANGUAGES) {
+          if (!text[lang]?.trim()) missing.push(`${q.id}.${field}.${lang}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('정답 위치가 보기 범위(0~3) 안의 정수이고, 같은 문항 안에 같은 보기가 두 번 나오지 않는다', () => {
+    for (const q of HOLY_QUIZZES) {
+      expect(Number.isInteger(q.answer)).toBe(true);
+      expect(q.choices[q.answer]).toBeDefined();
+      for (const lang of LANGUAGES) {
+        const labels = q.choices.map((c) => c[lang]);
+        expect(new Set(labels).size, `${q.id} ${lang}`).toBe(4);
+      }
     }
   });
 });
