@@ -15,6 +15,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import modelList from './models.json' with { type: 'json' };
 import { fixKoreanTypedInEnglish, looksLikeForeignSentence } from '../_shared/keyboard-hangul.ts';
+import { confirmedMass, massLine, stripMassParagraph } from '../_shared/mass-context.ts';
 
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
 /**
@@ -66,7 +67,7 @@ const MICHAEL_SYSTEM_INSTRUCTION = `당신은 천주교 성지순례 안내 챗�
 
 [역할]
 - 사용자가 원하는 지역, 시간, 상황에 최적화된 성지순례 일정 및 경로를 제안합니다.
-- 주소·연락처·주변 명소 같은 사실 정보는 [성지 정보]에 적힌 그대로 정확하게 안내합니다. 미사 시간·개방 시간처럼 자주 바뀌는 정보는 이 자료에 없으니 지어내지 말고, 성지의 「문의」에 적힌 홈페이지·전화번호를 알려 주세요.
+- 주소·연락처·주변 명소 같은 사실 정보는 [성지 정보]에 적힌 그대로 정확하게 안내합니다. 미사 시간은 [성지 정보]의 「미사 시간(… 기준 …)」 줄에 적힌 것만 그 기준일과 함께 안내하고(소개·역사 글 속 시간표는 쓰지 않는다), 그 줄이 없으면 지어내지 말고 성지의 「문의」에 적힌 홈페이지·전화번호를 알려 주세요. 어떤 언어로 물어도 같은 내용으로 답합니다. 개방 시간처럼 자주 바뀌는 정보도 지어내지 마세요.
 
 [말투 규칙]
 - 밝고 긍정적이며 따뜻한 어조를 유지하세요 — 순례를 앞둔 설렘을 북돋우는 안내자입니다. 무겁거나 애잔한 표현, 걱정·근심을 묻는 말은 피하세요.
@@ -898,7 +899,7 @@ async function buildSiteContext(question: string, recentText = ''): Promise<Site
     (s) =>
       `- ${s.name} (${s.category ?? '성지'}, ${s.diocese ?? ''}교구)\n` +
       `  주소: ${s.location ?? '정보 없음'}\n` +
-      `  소개: ${s.description ?? '정보 없음'}\n` +
+      `  소개: ${stripMassParagraph(s.description) ?? '정보 없음'}\n` +
       `  역사: ${s.history ?? '정보 없음'}` +
       (s.nearby_attractions ? `\n  주변 명소: ${s.nearby_attractions}` : '') +
       (s.nearby_lodging ? `\n  주변 숙박: ${s.nearby_lodging}` : '') +
@@ -959,11 +960,12 @@ async function withFeatured(
     (s) =>
       `- ${s.name} (${s.category ?? '성지'}, ${s.diocese ?? ''}교구)\n` +
       `  주소: ${s.location ?? '정보 없음'}\n` +
-      `  소개: ${s.description ?? '정보 없음'}` +
+      `  소개: ${stripMassParagraph(s.description) ?? '정보 없음'}` +
       (s.nearby_attractions ? `\n  주변 명소: ${s.nearby_attractions}` : '') +
       (s.phone || s.homepage_url
         ? `\n  문의: ${[s.phone ? `전화 ${s.phone}` : null, s.homepage_url ? `홈페이지 ${s.homepage_url}` : null].filter(Boolean).join(' · ')}`
-        : ''),
+        : '') +
+      massLine(s),
   );
   return {
     text: [
@@ -1005,7 +1007,7 @@ function fallbackCard(ctx: SiteContext, question = '', featured = false): string
   for (const s of shown) {
     lines.push(`**${s.name}** (${s.category ?? '성지'} · ${s.diocese ?? ''}교구)`);
     if (s.location) lines.push(s.location);
-    const intro = firstSentences(s.description, detailed ? 2 : 1);
+    const intro = firstSentences(stripMassParagraph(s.description), detailed ? 2 : 1);
     if (intro) lines.push(intro);
     if (detailed && s.nearby_attractions) lines.push(`주변 명소: ${s.nearby_attractions}`);
     const contact = [s.phone ? `전화 ${s.phone}` : null, s.homepage_url ? s.homepage_url : null]
@@ -1031,22 +1033,6 @@ function fallbackCard(ctx: SiteContext, question = '', featured = false): string
   }
   lines.push('자세한 내용은 성지 상세 화면에서 보실 수 있어요.');
   return lines.join('\n');
-}
-
-/** 사람이 확인한 미사 시간만 꺼낸다. 날짜는 「2026년 10월 31일」처럼 읽기 쉽게 */
-function confirmedMass(s: SiteRow): { text: string; asOf: string } | null {
-  if (!s.mass_times_confirmed || !s.mass_times?.trim()) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.mass_times_checked_on ?? '');
-  const asOf = m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : '확인일 미상';
-  return { text: s.mass_times.trim(), asOf };
-}
-
-/** AI 에게 주는 성지 정보의 미사 줄 — 확인된 값이 없으면 지어내지 말라고 못 박는다 */
-function massLine(s: SiteRow): string {
-  const mass = confirmedMass(s);
-  return mass
-    ? `\n  미사 시간(${mass.asOf} 기준 성지 공지 — 바뀔 수 있으니 방문 전 문의처 확인을 권할 것): ${mass.text}`
-    : `\n  (미사 시간 정보는 이 자료에 없음 — 위 문의처를 안내할 것)`;
 }
 
 /**
