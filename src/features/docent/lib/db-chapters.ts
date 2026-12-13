@@ -6,7 +6,7 @@
  * 요청 언어에 **완전한** 투어(여는 말·지점·맺음말)가 있으면 그 언어, 없으면 영어, 영어도 없으면 한국어.
  */
 
-import type { Language } from '@/shared/i18n/dictionary';
+import { DICTIONARY, type Language } from '@/shared/i18n/dictionary';
 import type {
   DocentLanguageScript,
   DocentSiteScripts,
@@ -45,7 +45,22 @@ export function buildDbChapters(
   requested: Language,
 ): DocentChapter[] | null {
   const lang = pickTourLanguage(scripts, requested);
-  if (!lang) return null;
+  if (!lang) {
+    // 지점 투어가 없는 성지: 소개글 음성 파일이 있으면(그 언어 행의 id·고친 시각) 그것을 튼다.
+    // 그 언어의 소개글이 없으면 예전처럼 소개·역사 폴백(내장 음성)으로 간다.
+    const own = scripts?.[requested];
+    if (!own?.introId || !own.introUpdatedAt || own.intro.length === 0) return null;
+    return [
+      {
+        id: 'intro',
+        title: DICTIONARY.docentChapterIntro[requested],
+        narration: own.intro.join('\n\n'),
+        location: null,
+        lookFor: null,
+        audio: { scriptId: own.introId, language: requested, updatedAt: own.introUpdatedAt },
+      },
+    ];
+  }
   return scripts![lang]!.points.map((p) => ({
     id: p.seq === 0 ? 'intro' : p.seq === 99 ? 'outro' : `point-${p.seq}`,
     title: p.title,

@@ -49,7 +49,7 @@ export function SiteListItem({ site, meta }: { site: HolySite; meta?: string }) 
               {localizeDomainValue(site.category, t)}
             </span>
             {hasDocent && (
-              <span className="flex items-center gap-1 rounded-full bg-brand-olive-soft px-2 py-0.5 text-xs font-bold text-brand-olive">
+              <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-olive-soft px-2 py-0.5 text-xs font-bold text-brand-olive">
                 <Headphones size={12} aria-hidden />
                 {t('docentTitle')}
               </span>

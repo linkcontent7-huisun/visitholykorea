@@ -127,10 +127,13 @@ export default function SearchPage() {
   const { t, language, gpsLocation, gpsStatus, requestGpsLocation, clearGpsLocation, wideView } =
     useSettings();
 
+  // 주소로 넘어온 검색어(/search?q=...) — 주소를 바로 열면 첫 화면도 POP 으로 잡히므로,
+  // 뒤로 가기로 기억된 검색어가 없을 때만 이 값을 쓴다.
+  const urlQuery = new URLSearchParams(location.search).get('q') ?? '';
   const [query, setQuery] = useState(() =>
     navigationType === 'POP'
-      ? (searchQueryCache.get(location.key) ?? recallQuery(location.key) ?? '')
-      : '',
+      ? (searchQueryCache.get(location.key) ?? recallQuery(location.key) ?? urlQuery)
+      : urlQuery,
   );
   const debouncedQuery = useDebouncedValue(query, 250);
   const [selectedId, setSelectedId] = useState<string | null>(null);

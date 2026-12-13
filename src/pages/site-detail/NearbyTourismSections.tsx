@@ -9,6 +9,7 @@ import { SquircleSurface } from '@/shared/components/ui/SquircleSurface';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { naverPlaceUrl } from '@/shared/lib/map-links';
+import { hasHangul, romanizeKorean } from '@/shared/lib/korean-romanize';
 import type { HolySite } from '@/shared/types/domain';
 
 /** 가는 김에 둘러볼 곳 — 레포츠·쇼핑은 도보권 밖으로 벗어나는 유형이라 뺀다(사장님 지적, 2026-09-17) */
@@ -19,7 +20,10 @@ const HIDDEN_FACILITY_GROUPS = new Set(['레포츠', '쇼핑']);
  * 페이지의 space-y 간격을 그대로 받도록 감싸는 요소 없이 형제 노드로 돌려준다.
  */
 export function NearbyTourismSections({ site }: { site: HolySite }) {
-  const { t } = useSettings();
+  const { t, language } = useSettings();
+  // es·fr 관광공사 서비스는 번역이 없는 곳의 이름을 한글로 준다 — 보이는 글자만 로마자로(검색 링크는 원래 이름 그대로)
+  const shownName = (title: string) =>
+    (language === 'es' || language === 'fr') && hasHangul(title) ? romanizeKorean(title) : title;
   const {
     data: facilityGroupsRaw = [],
     isFetching: facilitiesLoading,
@@ -87,7 +91,7 @@ export function NearbyTourismSections({ site }: { site: HolySite }) {
                           {spot.firstimage ? (
                             <img
                               src={spot.firstimage}
-                              alt={spot.title}
+                              alt={shownName(spot.title)}
                               className="h-full w-full object-cover"
                               loading="lazy"
                             />
@@ -101,7 +105,7 @@ export function NearbyTourismSections({ site }: { site: HolySite }) {
                         </div>
                         <div className="p-4">
                           <h4 className="truncate text-base font-bold text-app-text group-hover:text-brand-blue">
-                            {spot.title}
+                            {shownName(spot.title)}
                           </h4>
                         </div>
                       </SquircleSurface>
