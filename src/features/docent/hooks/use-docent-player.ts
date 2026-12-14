@@ -193,6 +193,18 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
    */
   const [headphoneGate, setHeadphoneGate] = useState<'confirm' | 'blocked' | null>(null);
   const headphonesRef = useRef<HeadphoneState>('unknown');
+  /**
+   * 이어폰 확인 단추를 제목 밑에 처음부터 보여 줄지 — 휴대폰·태블릿에서 아직 확인 전이면 true
+   * (사장님 2026-12-14: «오디오 가이드» 바로 밑에 «이어폰을 연결했어요»).
+   */
+  const [earphoneOk, setEarphoneOk] = useState(() => {
+    if (!isCoarsePointer()) return true;
+    try {
+      return sessionStorage.getItem(EARPHONE_OK_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (!canPlay || !isCoarsePointer()) return;
@@ -209,6 +221,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
         setHeadphoneGate('blocked');
       } else if (state === 'connected') {
         setHeadphoneGate(null);
+        setEarphoneOk(true);
       }
     };
     check();
@@ -489,6 +502,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     }
     headphonesRef.current = 'connected';
     setHeadphoneGate(null);
+    setEarphoneOk(true);
     playFrom(currentIndex);
   };
 
@@ -564,6 +578,7 @@ export function useDocentPlayer(chapters: DocentChapter[], language: Language) {
     isVoiceMissing,
     hasError,
     headphoneGate,
+    earphoneNeeded: !earphoneOk,
     confirmHeadphones,
     isVerifying,
     /** 재생 중인 챕터의 문장 진행률(개수 기준) — 재생 중이 아니면 total 이 0 */
