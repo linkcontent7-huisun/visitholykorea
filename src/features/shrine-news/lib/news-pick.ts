@@ -30,12 +30,12 @@ export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
   return { news, schedule };
 }
 
-/** 소식 팝업을 오늘 이미 띄웠으면 false(퀴즈와 같은 하루 한 번 규칙). */
+/** 이 방문(탭·앱을 연 동안)에 이미 띄웠으면 false — 새로 열 때마다 한 번(사장님 2026-12-14). */
 export function claimTodaysNewsPopup(date: Date = new Date()): boolean {
   try {
     const today = dayKey(date);
-    if (localStorage.getItem(SHOWN_KEY) === today) return false;
-    localStorage.setItem(SHOWN_KEY, today);
+    if (sessionStorage.getItem(SHOWN_KEY) === today) return false;
+    sessionStorage.setItem(SHOWN_KEY, today);
   } catch {
     // 저장소를 못 쓰면 그대로 보여 준다
   }

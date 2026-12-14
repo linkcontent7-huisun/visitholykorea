@@ -41,8 +41,8 @@ describe('pickNewsCards — 팝업 두 장 고르기', () => {
   });
 });
 
-describe('claimTodaysNewsPopup — 하루 한 번', () => {
-  afterEach(() => localStorage.clear());
+describe('claimTodaysNewsPopup — 방문마다 한 번', () => {
+  afterEach(() => sessionStorage.clear());
   it('같은 날 두 번째는 false, 다음 날은 다시 true', () => {
     expect(claimTodaysNewsPopup(new Date(2026, 11, 14, 8))).toBe(true);
     expect(claimTodaysNewsPopup(new Date(2026, 11, 14, 20))).toBe(false);
