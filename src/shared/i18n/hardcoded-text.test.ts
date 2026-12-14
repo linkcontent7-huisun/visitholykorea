@@ -21,6 +21,8 @@ const EXCLUDED_FILES = [
   // 체험여행 프로그램 — 한국어 행사라 화면 전체가 한국어, 지금은 숨김(PROGRAMS_HIDDEN)
   /^src\/pages\/ProgramApplyPage\.tsx$/,
   /^src\/features\/programs\//,
+  // 가톨릭 성지 소식 — 한국어 원문 소식이라 한국어 화면에서만 띄운다(12/10·12/14 사장님 결정)
+  /^src\/features\/shrine-news\//,
 ];
 
 /** 화면 글자처럼 보이지만 일부러 둔 것. `파일|글자` 로 적는다. */

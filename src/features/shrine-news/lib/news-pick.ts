@@ -1,0 +1,56 @@
+import type { ShrineNews } from '../api/shrine-news.repository';
+
+/** 팝업 한 장에 넣는 소식 수 — 휴대폰 한 화면에서 넘기지 않고 훑어볼 만큼 */
+export const NEWS_PER_CARD = 4;
+
+const SHOWN_KEY = 'vhk-shrine-news-popup-day';
+
+function dayKey(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * 팝업 두 장의 내용을 고른다.
+ * - 눈여겨볼 일정: 아직 끝나지 않은 일정(끝날 또는 시작일이 오늘 이후)을 가까운 날부터
+ * - 새로 올라온 소식: 그 밖의 소식을 최신순으로(지난 일정은 «소식»으로 보지 않고 뺀다)
+ */
+export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
+  const todayKey = dayKey(today);
+  const lastDay = (n: ShrineNews) => n.eventEnd ?? n.eventStart;
+  const schedule = all
+    .filter((n) => n.kind === 'schedule' && (lastDay(n) ?? todayKey) >= todayKey)
+    .sort((a, b) => (a.eventStart ?? '').localeCompare(b.eventStart ?? ''))
+    .slice(0, NEWS_PER_CARD);
+  const news = all
+    .filter((n) => n.kind === 'news')
+    .sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? ''))
+    .slice(0, NEWS_PER_CARD);
+  return { news, schedule };
+}
+
+/** 소식 팝업을 오늘 이미 띄웠으면 false(퀴즈와 같은 하루 한 번 규칙). */
+export function claimTodaysNewsPopup(date: Date = new Date()): boolean {
+  try {
+    const today = dayKey(date);
+    if (localStorage.getItem(SHOWN_KEY) === today) return false;
+    localStorage.setItem(SHOWN_KEY, today);
+  } catch {
+    // 저장소를 못 쓰면 그대로 보여 준다
+  }
+  return true;
+}
+
+/** «12월 15일» / «12월 15일~24일» / «12월 28일~1월 3일» */
+export function formatNewsDate(start: string | null, end?: string | null): string {
+  if (!start) return '';
+  const md = (iso: string) => {
+    const [, m, d] = iso.split('-').map(Number);
+    return { m, d };
+  };
+  const a = md(start);
+  if (!end || end === start) return `${a.m}월 ${a.d}일`;
+  const b = md(end);
+  return b.m === a.m ? `${a.m}월 ${a.d}일~${b.d}일` : `${a.m}월 ${a.d}일~${b.m}월 ${b.d}일`;
+}

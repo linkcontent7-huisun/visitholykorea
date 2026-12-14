@@ -33,6 +33,9 @@ export const queryKeys = {
     /** 마음(감정 태그)별 성지 전체 — 「오늘의 성지 일정」 후보 pool 의 입력. DB 만이라 캐시해도 된다. */
     byEmotion: (emotion: EmotionTag, language: string) => ['courses', emotion, language] as const,
   },
+  shrineNews: {
+    latest: ['shrine-news', 'latest'] as const,
+  },
   routes: {
     all: ['routes'] as const,
     detail: (slug: string) => ['routes', 'detail', slug] as const,
