@@ -63,7 +63,7 @@ describe('quizIndexOfDay', () => {
 });
 
 describe('claimTodaysPopup', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => sessionStorage.clear());
 
   it('하루에 한 번만 true', () => {
     const d = new Date(2026, 9, 29, 8, 0);

@@ -24,14 +24,14 @@ export function quizIndexOfDay(date: Date, count: number = HOLY_QUIZZES.length):
 }
 
 /**
- * 오늘 팝업을 이미 띄웠으면 false. 띄우는 순간 기록하므로 새로고침해도 다시 뜨지 않는다.
+ * 이 방문(탭·앱을 연 동안)에 이미 띄웠으면 false — 새로 열 때마다 한 번, 새로고침해도 다시 뜨지 않는다(2026-12-14).
  * 저장소를 못 쓰는 브라우저(시크릿 등)에서는 기록이 안 남아 열 때마다 뜬다 — 막히는 것보다 낫다.
  */
 export function claimTodaysPopup(date: Date = new Date()): boolean {
   try {
     const today = dayKey(date);
-    if (localStorage.getItem(SHOWN_KEY) === today) return false;
-    localStorage.setItem(SHOWN_KEY, today);
+    if (sessionStorage.getItem(SHOWN_KEY) === today) return false;
+    sessionStorage.setItem(SHOWN_KEY, today);
   } catch {
     // 저장소 접근 실패 — 그대로 보여 준다
   }
