@@ -12,7 +12,8 @@ import type { HolySite } from '@/shared/types/domain';
  * 맡고, 화면이 두 결과를 합친다.
  */
 export function normalizeSearchText(text: string): string {
-  return text.toLowerCase().replace(/[\s\-_·,()]/g, '');
+  // 「5.18」「5·18」「5‧18」처럼 가운뎃점·마침표를 사람마다 다르게 친다 — 모두 지워 「518」로 본다(2026-12-14 사장님)
+  return text.toLowerCase().replace(/[\s\-_·.‧・•,()]/g, '');
 }
 
 /**
@@ -38,6 +39,8 @@ export function nameAliases(name: string): string[] {
     out.add(v.replace(/순교성지|순교지/g, '성지'));
     out.add(v.replace(/성지성당/g, '성지'));
     out.add(v.replace(/성지성당/g, '성당'));
+    // 「5·18 기념성당」을 「5.18성당」으로 부른다 — 「기념」을 뗀 이름도 찾는다(2026-12-14 사장님)
+    out.add(v.replace(/기념/g, ''));
   }
   return [...out];
 }
