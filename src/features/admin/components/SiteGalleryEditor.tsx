@@ -180,7 +180,11 @@ function GalleryRow({
   });
   return (
     <li className="flex gap-3 rounded-lg border border-slate-200 p-2">
-      <img src={photo.url} alt="" className="h-20 w-24 shrink-0 rounded object-cover" />
+      <img
+        src={photo.url}
+        alt={photo.placeLabel || '등록된 성지 사진'}
+        className="h-20 w-24 shrink-0 rounded object-cover"
+      />
       <div className="min-w-0 flex-1">
         <PlaceAndCredit value={v} onChange={setV} compact />
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -253,6 +257,7 @@ function PlaceAndCredit({
         <input
           className={input}
           placeholder="장소 이름 (예: 김대건 신부 동상)"
+          aria-label="장소 이름"
           value={value.placeLabel}
           onChange={(e) => onChange({ ...value, placeLabel: e.target.value })}
         />
@@ -260,12 +265,14 @@ function PlaceAndCredit({
       <input
         className={input}
         placeholder="사진 출처 (예: 문창동성당 신정규 베드로 형제님 제공)"
+        aria-label="사진 출처"
         value={value.source}
         onChange={(e) => onChange({ ...value, source: e.target.value })}
       />
       <input
         className={input}
         placeholder="이용 조건 (비우면 표시 안 함)"
+        aria-label="이용 조건"
         value={value.license}
         onChange={(e) => onChange({ ...value, license: e.target.value })}
       />

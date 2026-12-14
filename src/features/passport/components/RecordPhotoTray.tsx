@@ -111,7 +111,7 @@ export function RecordPhotoTray({
         {tray.pending.map((p, i) => (
           <div key={p.preview} className="relative">
             <SquircleSurface className="h-16 w-16 overflow-hidden">
-              <img src={p.preview} alt="" className="h-full w-full object-cover" />
+              <img src={p.preview} alt={t('photoMineAlt')} className="h-full w-full object-cover" />
             </SquircleSurface>
             <button
               type="button"

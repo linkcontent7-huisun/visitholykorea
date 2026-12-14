@@ -71,6 +71,7 @@ function AdminLoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="이메일"
+            aria-label="이메일"
             autoComplete="username"
             required
             className={inputClass}
@@ -83,6 +84,7 @@ function AdminLoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="비밀번호"
+            aria-label="비밀번호"
             autoComplete="current-password"
             required
             className={inputClass}

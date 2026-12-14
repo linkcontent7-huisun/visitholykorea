@@ -176,6 +176,7 @@ function QueueTab() {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           placeholder="성지 이름 또는 교구로 찾기 (전체)"
+          aria-label="성지 이름 또는 교구로 찾기"
           className="w-full rounded-lg border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm font-bold text-slate-900 focus:border-slate-900 focus:outline-none"
         />
       </div>

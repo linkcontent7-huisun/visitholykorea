@@ -133,8 +133,9 @@ export default function ProgramApplyPage() {
           </div>
         </Field>
 
-        <Field label="희망 날짜">
+        <Field label="희망 날짜" htmlFor="apply-date">
           <input
+            id="apply-date"
             type="date"
             required
             min={today}
@@ -161,9 +162,10 @@ export default function ProgramApplyPage() {
           </label>
         </Field>
 
-        <Field label="대표자 이름">
+        <Field label="대표자 이름" htmlFor="apply-name">
           <input
             required
+            id="apply-name"
             maxLength={40}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -172,9 +174,10 @@ export default function ProgramApplyPage() {
           />
         </Field>
 
-        <Field label="연락처">
+        <Field label="연락처" htmlFor="apply-phone">
           <input
             required
+            id="apply-phone"
             inputMode="tel"
             placeholder="010-0000-0000"
             value={phone}
@@ -184,8 +187,9 @@ export default function ProgramApplyPage() {
           />
         </Field>
 
-        <Field label="요청 사항 (선택)">
+        <Field label="요청 사항 (선택)" htmlFor="apply-note">
           <textarea
+            id="apply-note"
             maxLength={300}
             rows={3}
             value={note}
@@ -227,10 +231,26 @@ export default function ProgramApplyPage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+/** `htmlFor` 를 주면 제목이 그 입력칸의 이름표(<label>)가 된다 — 화면 읽기 프로그램이 칸 이름을 읽고, 제목을 눌러도 칸에 들어간다. */
+function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: ReactNode;
+}) {
+  const cls = 'mb-2 block text-sm font-black text-slate-900';
   return (
     <div>
-      <p className="mb-2 text-sm font-black text-slate-900">{label}</p>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={cls}>
+          {label}
+        </label>
+      ) : (
+        <p className={cls}>{label}</p>
+      )}
       {children}
     </div>
   );

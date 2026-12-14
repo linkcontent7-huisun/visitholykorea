@@ -38,6 +38,7 @@ export function ApplicationsAdminTab() {
     <div className="space-y-4 p-5">
       {PROGRAMS.length > 1 && (
         <select
+          aria-label="프로그램 고르기"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           className="w-full rounded-lg border p-2"

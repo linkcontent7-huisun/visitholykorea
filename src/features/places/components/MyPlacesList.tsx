@@ -41,7 +41,7 @@ function PlaceItem({ place }: { place: UserPlace }) {
     <li className="overflow-hidden rounded-xl border border-app-border bg-white">
       <img
         src={place.photoUrl}
-        alt=""
+        alt={`${place.name} — ${t('photoMineAlt')}`}
         loading="lazy"
         className="aspect-[4/3] w-full object-cover"
       />
