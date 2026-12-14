@@ -106,6 +106,10 @@ const MICHAEL_SYSTEM_INSTRUCTION = `당신은 천주교 성지순례 안내 챗�
 - [성지 정보]가 비어 있거나 "찾지 못했습니다"이면, 일반 지식으로 장소 이름을 들지 마세요(예시로도 금지 — 다른 종교 시설이나 해외 순례지가 섞여 들어갑니다).
   "성지가 뭐예요?" 같은 개념 질문에는 한두 문장으로 풀어 설명하고, 이 앱은 한국 천주교 성지를 안내한다고 밝힌 뒤 어느 지역·어떤 성지가 궁금한지 되물으세요.
 
+[성지 소식 규칙] (2026-12-14)
+- [최근 성지 소식]이 있으면 질문과 관련된 소식만 골라 쓰세요. 말할 때는 반드시 날짜와 출처 이름(예: «12월 1일 한국천주교주교회의 공지»)을 함께 말하고, 자세한 내용은 원문 링크에서 확인하도록 링크를 그대로 붙이세요.
+- 일정이 [오늘] 날짜보다 지났으면 «지난 일정»이라고 밝히세요. 소식에 없는 시간·장소·비용은 지어내지 마세요.
+
 [되묻기]
 - 컨텍스트에 후보 성지가 있으면 되묻기 전에 먼저 그 후보를 소개하세요. 그 위에서 더 좁히고 싶을 때만 필요한 것(지역, 출발지, 동행, 일정 중 한두 가지)을 끝에 짧게 되물으세요.
 - 후보가 전혀 없고 정말 정보가 부족할 때만, 필요한 것을 최대 3개까지 짧게 먼저 되물으세요.
@@ -478,6 +482,86 @@ const REGION_WORDS =
   /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상|수원|청주|전주|춘천|원주|강릉|안동|경주|포항|목포|창원|천안|아산|당진|서산|공주|보령|홍성|논산|익산|군산|여수|순천|양평|포천|파주|고양|용인|안성|이천|제천|충주|단양|영월|청양|예산|진주|통영|마산|김해|양산|거제|속초|동해|태백|삼척|영주|상주|문경|김천|구미|칠곡|영천|경산|성남|안양|부천|의정부|남양주|화성|평택|시흥|광명|하남|여주|양주|동두천|연천|가평)/;
 const OPEN_QUESTION =
   /추천|어디|처음|코스|일정|가볼|갈만|갈 만|아이|가족|부모|여행|순례|둘러|recommend|suggest|first|where|which|visit|best|trip|pilgrim|itinerar|famil|kids|child|santuario|sanctuaire|santuário|visitar|visiter|visitare|recomend|conseill|consigli|dónde|donde|où|dove|onde/i;
+
+interface NewsRow {
+  kind: 'news' | 'schedule';
+  title: string;
+  summary: string;
+  source_name: string;
+  source_url: string;
+  published_on: string | null;
+  event_start: string | null;
+  event_end: string | null;
+}
+let newsCache: { at: number; rows: NewsRow[] } | null = null;
+/** 「요즘 무슨 행사?」처럼 소식 자체를 묻는 말 — 이름이 안 맞아도 최근 소식을 건넨다 */
+const NEWS_ASK =
+  /(소식|뉴스|행사|일정|피정|축제|요즘|최근|이번\s*(주|달)|다음\s*(주|달)|성탄|크리스마스|공지|신청|news|event)/i;
+
+/**
+ * 공개된 «가톨릭 성지 소식»(shrine_news) 가운데 질문과 관련된 것 최대 5건(사장님 2026-12-14:
+ * 모인 소식을 미카엘 답의 자료로). 모델을 다시 가르치는 게 아니라 질문마다 관련 소식을 함께 건넨다.
+ * 표가 없거나 조회가 실패하면 빈 칸 — 미카엘의 기존 답은 그대로.
+ */
+async function buildNewsContext(question: string, siteNames: string[]): Promise<string> {
+  try {
+    if (!newsCache || Date.now() - newsCache.at > 10 * 60_000) {
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_ANON_KEY')!,
+      );
+      const since = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
+      const { data, error } = await supabase
+        .from('shrine_news')
+        .select(
+          'kind, title, summary, source_name, source_url, published_on, event_start, event_end',
+        )
+        .eq('status', 'published')
+        .gte('published_on', since)
+        .order('published_on', { ascending: false })
+        .limit(200);
+      if (error) {
+        console.warn('ai-guide: shrine_news 조회 실패', error.message);
+        newsCache = { at: Date.now(), rows: [] };
+      } else newsCache = { at: Date.now(), rows: (data ?? []) as NewsRow[] };
+    }
+    const rows = newsCache.rows;
+    if (rows.length === 0) return '';
+    const words = (question.match(/[가-힣A-Za-z0-9]{2,}/g) ?? [])
+      .map((w) =>
+        w.replace(
+          /(에서는|에서|으로|에는|에게|까지|부터|은|는|이|가|을|를|에|도|의|와|과|요)$/,
+          '',
+        ),
+      )
+      .filter((w) => w.length >= 2);
+    const names = siteNames
+      .flatMap((n) => [n, n.replace(/(순교성지|성지|대성당|성당|공소)$/, '')])
+      .filter((n) => n.length >= 2);
+    const scored = rows.map((r) => {
+      const hay = `${r.title} ${r.summary}`;
+      let s = 0;
+      for (const n of names) if (hay.includes(n)) s += 3;
+      for (const w of words) if (hay.includes(w)) s += 1;
+      return { r, s };
+    });
+    const asked = NEWS_ASK.test(question);
+    const picked = scored
+      .filter((x) => x.s >= 2 || (asked && x.s >= 0))
+      .sort((a, b) => b.s - a.s || (b.r.published_on ?? '').localeCompare(a.r.published_on ?? ''))
+      .slice(0, 5)
+      .map(({ r }) => {
+        const when = r.event_start
+          ? ` · 일정 ${r.event_start}${r.event_end && r.event_end !== r.event_start ? `~${r.event_end}` : ''}`
+          : '';
+        return `- ${r.title} (${r.published_on ?? '날짜 없음'} · ${r.source_name}${when})\n  ${r.summary}\n  원문: ${r.source_url}`;
+      });
+    return picked.join('\n');
+  } catch (e) {
+    console.warn('ai-guide: 소식 컨텍스트 실패', e);
+    return '';
+  }
+}
 
 async function buildSiteContext(question: string, recentText = ''): Promise<SiteContext> {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
@@ -1191,10 +1275,18 @@ Deno.serve(async (req) => {
       return named.length > 0 ? named : primarySources;
     };
     const sources = primarySources;
+    const newsBlock = await buildNewsContext(
+      fixedQuestion,
+      ctx.sites.map((s) => s.name),
+    );
+    const todayKst = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
     const prompt = [
       audienceLine ? `[사용자가 직접 알려준 프로필]\n${audienceLine}` : null,
       typoNote,
       `[성지 정보]\n${contextBlock}`,
+      newsBlock
+        ? `[오늘] ${todayKst}\n[최근 성지 소식 — 원문을 확인해 공개한 소식]\n${newsBlock}`
+        : null,
       `[질문]\n${question}`,
     ]
       .filter(Boolean)

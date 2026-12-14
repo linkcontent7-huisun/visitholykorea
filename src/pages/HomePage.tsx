@@ -8,6 +8,10 @@ import { useSession } from '@/features/auth/hooks/use-session';
 import { authErrorMessage } from '@/features/auth/lib/auth-error-message';
 import { BaptismCardSheet } from '@/features/baptism-card/components/BaptismCardSheet';
 import { DailyQuizPopup } from '@/features/quiz/components/DailyQuizPopup';
+import { ShrineNewsEntry } from '@/features/shrine-news/components/ShrineNewsEntry';
+import { ShrineNewsPopup } from '@/features/shrine-news/components/ShrineNewsPopup';
+import { useShrineNews } from '@/features/shrine-news/hooks/use-shrine-news';
+import { claimTodaysNewsPopup, pickNewsCards } from '@/features/shrine-news/lib/news-pick';
 import { claimTodaysPopup, quizIndexOfDay } from '@/features/quiz/lib/daily-quiz';
 import {
   usePilgrimageRoutes,
@@ -136,9 +140,42 @@ export default function HomePage() {
     if (quizChecked.current) return;
     quizChecked.current = true;
     if (!searchParams.has('ai') && !searchParams.has('auth_error') && claimTodaysPopup()) {
-      setQuizOpen(true);
+      // 바로 열지 않고 «성지 소식» 팝업이 뜰지 본 뒤에 연다 — 두 창이 겹치지 않게(2026-12-14)
+      setQuizPending(true);
     }
   }, [searchParams, needsLanguageChoice]);
+
+  // 「가톨릭 성지 소식」 — 하루 한 번 퀴즈보다 먼저 뜨고, 닫으면 퀴즈가 뜬다(사장님 2026-12-14).
+  // 소식은 한국어 원문이라 한국어 화면에서만(12/10 결정).
+  const [quizPending, setQuizPending] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
+  /** 오늘 소식 팝업 차례가 끝났는가(안 뜨는 날이거나 닫은 뒤) — 그때 퀴즈를 연다 */
+  const [newsDone, setNewsDone] = useState(false);
+  const newsChecked = useRef(false);
+  const { data: newsAll, isFetched: newsFetched } = useShrineNews();
+  const newsCards = useMemo(() => pickNewsCards(newsAll ?? []), [newsAll]);
+  const hasNews = language === 'ko' && newsCards.news.length + newsCards.schedule.length > 0;
+  useEffect(() => {
+    if (needsLanguageChoice || !newsFetched || newsChecked.current) return;
+    newsChecked.current = true;
+    if (
+      hasNews &&
+      !searchParams.has('ai') &&
+      !searchParams.has('auth_error') &&
+      claimTodaysNewsPopup()
+    ) {
+      setNewsOpen(true);
+    } else {
+      setNewsDone(true);
+    }
+  }, [needsLanguageChoice, newsFetched, hasNews, searchParams]);
+  // 소식 팝업 차례가 끝나면(안 뜨는 날이거나 닫은 뒤) 미뤄 둔 퀴즈를 연다
+  useEffect(() => {
+    if (quizPending && newsDone) {
+      setQuizPending(false);
+      setQuizOpen(true);
+    }
+  }, [quizPending, newsDone]);
   // `/ai-guide` 옛 주소나 외부 링크로 온 `?ai=1` 은 미카엘을 바로 연다. 카카오·네이버 함수가
   // 실패하면 `?auth_error=…` 로 돌아오는데, 그동안 주소창에만 남아 이용자가 몰랐다(9/20 실측).
   const authError = searchParams.get('auth_error');
@@ -279,6 +316,14 @@ export default function HomePage() {
         {/* 세례명 카드(10/28) · 퀴즈 다시 열기(팝업은 하루 한 번이라 언제든 들어올 입구) —
             11/7 사장님 지시로 한 줄 두 칸에. 둘을 색으로 가른다: 세례명 보라, 퀴즈 짙은 녹색.
             PC 는 좌우 반반(격자라 두 칸 높이가 자동으로 같아짐), 휴대폰은 위 줄처럼 위아래로. */}
+        {/* 오늘의 성지 소식 — 팝업을 닫은 뒤 다시 여는 입구(사장님 2026-12-14, 안 A) */}
+        {hasNews && (
+          <ShrineNewsEntry
+            newsCount={newsCards.news.length}
+            scheduleCount={newsCards.schedule.length}
+            onOpen={() => setNewsOpen(true)}
+          />
+        )}
         <div className="mt-2.5 grid gap-2.5 lg:grid-cols-2">
           <button
             type="button"
@@ -434,6 +479,15 @@ export default function HomePage() {
 
       <AiGuideSheet isOpen={aiOpen} onClose={() => setAiOpen(false)} />
       <BaptismCardSheet isOpen={baptismOpen} onClose={() => setBaptismOpen(false)} />
+      <ShrineNewsPopup
+        isOpen={newsOpen}
+        onClose={() => {
+          setNewsOpen(false);
+          setNewsDone(true);
+        }}
+        news={newsCards.news}
+        schedule={newsCards.schedule}
+      />
       <DailyQuizPopup
         isOpen={quizOpen}
         onClose={() => setQuizOpen(false)}

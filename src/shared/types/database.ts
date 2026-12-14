@@ -366,3 +366,20 @@ export interface UserPlaceRow {
   reviewed_at: string | null;
   created_at: string;
 }
+
+/** 가톨릭 성지 소식 (마이그레이션 20261214120000). 공개(published)된 것만 누구나 읽는다. */
+export interface ShrineNewsRow {
+  id: string;
+  kind: 'news' | 'schedule';
+  title: string;
+  summary: string;
+  source_name: string;
+  source_url: string;
+  published_on: string | null;
+  event_start: string | null;
+  event_end: string | null;
+  site_id: string | null;
+  status: 'draft' | 'published' | 'hidden';
+  verified_at: string | null;
+  created_at: string;
+}
