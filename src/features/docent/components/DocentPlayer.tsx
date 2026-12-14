@@ -32,6 +32,7 @@ export function DocentPlayer({ chapters, language }: DocentPlayerProps) {
     isVoiceMissing,
     hasError,
     headphoneGate,
+    earphoneNeeded,
     confirmHeadphones,
     isVerifying,
     sentenceIndex,
@@ -86,7 +87,37 @@ export function DocentPlayer({ chapters, language }: DocentPlayerProps) {
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-sm text-app-text-muted">{t('docentHint')}</p>
+            {/* 휴대폰·태블릿에서 이어폰 확인 전이면 설명 줄 자리에 확인 단추를 바로 보여 준다
+                (사장님 2026-12-14). 누르면 확인하고 곧바로 재생한다. */}
+            {earphoneNeeded ? (
+              <>
+                <button
+                  onClick={confirmHeadphones}
+                  disabled={isVerifying}
+                  className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-blue px-3 text-sm font-bold text-white transition-colors hover:bg-brand-blue/90 disabled:opacity-50"
+                  id="docent-earphone-confirm"
+                >
+                  <Headphones size={16} className="shrink-0" aria-hidden />
+                  {isVerifying ? t('docentEarphoneVerifying') : t('docentEarphoneConfirm')}
+                </button>
+                {/* 확인 전에 ▶를 누르면 왜 소리가 안 나는지 단추 바로 밑에 알린다 */}
+                {headphoneGate && (
+                  <p className="mt-2 text-sm leading-relaxed text-app-text">
+                    {headphoneGate === 'blocked'
+                      ? t('docentEarphoneBlocked')
+                      : t('docentEarphoneAsk')}
+                  </p>
+                )}
+                {/* 안드로이드는 버튼을 누르면 실제로 확인한다 — 권한 창이 왜 뜨는지 미리 알린다 */}
+                {headphoneGate && isAndroid() && (
+                  <p className="mt-1 text-sm leading-relaxed text-app-text-muted">
+                    {t('docentEarphoneMicNote')}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="mt-0.5 truncate text-sm text-app-text-muted">{t('docentHint')}</p>
+            )}
             {/* 「초안 — 현장 확인 전」 배지를 화면에서 뺐다(사장님 지적, 2026-09-17).
                 ⚠️ 이 배지는 "문헌으로만 쓴 원고임을 정직하게 표시한다"는 더미 금지 원칙에서
                 나왔다 — isDraft 값과 docentScript.status 는 그대로 두었으니, 다시 보여줘야
@@ -112,33 +143,7 @@ export function DocentPlayer({ chapters, language }: DocentPlayerProps) {
           <p className="text-sm leading-relaxed text-sky-900">{t('docentUnsupported')}</p>
         </div>
       )}
-      {/* 성당 예절 가드 — 이어폰 없이 스피커로 틀면 미사와 기도에 방해가 된다 */}
-      {headphoneGate && (
-        <div className="border-b border-app-border bg-brand-soft px-5 py-4">
-          <p className="flex items-start gap-2 text-sm leading-relaxed text-app-text">
-            <Headphones size={16} className="mt-0.5 shrink-0" aria-hidden />
-            {headphoneGate === 'blocked' ? t('docentEarphoneBlocked') : t('docentEarphoneAsk')}
-          </p>
-          {/* 차단 안내 뒤에도 확인 버튼은 남긴다 — 마이크 없는 유선 이어폰은
-              감지가 불가능해서, 출구가 없으면 정직한 사용자가 영구히 잠긴다 */}
-          <>
-            <button
-              onClick={confirmHeadphones}
-              disabled={isVerifying}
-              className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-blue text-base font-bold text-white transition-colors hover:bg-brand-blue/90 disabled:opacity-50"
-              id="docent-earphone-confirm"
-            >
-              {isVerifying ? t('docentEarphoneVerifying') : t('docentEarphoneConfirm')}
-            </button>
-            {/* 안드로이드는 버튼을 누르면 실제로 확인한다 — 권한 창이 왜 뜨는지 미리 알린다 */}
-            {isAndroid() && (
-              <p className="mt-2 text-sm leading-relaxed text-app-text-muted">
-                {t('docentEarphoneMicNote')}
-              </p>
-            )}
-          </>
-        </div>
-      )}
+      {/* 성당 예절 가드(이어폰 확인)는 제목 밑 단추로 옮겼다 — 2026-12-14 사장님 */}
       {/* 기기에 그 언어 음성이 아예 없으면 눌러도 소리가 안 난다 — 원인을 짚어준다 */}
       {isSupported && isVoiceMissing && (
         <div className="border-b border-app-border bg-amber-50 px-5 py-3">

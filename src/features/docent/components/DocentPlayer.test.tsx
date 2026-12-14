@@ -166,6 +166,15 @@ describe('DocentPlayer — 성당 예절 가드 (휴대폰·태블릿)', () => {
     expect(speech.speak).toHaveBeenCalled();
   });
 
+  it('재생 전부터 제목 밑에 «이어폰을 연결했어요» 단추가 보이고, 누르면 바로 재생된다 (2026-12-14)', () => {
+    render(<DocentPlayer chapters={chapters} language="ko" />);
+    expect(screen.getByText('이어폰을 연결했어요')).toBeInTheDocument();
+    expect(screen.queryByText(/박물관 오디오 가이드처럼/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('이어폰을 연결했어요'));
+    expect(speech.speak).toHaveBeenCalled();
+    expect(screen.queryByText('이어폰을 연결했어요')).not.toBeInTheDocument();
+  });
+
   it('한 번 확인하면 같은 세션에서는 다시 묻지 않는다', () => {
     sessionStorage.setItem('vhk_docent_earphone_ok', '1');
     render(<DocentPlayer chapters={chapters} language="ko" />);
