@@ -35,6 +35,10 @@ export function InstallShareSheet({ open, onClose }: { open: boolean; onClose: (
         return t('installIosHint');
       case 'in-app':
         return t('installInAppHint');
+      case 'other-in-app':
+        return t('installOtherInAppHint');
+      case 'opening-chrome':
+        return t('installOpeningChrome');
       case 'manual':
         return t('installManualHint');
       default:
