@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { SectionHeading } from '@/shared/components/ui/SectionHeading';
+import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
 import type { HolySite } from '@/shared/types/domain';
 import { usePublicPlaces } from '../hooks/use-places';
@@ -41,7 +42,7 @@ export function NearbyPilgrimPlaces({ site }: { site: HolySite }) {
             >
               <img
                 src={place.photoUrl}
-                alt=""
+                alt={fillPlaceholders(t('photoByPilgrimAlt'), { name: place.name })}
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover"
               />

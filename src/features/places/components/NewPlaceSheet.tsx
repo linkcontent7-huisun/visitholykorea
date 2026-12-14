@@ -233,7 +233,7 @@ function PlaceForm({ onDone }: { onDone: () => void }) {
         </span>
         <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-app-input-border bg-app-bg text-app-text-muted">
           {preview ? (
-            <img src={preview} alt="" className="max-h-60 w-full object-cover" />
+            <img src={preview} alt={t('photoMineAlt')} className="max-h-60 w-full object-cover" />
           ) : (
             <>
               <Camera size={28} aria-hidden />
