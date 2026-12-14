@@ -19,6 +19,7 @@ import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { NearbyTourismSections } from './site-detail/NearbyTourismSections';
 import { SameDioceseSites } from './site-detail/SameDioceseSites';
+import { Reveal } from '@/shared/components/ui/Reveal';
 import { SiteHero } from './site-detail/SiteHero';
 import { SiteStorySection } from './site-detail/SiteStorySection';
 import { VisitInfoSection } from './site-detail/VisitInfoSection';
@@ -108,17 +109,24 @@ export default function SiteDetailPage() {
             미사 시간 같은 실용 정보는 그다음이 자연스럽다(사장님 지적, 2026-09-17).
             ⚠️ 이 순서는 재기획(2026-09-14) §4-1 이 정한 "방문 정보가 역사보다 위" 결정을
             뒤집는다 — 이번 지적을 그대로 따랐다. */}
-        <SiteStorySection
-          site={site}
-          view={view}
-          afterStory={<PilgrimReviewsPeek siteId={site.id} onOpenAll={scrollToRecordSection} />}
-        />
+        {/* 단락·후기는 스크롤하면 살짝 떠오르며 나타난다(사장님 2026-12-14, 안 A) */}
+        <Reveal>
+          <SiteStorySection
+            site={site}
+            view={view}
+            afterStory={<PilgrimReviewsPeek siteId={site.id} onOpenAll={scrollToRecordSection} />}
+          />
+        </Reveal>
 
-        <VisitInfoSection site={site} view={view} />
+        <Reveal>
+          <VisitInfoSection site={site} view={view} />
+        </Reveal>
 
         <NearbyTourismSections site={site} />
 
-        <SiteNotesSection site={site} />
+        <Reveal>
+          <SiteNotesSection site={site} />
+        </Reveal>
 
         <SameDioceseSites site={site} />
 

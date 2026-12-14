@@ -24,6 +24,7 @@ import {
 } from '@/features/sites/hooks/use-sites';
 import { MichaelIcon } from '@/shared/components/icons/MichaelIcon';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
+import { Reveal } from '@/shared/components/ui/Reveal';
 import { ScrollHintRow } from '@/shared/components/ui/ScrollHintRow';
 import { SectionHeading } from '@/shared/components/ui/SectionHeading';
 import { OFFICIAL_LINKS } from '@/shared/config/official-links';
@@ -332,10 +333,10 @@ export default function HomePage() {
         <SectionHeading title={t('homeFirstVisitTitle')} />
         <ScrollHintRow className="-mx-3 flex gap-3 px-3 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 lg:gap-5">
           {firstVisit.length > 0
-            ? firstVisit.map((site) => (
-                <div key={site.id} className="w-[180px] shrink-0 md:w-auto">
+            ? firstVisit.map((site, i) => (
+                <Reveal key={site.id} index={i} className="w-[180px] shrink-0 md:w-auto">
                   <SiteGridCard site={site} />
-                </div>
+                </Reveal>
               ))
             : [1, 2, 3, 4].map((i) => (
                 <div
@@ -354,30 +355,31 @@ export default function HomePage() {
             action={{ to: paths.routes, label: t('seeAll') }}
           />
           <div className="no-scrollbar -mx-3 flex gap-4 overflow-x-auto px-3 lg:-mx-5 lg:px-5">
-            {routes.slice(0, 6).map((route) => (
-              <Link
-                key={route.id}
-                to={paths.routeDetail(route.slug)}
-                className="group w-64 flex-shrink-0 rounded-lg border border-app-border bg-white p-5 text-left transition-colors hover:border-brand-blue"
-                id={`home-route-${route.id}`}
-              >
-                <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
-                  <Footprints size={14} aria-hidden />
-                  {route.stopCount != null && (
-                    <span>
-                      {fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}
-                    </span>
+            {routes.slice(0, 6).map((route, i) => (
+              <Reveal key={route.id} index={i} className="w-64 flex-shrink-0">
+                <Link
+                  to={paths.routeDetail(route.slug)}
+                  className="group block h-full rounded-lg border border-app-border bg-white p-5 text-left transition-colors hover:border-brand-blue"
+                  id={`home-route-${route.id}`}
+                >
+                  <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
+                    <Footprints size={14} aria-hidden />
+                    {route.stopCount != null && (
+                      <span>
+                        {fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mb-1 text-lg font-bold text-app-text group-hover:text-brand-blue">
+                    {route.title}
+                  </h3>
+                  {route.subtitle && (
+                    <p className="line-clamp-2 text-sm leading-relaxed text-app-text-muted">
+                      {route.subtitle}
+                    </p>
                   )}
-                </div>
-                <h3 className="mb-1 text-lg font-bold text-app-text group-hover:text-brand-blue">
-                  {route.title}
-                </h3>
-                {route.subtitle && (
-                  <p className="line-clamp-2 text-sm leading-relaxed text-app-text-muted">
-                    {route.subtitle}
-                  </p>
-                )}
-              </Link>
+                </Link>
+              </Reveal>
             ))}
           </div>
         </PageContainer>
