@@ -6,6 +6,7 @@ import { useSettings } from '@/shared/i18n/use-settings';
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { Reveal } from '@/shared/components/ui/Reveal';
 import {
   usePilgrimageRoutes,
   useLocalizedRoutes,
@@ -28,33 +29,34 @@ export default function RoutesPage() {
 
       <div className="flex flex-col gap-3">
         {isLoading && <LoadingSpinner label={t('routeLoading')} />}
-        {routes.map((route) => (
-          <Link
-            key={route.id}
-            to={paths.routeDetail(route.slug)}
-            className="group rounded-lg border border-app-border bg-white p-5 transition-colors hover:border-brand-blue"
-          >
-            <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
-              <Footprints size={14} aria-hidden />
-              {route.stopCount != null && (
-                <span>{fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}</span>
+        {routes.map((route, i) => (
+          <Reveal key={route.id} index={i}>
+            <Link
+              to={paths.routeDetail(route.slug)}
+              className="group block rounded-lg border border-app-border bg-white p-5 transition-colors hover:border-brand-blue"
+            >
+              <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
+                <Footprints size={14} aria-hidden />
+                {route.stopCount != null && (
+                  <span>{fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}</span>
+                )}
+              </div>
+              <h2 className="mb-1 text-xl font-bold text-app-text group-hover:text-brand-blue">
+                {route.title}
+              </h2>
+              {route.subtitle && (
+                <p className="mb-3 text-base text-app-text-muted">{route.subtitle}</p>
               )}
-            </div>
-            <h2 className="mb-1 text-xl font-bold text-app-text group-hover:text-brand-blue">
-              {route.title}
-            </h2>
-            {route.subtitle && (
-              <p className="mb-3 text-base text-app-text-muted">{route.subtitle}</p>
-            )}
-            {route.description && (
-              <p className="line-clamp-2 text-base leading-relaxed text-app-text-muted">
-                {route.description}
-              </p>
-            )}
-            <div className="mt-4 flex items-center gap-1 text-base font-bold text-brand-blue">
-              {t('routeViewCourse')} <ChevronRight size={16} aria-hidden />
-            </div>
-          </Link>
+              {route.description && (
+                <p className="line-clamp-2 text-base leading-relaxed text-app-text-muted">
+                  {route.description}
+                </p>
+              )}
+              <div className="mt-4 flex items-center gap-1 text-base font-bold text-brand-blue">
+                {t('routeViewCourse')} <ChevronRight size={16} aria-hidden />
+              </div>
+            </Link>
+          </Reveal>
         ))}
       </div>
     </PageContainer>
