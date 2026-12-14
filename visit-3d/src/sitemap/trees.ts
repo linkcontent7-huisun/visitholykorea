@@ -472,7 +472,7 @@ const VARIANTS = 2;
  * castShadow 는 부르는 쪽이 정한다(높은 화질이면 켠다).
  */
 export function plantTrees(list: Planting[], H: (x: number, z: number) => number, lowDetail: boolean, seed = 7,
-  center: P2 = [0, 0], nearR = 75, cell = 130): { group: THREE.Group; cards: number } {
+  center: P2 = [0, 0], nearR = 75, cell = 130, batchAll = false): { group: THREE.Group; cards: number } {
   const group = new THREE.Group();
   group.name = 'trees-v2';
   const r = rng(seed);
@@ -509,26 +509,34 @@ export function plantTrees(list: Planting[], H: (x: number, z: number) => number
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), c = new THREE.Color();
   let cards = 0;
+  // 2026-12-10 휴대폰 끊김: batchAll 이면 같은 모양(수종·변형·상세도)을 칸과 상관없이 한 묶음으로 그린다 — 그리기 호출이 칸 수만큼 준다.
+  // 나무마다의 크기·방향·색 난수는 예전과 같은 순서(칸 순서)로 뽑으므로 모습은 그대로다.
+  const out = new Map<string, { sp: Species; sk: string; name: string; mats: THREE.Matrix4[]; cols: THREE.Color[] }>();
   for (const [key, trees] of bySp) {
     const [sp, vi, far] = key.split(':') as [Species, string, string];
     const sk = `${sp}:${vi}:${far}`;
     let shape = shapes.get(sk);
     if (!shape) { shape = buildShape(sp, seed * 97 + sp.length * 31 + Number(vi) * 1013, far === '1'); shapes.set(sk, shape); }
-    const low = sp.startsWith('shrub') ? 0 : shape.low; // 관목은 원래 낮다 — 올리지 않는다
-    const barkI = new THREE.InstancedMesh(shape.barkGeo, barkMat(sk, sp === 'pine', low), trees.length);
-    const leafI = new THREE.InstancedMesh(shape.leafGeo, leafMat(sk, sp, low), trees.length);
-    trees.forEach((t, i) => {
+    const bk = batchAll ? sk : key;
+    const o = out.get(bk) ?? out.set(bk, { sp, sk, name: batchAll ? `${sk}:all` : key, mats: [], cols: [] }).get(bk)!;
+    trees.forEach((t) => {
       const w = 0.9 + r() * 0.25;
       m4.compose(ps.set(t.p[0], H(t.p[0], t.p[1]) - 0.05, t.p[1]), q.setFromAxisAngle(Y_UP, r() * Math.PI * 2), sc.set(t.h * w, t.h, t.h * w * (0.9 + r() * 0.2)));
-      barkI.setMatrixAt(i, m4);
-      leafI.setMatrixAt(i, m4);
-      leafI.setColorAt(i, c.setRGB(1, 1, 1).offsetHSL((r() - 0.5) * 0.035, 0.2, (r() - 0.5) * 0.08));
+      o.mats.push(m4.clone());
+      o.cols.push(c.setRGB(1, 1, 1).offsetHSL((r() - 0.5) * 0.035, 0.2, (r() - 0.5) * 0.08).clone());
     });
-    barkI.name = `bark-${key}`; leafI.name = `leaves-${key}`;
+    cards += shape.cards * trees.length;
+  }
+  for (const { sp, sk, name, mats, cols } of out.values()) {
+    const shape = shapes.get(sk)!;
+    const low = sp.startsWith('shrub') ? 0 : shape.low; // 관목은 원래 낮다 — 올리지 않는다
+    const barkI = new THREE.InstancedMesh(shape.barkGeo, barkMat(sk, sp === 'pine', low), mats.length);
+    const leafI = new THREE.InstancedMesh(shape.leafGeo, leafMat(sk, sp, low), mats.length);
+    mats.forEach((mm, i) => { barkI.setMatrixAt(i, mm); leafI.setMatrixAt(i, mm); leafI.setColorAt(i, cols[i]); });
+    barkI.name = `bark-${name}`; leafI.name = `leaves-${name}`;
     barkI.receiveShadow = true; leafI.receiveShadow = true;
     barkI.computeBoundingSphere(); leafI.computeBoundingSphere();
     group.add(barkI, leafI);
-    cards += shape.cards * trees.length;
   }
   return { group, cards };
 }
