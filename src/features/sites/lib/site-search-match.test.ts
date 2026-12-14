@@ -101,3 +101,20 @@ describe('교구를 「○○교구」로 쳐도 찾는다 (점검 A, 2026-11-22
     expect(siteMatchesQuery(s, normalizeSearchText('대구교구'))).toBe(false);
   });
 });
+
+describe('「5.18」「남동」으로도 5·18 기념성당을 찾는다 (2026-12-14 사장님)', () => {
+  const 오일팔 = site('5·18 기념성당(남동성당)', '광주', '광주광역시 동구 제봉로 67');
+  const find = (q: string) =>
+    nameAliases(오일팔.name).length > 0 && siteMatchesQuery(오일팔, normalizeSearchText(q));
+
+  it.each(['5.18', '5·18', '5‧18', '518', '남동', '남동성당', '5.18 기념성당', '5.18성당'])(
+    '「%s」',
+    (q) => {
+      expect(find(q)).toBe(true);
+    },
+  );
+
+  it('관계없는 검색어에는 걸리지 않는다', () => {
+    expect(find('명동')).toBe(false);
+  });
+});
