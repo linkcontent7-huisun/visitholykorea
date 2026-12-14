@@ -35,6 +35,9 @@ export interface DocentLanguageScript {
   points: DocentPointEntry[];
   /** 소개글이 참고한 자료 중 링크가 있는 것. 지점 원고의 sources 는 작업 메모라 싣지 않는다. */
   introSources: DocentSource[];
+  /** 소개글 행의 id·고친 시각 — 지점 투어가 없는 성지는 이 소개글 음성 파일을 튼다 */
+  introId?: string;
+  introUpdatedAt?: string;
 }
 
 export type DocentSiteScripts = Partial<Record<Language, DocentLanguageScript>>;
@@ -81,6 +84,8 @@ export function groupRows(rows: DocentScriptRow[]): DocentSiteScripts {
     if (row.kind === 'intro') {
       lang.intro = splitIntroParagraphs(row.body);
       lang.introSources = pickLinkedSources(row.sources);
+      lang.introId = row.id;
+      lang.introUpdatedAt = row.updated_at;
     } else {
       lang.points.push({
         id: row.id,

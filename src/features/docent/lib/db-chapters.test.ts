@@ -51,6 +51,27 @@ describe('DB 도슨트 원고', () => {
     expect(chapters[1]!.lookFor).toBe('감실');
   });
 
+  it('지점 투어가 없고 소개글만 있으면 소개글 음성 파일을 가리키는 챕터 하나를 낸다', () => {
+    const only = groupRows([
+      row({
+        id: 'i-ko',
+        kind: 'intro',
+        seq: 0,
+        body: '"하나."\n\n"둘."',
+        updated_at: '2026-12-01T00:00:00Z',
+      }),
+    ]);
+    const chapters = buildDbChapters(only, 'ko')!;
+    expect(chapters.map((c) => c.id)).toEqual(['intro']);
+    expect(chapters[0]!.audio).toEqual({
+      scriptId: 'i-ko',
+      language: 'ko',
+      updatedAt: '2026-12-01T00:00:00Z',
+    });
+    // 그 언어 소개글이 없으면 예전처럼 null(→ 소개·역사 폴백)
+    expect(buildDbChapters(only, 'es')).toBeNull();
+  });
+
   it('소개글은 요청 언어가 없으면 영어, 영어도 없으면 한국어', () => {
     const scripts = groupRows(rows);
     expect(pickIntro(scripts, 'en')?.paragraphs[0]).toBe('First 1801.');

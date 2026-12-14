@@ -48,7 +48,14 @@ export function BottomNav() {
                     }`}
                   >
                     <Icon size={24} aria-hidden />
-                    <span className="text-[0.8125rem] font-bold leading-none tracking-tight">
+                    <span
+                      className={`font-bold leading-none ${
+                        // 「Registro」(es·pt, 8자)는 동그라미보다 넓어 테두리에 걸린다 — 긴 글자만 줄인다
+                        t(tab.labelKey).length > 7
+                          ? 'text-[0.6875rem] tracking-tighter'
+                          : 'text-[0.8125rem] tracking-tight'
+                      }`}
+                    >
                       {t(tab.labelKey)}
                     </span>
                   </span>
