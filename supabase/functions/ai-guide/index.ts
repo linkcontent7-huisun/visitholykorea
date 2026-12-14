@@ -1272,7 +1272,11 @@ Deno.serve(async (req) => {
         .filter((s) => answer.includes(s.name) || answer.includes(shortSiteName(s.name)))
         .map((s) => s.name)
         .slice(0, 3);
-      return named.length > 0 ? named : primarySources;
+      if (named.length > 0) return named;
+      // 소식을 물은 답(소식 자료가 붙고 성지 이름이 안 나온 답)에는 검색이 우연히 잡은 성지를 «참고한 성지»로 붙이지 않는다
+      // (「요즘 성지 소식」 → 조씨 형제 순교자 묘, 2026-12-14)
+      if (newsBlock && NEWS_ASK.test(fixedQuestion)) return [];
+      return primarySources;
     };
     const sources = primarySources;
     const newsBlock = await buildNewsContext(
