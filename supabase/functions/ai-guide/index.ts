@@ -1264,8 +1264,18 @@ Deno.serve(async (req) => {
         { headers: { ...corsFor(req), 'content-type': 'application/json' } },
       );
     }
-    const contextBlock = ctx.text || '(관련된 성지 정보를 찾지 못했습니다)';
-    const primarySources = ctx.primary.map((s) => s.name);
+    // 「요즘 성지 소식 알려줘」처럼 소식만 묻고 성지 이름이 없으면, 「성지」라는 낱말에 우연히 걸린 성지 한 곳을
+    // 자료로 넘기지 않는다 — 답에 엉뚱한 성지·위치 추측이 섞였다(조씨 형제 순교자 묘, 2026-12-15).
+    const askedSiteByName = ctx.sites.some(
+      (s) => question.includes(s.name) || question.includes(shortSiteName(s.name)),
+    );
+    // 「일정·요즘·신청」처럼 순례 계획 질문에도 쓰이는 낱말은 빼고, 소식 자체를 묻는 말만 본다
+    const newsOnly =
+      /(소식|뉴스|공지|news)/i.test(fixedQuestion) && !askedSiteByName && history.length === 0;
+    const contextBlock = newsOnly
+      ? '(소식 질문 — 특정 성지를 묻지 않았으므로 성지 정보는 넘기지 않습니다. 사용자가 어느 지역·성지에 있는지 짐작하지 마세요.)'
+      : ctx.text || '(관련된 성지 정보를 찾지 못했습니다)';
+    const primarySources = newsOnly ? [] : ctx.primary.map((s) => s.name);
     // 「참고한 성지」는 답에 실제로 나온 성지만 — 검색 1순위와 답이 어긋나던 문제 (김대건 탄생지 → 용수성지로 표시, 2026-10-29)
     const sourcesFor = (answer: string) => {
       const named = ctx.sites
@@ -1281,7 +1291,7 @@ Deno.serve(async (req) => {
     const sources = primarySources;
     const newsBlock = await buildNewsContext(
       fixedQuestion,
-      ctx.sites.map((s) => s.name),
+      newsOnly ? [] : ctx.sites.map((s) => s.name),
     );
     const todayKst = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
     const prompt = [
