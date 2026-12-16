@@ -363,6 +363,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const youRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd678, transparent: true, opacity: 0.95, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   youRing.renderOrder = 9; youRing.visible = false; scene.add(youRing);
   let bodyYaw = 0, mySpeed = 0;
+  let faceGoal: number | null = null, faceCam = false;   // 십자가의 길: 처 앞에 멈추면 몸(과 화면)이 그림 쪽으로 부드럽게 돈다(걷기 시작하면 해제)
   const lastPos = new THREE.Vector3();
   let moveTarget: THREE.Vector3 | null = null, moveStuck = 0;
   let moveWps: THREE.Vector3[] = []; // 길 찾기로 정한 중간 지점들(벽을 돌아가는 길) — moveTarget 은 그중 지금 가는 곳
@@ -728,7 +729,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     walkVia([new THREE.Vector3(0, player.pos.y, player.pos.z), mid, stand], () => faceStation(a));
   }
   /** 처 앞에 다 걸어와 멈춘 뒤: 몸은 그 처의 그림(벽)을 바라보고, 화면은 순례자 뒤 조금 옆에서 순례자와 그림이 함께 보이게(사장님 2026-12-07 — 걷던 방향 그대로 서 있었다) */
-  function faceStation(a: THREE.Vector3) { faceTo(a); player.yaw = bodyYaw - 0.5; userLookT = performance.now(); }
+  function faceStation(a: THREE.Vector3) { faceGoal = Math.atan2(-(a.x - player.pos.x), -(a.z - player.pos.z)); faceCam = true; userLookT = performance.now(); }   // 2026-12-16: 한 번에 «휙» 돌던 것을 부드럽게
   /** 제k처 앞에 도착했다 — 카드는 열지 않는다(설명은 공중에 뜨는 글 하나뿐). 포인트를 주고 다음 처로 안내한다 */
   function reachStation(k: number) {
     stationShown = k;
@@ -748,7 +749,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function showStation(k: number) {
     const total = stationTotal();
     const sIa = holos.find((h) => h.ia.id === `station${k}`);
-    const sa = stationAnchor(k); if (sa) faceTo(sa);   // 그 처를 바라보고 선다 — 오른쪽 아래 «설명» 단추도 이 처를 가리킨다
+    const sa = stationAnchor(k); if (sa && !moveTarget) { faceGoal = Math.atan2(-(sa.x - player.pos.x), -(sa.z - player.pos.z)); faceCam = false; }   // 그 처를 바라보고 선다(걷는 중에는 걷는 방향 그대로 — 2026-12-16) — 오른쪽 아래 «설명» 단추도 이 처를 가리킨다
     const go = (n: number) => () => {
       const na = stationAnchor(n); if (!na) return;
       stationK = n; setGuide(na, `십자가의 길 제${n + 1}처 — ${STATION_NAMES[n]}`);
@@ -1610,6 +1611,15 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         while (dy < -Math.PI) dy += Math.PI * 2;
         const step = dy * (1 - Math.exp(-5.5 * dt)), cap = 6.5 * dt;   // 부드럽게(전에는 12) + 초당 6.5 라디안 넘게는 돌지 않는다
         bodyYaw += Math.max(-cap, Math.min(cap, step));
+        faceGoal = null;   // 걷기 시작하면 처를 향하던 몸 돌리기는 끝 — 걷는 방향으로 돈다
+      } else if (faceGoal !== null) {
+        // 서 있을 때: 몸(과 화면)을 처의 그림 쪽으로 걷기와 같은 빠르기로 돌린다
+        const wrapPi = (d: number) => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+        const d = wrapPi(faceGoal - bodyYaw);
+        bodyYaw += Math.max(-6.5 * dt, Math.min(6.5 * dt, d * (1 - Math.exp(-5.5 * dt))));
+        let dc = 0;
+        if (faceCam) { dc = wrapPi(faceGoal - 0.5 - player.yaw); player.yaw += dc * (1 - Math.exp(-2.4 * dt)); }
+        if (Math.abs(d) < 0.01 && Math.abs(dc) < 0.01) faceGoal = null;
       }
       document.body.classList.toggle('ringing', !!camFix);
       if (camFix && space.bellRinger && !crossing) bodyYaw = space.bellRinger.yaw;   // (십자성호 중에는 성수대를 향한 몸 방향을 그대로 둔다 — 2026-11-28 사장님: 손이 성수대 옆 허공에서 움직였다) // 줄을 잡은 동안은 줄 쪽을 본다(자리에 옮겨 설 때 생기는 속도로 몸이 돌지 않게)
