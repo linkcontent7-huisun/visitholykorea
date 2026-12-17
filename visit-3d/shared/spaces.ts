@@ -1,6 +1,6 @@
 // 클라이언트와 서버가 함께 쓰는 공간 정의 — 서버는 이 목록 밖의 id 를 받지 않는다.
 
-export type SpaceId = 'cathedral' | 'chapel';
+export type SpaceId = 'cathedral' | 'chapel' | 'daeheung';
 
 export interface SpaceMeta {
   title: string;
@@ -33,12 +33,22 @@ export const SPACES: Record<SpaceId, SpaceMeta> = {
     arts: ids('b', 10),
     capacity: 30,
   },
+  // 2026-12-05 대흥동성당(대전) — 종·성수대 없음(사장님 결정), 초는 제대 앞 6 + 성모상 앞 6
+  daeheung: {
+    title: '대흥동성당',
+    doors: ['front'],
+    candles: ids('d', 12),
+    bells: [],
+    arts: [],
+    capacity: 40,
+    siteId: 'f1e25869-e3cb-40de-b4b6-da5b5b398797',
+  },
 };
 
 /** 메인 앱의 해당 성지 상세 주소 */
 export const siteHref = (id: SpaceId): string => (SPACES[id].siteId ? `/sites/${SPACES[id].siteId}` : '/');
 
-export const isSpaceId = (v: unknown): v is SpaceId => v === 'cathedral' || v === 'chapel';
+export const isSpaceId = (v: unknown): v is SpaceId => v === 'cathedral' || v === 'chapel' || v === 'daeheung';
 
 /** 봉헌초 지향 — 고르는 기도. 앞 여섯은 예전 방 서버도 아는 번호(순서를 바꾸지 않는다), 뒤 넷은 v3-6 추가 */
 export const INTENTIONS = [
