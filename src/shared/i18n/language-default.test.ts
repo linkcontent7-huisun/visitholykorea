@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveInitialLanguage } from './language-default';
+import { languageFromSearch, resolveInitialLanguage } from './language-default';
 
 describe('resolveInitialLanguage — 첫 화면 언어', () => {
   it('저장된 선택이 있으면 브라우저 언어보다 우선한다', () => {
@@ -24,5 +24,15 @@ describe('resolveInitialLanguage — 첫 화면 언어', () => {
 
   it('손댄 값·모르는 값은 무시하고 브라우저 언어로 정한다', () => {
     expect(resolveInitialLanguage('xx', ['ko-KR'])).toBe('ko');
+  });
+});
+
+describe('languageFromSearch — 3D 에서 넘어온 ?lang=', () => {
+  it('켜 둔 언어면 그 언어를 돌려준다', () => {
+    expect(languageFromSearch('?lang=ko')).toBe('ko');
+  });
+  it('없거나 모르는 값이면 null', () => {
+    expect(languageFromSearch('')).toBeNull();
+    expect(languageFromSearch('?lang=xx')).toBeNull();
   });
 });

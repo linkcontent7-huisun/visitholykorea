@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isRegion, type Region } from '@/shared/lib/regions';
 import { DICTIONARY, type Language } from './dictionary';
-import { isAutomatedVisitor, resolveInitialLanguage } from './language-default';
+import { isAutomatedVisitor, languageFromSearch, resolveInitialLanguage } from './language-default';
 import { SettingsContext, type SettingsContextValue, type TextSize } from './settings-context';
 
 const STORAGE_KEY_LANG = 'vhk_language';
@@ -22,6 +22,11 @@ function matchWideView(): boolean {
 }
 
 function readStoredLanguage(): Language {
+  // 3D 에서 ?lang=ko 로 넘어온 첫 방문 — 저장된 선택이 없으면 그 언어로 시작하고 저장한다
+  if (typeof window !== 'undefined' && localStorage.getItem(STORAGE_KEY_LANG) === null) {
+    const fromUrl = languageFromSearch(window.location.search);
+    if (fromUrl) localStorage.setItem(STORAGE_KEY_LANG, fromUrl);
+  }
   const raw = localStorage.getItem(STORAGE_KEY_LANG);
   const browserLanguages =
     typeof navigator === 'undefined'
