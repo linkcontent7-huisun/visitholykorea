@@ -922,8 +922,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (player.pos.z < d.anchor.z + standOff + 0.4 && Math.abs(player.pos.x - d.anchor.x) < 4) { doorArrive(); return; }
     guideWalk = true; toast('성당 문 앞으로 갑니다 — 움직이면 멈춥니다');
     if (space?.entrance && player.pos.z > d.anchor.z + 4.6) {
-      // 계단 아래 가운데까지 평지를 걸은 뒤, 계단은 사선 없이 문을 향해 곧게 올라간다
-      const footZ = d.anchor.z + 5.1, floorY = d.anchor.y - 1.6;
+      // 계단 아래 가운데까지 평지를 걸은 뒤(계단 첫 칸은 문에서 +5.2 m 쯤 — 거기서 1 m 앞 +6.1 m 에서 몸을 문 쪽으로 돌려 세워야 첫 칸에 비뚤게 오르지 않는다), 계단은 사선 없이 문을 향해 곧게 올라간다
+      const footZ = d.anchor.z + 6.1, floorY = d.anchor.y - 1.6;
       walkVia([new THREE.Vector3(d.anchor.x, player.pos.y, footZ)], () => { arrive = doorArrive; setMoveTarget(new THREE.Vector3(d.anchor.x, floorY, d.anchor.z + standOff), true); });   // 둘째 걸음은 길 찾기 없이 곧게(direct)
       return;
     }
