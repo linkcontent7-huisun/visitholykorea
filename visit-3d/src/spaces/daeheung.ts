@@ -572,7 +572,7 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     { name: '회중석', box: new THREE.Box3(v3(-W_OUT, -1, X1), v3(W_OUT, 20, X9)), outdoor: 0.12 }, // 499쪽처럼 밝은 실내(사장님 12-06)
     { name: '앞마당', box: new THREE.Box3(v3(-200, -10, -200), v3(200, 80, 200)), outdoor: 1 },
   ];
-  const spawnPos = v3(0, F + 0.02, LAND_Z - 0.9);
+  const spawnPos = v3(0, 0.02, STAIR_Z + 1.8);   // 입구 계단 아래(2026-12-18 사장님: «성당 입구 계단 아래 캐릭터가 서 있다가»)
 
   return {
     id: 'daeheung', title: SPACES.daeheung.title, root: kit.root, bvh,
@@ -580,8 +580,9 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     interactables: reg.interactables, pickables: reg.pickables,
     doors, candles: [...candlesIn, ...candlesOut] as CandleRt[], zones, stations, windows,
     spawn: { pos: spawnPos, yaw: 0 },
-    introFrom: v3(0, 0, STAIR_Z + 26),
+    introFrom: v3(0, 0, STAIR_Z + 80),   // 평지 먼 곳(성당 전체가 보이는 거리)에서 곧게 다가온다
     flow: true,
+    entrance: true,
     overview: { center: v3(0, 0, (X0 + STAIR_Z) / 2), height: 110 },
     barrier: { center: v3(0, 0, (X0 + STAIR_Z) / 2), r: 48 },
     introTitle: ['대흥동성당', '대전 · 1962'],

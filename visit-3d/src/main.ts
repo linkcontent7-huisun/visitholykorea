@@ -879,8 +879,16 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   /** 첫 터치: 누른 자리가 아니라 성모상으로 길 따라 걸어간다(순례를 마친 기기·이미 시작한 순례는 평소처럼) */
   function guideFirstTouch(): boolean {
-    if (!space || !space.flow || !introDone || intro || spaceLoading || quest !== 'none' || guideTried || points.has('pilgrimage-done')) return false;
+    if (!space || !space.flow || space.entrance || !introDone || intro || spaceLoading || quest !== 'none' || guideTried || points.has('pilgrimage-done')) return false;   // 입구 시작(대흥동)은 터치로 끌고 가지 않는다 — 선택지로
     guideTried = true; startGuide(); goMary(); return true;
+  }
+  /** 입구 시작(대흥동): 계단 아래에서 «성모님께 기도하러 가기 / 성당 안으로 가기» */
+  function entranceChoice() {
+    guideTried = true;
+    askBar('어디로 가 볼까요?', [
+      { label: '🙏 성모님께 기도하러 가기', on: () => { askHide(); startGuide(); goMary(); } },
+      { label: '⛪ 성당 안으로 가기', on: () => { askHide(); goDoor(); } },
+    ], undefined, 'entrance');
   }
   function goMary() {
     const g = grottoIa(); if (!g) { goDoor(); return; }
@@ -909,9 +917,17 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     quest = 'door';
     const d = doorIa(); if (!d) { flowMenu(); return; }
     setGuide(d.anchor, '성당 문 — 문이 열립니다');
-    if (player.pos.z < d.anchor.z + 3.4 && Math.abs(player.pos.x - d.anchor.x) < 4) { doorArrive(); return; }
+    // 입구 시작(대흥동): 문 앞 자리는 계단 위 평평한 자리(문에서 1.6 m) — 명동의 3 m 는 대흥동에서 계단 한가운데라 거기서 «도착»으로 치고 멈췄다(사장님 2026-12-18)
+    const standOff = space?.entrance ? 1.6 : 3.0;
+    if (player.pos.z < d.anchor.z + standOff + 0.4 && Math.abs(player.pos.x - d.anchor.x) < 4) { doorArrive(); return; }
     guideWalk = true; toast('성당 문 앞으로 갑니다 — 움직이면 멈춥니다');
-    walkVia([new THREE.Vector3(d.anchor.x, player.pos.y, d.anchor.z + 3.0)], doorArrive);
+    if (space?.entrance && player.pos.z > d.anchor.z + 4.6) {
+      // 계단 아래 가운데까지 평지를 걸은 뒤, 계단은 사선 없이 문을 향해 곧게 올라간다
+      const footZ = d.anchor.z + 5.1, floorY = d.anchor.y - 1.6;
+      walkVia([new THREE.Vector3(d.anchor.x, player.pos.y, footZ)], () => { arrive = doorArrive; setMoveTarget(new THREE.Vector3(d.anchor.x, floorY, d.anchor.z + standOff), true); });   // 둘째 걸음은 길 찾기 없이 곧게(direct)
+      return;
+    }
+    walkVia([new THREE.Vector3(d.anchor.x, player.pos.y, d.anchor.z + standOff)], doorArrive);
   }
   /** 걷는 길에 뜬 설명을 아직 읽고 있으면(닫기 전) 문 앞에 닿아도 다음 말풍선을 덮어씌우지 않고, «닫기» 뒤에 보여 준다 */
   let afterHoloClose: (() => void) | null = null;
@@ -1495,7 +1511,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   cine.id = 'cine';
   cine.innerHTML = '<div><div class="t1">명동대성당</div><div class="t2">종현 언덕 · 1898</div></div><div class="skip">누르면 건너뜁니다</div>';
   document.body.append(cine);
-  let intro: { t: number; dur: number; pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3 } | null = null;
+  let intro: { t: number; dur: number; pos: THREE.Curve<THREE.Vector3>; look: THREE.Curve<THREE.Vector3>; steady?: boolean } | null = null;
   let introDone = new URLSearchParams(location.search).has('nointro');
   const camHold = new THREE.Vector3(), quatHold = new THREE.Quaternion();
   function startIntro(end: THREE.Vector3, from: THREE.Vector3) {
@@ -1505,6 +1521,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     // 카메라 높이는 아래 땅에서 1.7 m 이상으로 지킨다(runIntro). 6.5초, 누르면 끝으로 건너뛴다
     const f = (x: number, y: number, z: number) => new THREE.Vector3(from.x + x, from.y + y, from.z + z);
     const e = (x: number, y: number, z: number) => new THREE.Vector3(end.x + x, end.y + y, end.z + z);
+    if (space?.entrance) {
+      // 대흥동(2026-12-18 사장님): 평지 먼 곳에서 성당 전체를 보여 준 뒤 한 속도로 곧게 다가와 계단 아래 순례자 어깨 뒤에 닿는다. 명동의 언덕 곡선·빨랐다 느렸다 하는 속도는 쓰지 않는다
+      intro = { t: 0, dur: 9, steady: true,
+        pos: new THREE.LineCurve3(new THREE.Vector3(end.x, end.y + 2.2, from.z), e(0, 2.9, 4.4)),
+        look: new THREE.LineCurve3(new THREE.Vector3(end.x, end.y + 15, end.z - 8), e(0, 1.5, 0)) };
+    } else
     intro = {
       t: 0, dur: 6.5,
       pos: new THREE.CatmullRomCurve3([f(-2, 1.8, 12), f(1, 3.4, -6), new THREE.Vector3(end.x + 2.5, end.y + 5.5, end.z + 16), e(1, 3.8, 9), e(0, 2.9, 4.4)], false, 'centripetal'),
@@ -1521,7 +1543,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (!intro) return;
     intro.t += dt;
     const u = Math.min(1, intro.t / intro.dur);
-    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; // 천천히 떠나 천천히 내려앉는다
+    // 평소: 천천히 떠나 천천히 내려앉는다. 입구 시작(steady): 처음·끝 14% 만 부드럽게 하고 나머지는 한 속도
+    const RR = 0.14, VV = 1 / (1 - RR);
+    const e = intro.steady ? (u < RR ? VV * u * u / (2 * RR) : u > 1 - RR ? 1 - VV * (1 - u) * (1 - u) / (2 * RR) : VV * (u - RR / 2)) : u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
     camHold.copy(camera.position); quatHold.copy(camera.quaternion);
     camera.position.copy(intro.pos.getPoint(e));
     { // 땅 위 1.7 m 아래로 내려가지 않게(언덕 계단을 스치지 않도록)
@@ -1565,7 +1589,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         } else {
           const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
           mv.z = (dx * fx + dz * fz) / dist; mv.x = (dx * rx + dz * rz) / dist;
-          mv.run = dist > 12;
+          mv.run = dist > 12 && !(guideWalk && space.entrance);   // 입구 시작(대흥동)의 안내 걷기는 달리지 않고 한 속도로(사장님 2026-12-18)
           len = 1;
           if (guideWalk) {
             // 안내를 따라 자동으로 걸을 때(사장님 2026-11-28): 성당 안은 천천히(70%), 광장은 그대로 빠르게. 카메라는 가는 방향 뒤에서 부드럽게 따라가되 이용자가 화면을 돌린 직후 2.5초는 그 시점이 우선
@@ -1744,6 +1768,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           // 사장님 2026-11-28: 「터치해서 움직이라고 해도 터치를 안 하고 있으면 3초 기다렸다가 성모상 앞으로 움직여줘」 — 입장(도입 끝) 뒤 3초 동안 아무것도 안 하면 성모상으로 간다.
           // 직접 걷기 시작한 사람(조이스틱·키보드)은 끌고 가지 않는다. 첫 터치는 3초 안이라도 바로 성모상으로(guideFirstTouch)
           if (guideStart === 0) guideStart = now;
+          if (space.entrance) {   // 대흥동: 자동 출발 없이, 연출이 끝나면 두 갈래 선택지를 띄우고 고를 때까지 기다린다(사장님 2026-12-18 «A»)
+            if (now - introEndT > 700 && !cardOpen()) entranceChoice();
+          } else
           if (joy.length() > 0.1 || keys.size > 0) guideTried = true;
           else if (now - guideStart >= GUIDE_START_MS && !cardOpen()) guideFirstTouch();
         }
