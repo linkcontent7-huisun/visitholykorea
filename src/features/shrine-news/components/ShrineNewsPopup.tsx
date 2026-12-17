@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarDays, ExternalLink, Newspaper, X } from 'lucide-react';
+import { CalendarDays, ExternalLink, Newspaper, Share2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useModalFocus } from '@/shared/hooks/use-modal-focus';
 import type { ShrineNews } from '../api/shrine-news.repository';
@@ -37,6 +37,21 @@ export function ShrineNewsPopup({ isOpen, onClose, news, schedule }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  /** 소식 한 건의 카드 주소를 친구에게 보낸다(공유 창이 없으면 주소 복사). 받은 사람은 카드 미리보기 → 열어보기 단추로 들어온다 */
+  const shareNews = async (n: ShrineNews) => {
+    const url = `${window.location.origin}/api/news-card?id=${n.id}`;
+    const text = `[가톨릭 성지 소식] ${n.title}`;
+    try {
+      if (navigator.share) return await navigator.share({ text, url });
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setCopiedId(n.id);
+      window.setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      /* 공유 창을 닫은 것은 실패가 아니다 */
+    }
+  };
 
   const goTo = (i: number) => {
     const el = trackRef.current;
@@ -182,6 +197,14 @@ export function ShrineNewsPopup({ isOpen, onClose, news, schedule }: Props) {
                           <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-[#1f2f55]/85">
                             {n.summary}
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => void shareNews(n)}
+                            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#1f2f55]/25 px-3 text-xs font-bold text-[#1f2f55] hover:bg-[#1f2f55]/10"
+                          >
+                            <Share2 size={14} aria-hidden />
+                            {copiedId === n.id ? '주소를 복사했어요' : '친구에게 공유'}
+                          </button>
                         </li>
                       ))}
                     </ul>
