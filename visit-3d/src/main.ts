@@ -383,6 +383,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   let space: SpaceBuild | null = null;
   const sites = new Map<string, SiteData | null>(); // 구내 지도 파일 → 받은 것(공간마다)
   let spaceLoading = false;
+  let entranceJoining = false;   // 입구 시작 공간: 실시간 방 접속 결과가 나올 때까지 도입 연출을 미룬다(출발 자리가 정해진 뒤에 시작)
   let outdoor = 1;
   const reactCounts = new Map<string, number>();
   const patches: { mesh: THREE.Mesh; w: SpaceBuild['windows'][number] }[] = [];
@@ -481,7 +482,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       holos.push({ ia, on: false, title: ia.title, body: sm ? `${STATION_SCENES[Number(sm[1])] ?? ''}\n\n${STATION_VERSICLE}` : ia.body });
     }
     // 같은 자리에 겹쳐 서지 않게 출발점을 조금씩 흩는다
-    player.place(space.spawn.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 2)), space.spawn.yaw);
+    player.place(space.spawn.pos.clone().add(new THREE.Vector3(space.entrance ? 0 : (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 2)), space.spawn.yaw);   // 입구 시작(대흥동)은 계단 정면 x=0 에서 시작 — 실시간 방에 들어간 경우만 아래에서 좌우로 흩는다(사장님 2026-12-18)
     player.pitch = -0.28; // 3인칭은 어깨 너머로 조금 내려다본다(앞 덤불에 가리지 않게)
     bodyYaw = space.spawn.yaw;
     space.windows.forEach((w, i) => {
@@ -522,7 +523,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (space.barrier) barrier.setSite(space.barrier.center.clone(), space.barrier.r); else barrier.setSite(space.spawn.pos.clone().setY(space.spawn.pos.y), 28);
     barrierLevel(); startDemo();
     void refreshSaved(id, true);
-    await net.join(id, nick);
+    if (space.entrance) entranceJoining = true;
+    const online = await net.join(id, nick);
+    entranceJoining = false;
+    if (space.entrance) { if (online && space.id === id) player.pos.x += (Math.random() - 0.5) * 4; }   // 실시간 방(다른 사람과 겹침 방지)에서만 좌우 ±2 m
   }
 
   // ── 저장되는 봉헌초 ──
@@ -1686,7 +1690,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (youRing.visible) { youRing.position.set(player.pos.x, player.pos.y + 0.15, player.pos.z); youRing.scale.setScalar((1 + 7 * ov) * (1 + 0.12 * Math.sin(t * 5))); }
       }
 
-      if (!introDone && !spaceLoading && space.introFrom && player.pos.distanceTo(space.spawn.pos) < 3) startIntro(player.pos.clone(), space.introFrom);
+      if (!introDone && !spaceLoading && !entranceJoining && space.introFrom && player.pos.distanceTo(space.spawn.pos) < 3) startIntro(player.pos.clone(), space.introFrom);
       runIntro(dt);
 
       for (const d of space.doors) {
