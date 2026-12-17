@@ -54,9 +54,15 @@ export async function GET(req: Request): Promise<Response> {
   const title = clip(q.get('title'), 28) || '비지트홀리코리아';
   const sub = clip(q.get('sub'), 40) || '길 위에서 나를 만나는 성지순례';
   const brand = 'Visit Holy Korea · visitholykorea.com';
+  // 소식 카드 공유(2026-12-17): 제목 밑에 머리글 줄을 최대 4개 보여 준다(`lines=머리글|머리글…`). 없으면 지금까지와 같다
+  const lines = (q.get('lines') ?? '')
+    .split('|')
+    .map((l) => clip(l, 26))
+    .filter(Boolean)
+    .slice(0, 4);
 
-  const font = await loadFont(`${title}${sub}${brand}✝·…`);
-  const titleSize = title.length > 14 ? 76 : 96;
+  const font = await loadFont(`${title}${sub}${brand}${lines.join('')}✝·…•`);
+  const titleSize = lines.length ? 60 : title.length > 14 ? 76 : 96;
 
   const tree = el(
     'div',
@@ -72,28 +78,33 @@ export async function GET(req: Request): Promise<Response> {
       fontFamily: font ? 'NotoSerifKR' : 'serif',
     },
     [
-      // 위: 금색 십자가 (선 두 개 — 글꼴에 기대지 않는다)
-      el('div', { display: 'flex', position: 'relative', width: 56, height: 80 }, [
-        el('div', {
-          position: 'absolute',
-          left: 22,
-          top: 0,
-          width: 12,
-          height: 80,
-          background: GOLD,
-        }),
-        el('div', {
-          position: 'absolute',
-          left: 0,
-          top: 20,
-          width: 56,
-          height: 12,
-          background: GOLD,
-        }),
-      ]),
+      // 위: 금색 십자가 (선 두 개 — 글꼴에 기대지 않는다). 머리글 줄이 있으면 자리가 모자라 뺀다
+      el(
+        'div',
+        { display: lines.length ? 'none' : 'flex', position: 'relative', width: 56, height: 80 },
+        [
+          el('div', {
+            position: 'absolute',
+            left: 22,
+            top: 0,
+            width: 12,
+            height: 80,
+            background: GOLD,
+          }),
+          el('div', {
+            position: 'absolute',
+            left: 0,
+            top: 20,
+            width: 56,
+            height: 12,
+            background: GOLD,
+          }),
+        ],
+      ),
       el('div', { display: 'flex', flexDirection: 'column' }, [
         el('div', { fontSize: titleSize, fontWeight: 700, lineHeight: 1.15 }, title),
-        el('div', { marginTop: 24, fontSize: 40, color: GOLD }, sub),
+        el('div', { marginTop: 24, fontSize: lines.length ? 34 : 40, color: GOLD }, sub),
+        ...lines.map((l) => el('div', { marginTop: 18, fontSize: 36, opacity: 0.92 }, `· ${l}`)),
       ]),
       el(
         'div',

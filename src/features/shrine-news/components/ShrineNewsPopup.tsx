@@ -37,17 +37,17 @@ export function ShrineNewsPopup({ isOpen, onClose, news, schedule }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  /** 소식 한 건의 카드 주소를 친구에게 보낸다(공유 창이 없으면 주소 복사). 받은 사람은 카드 미리보기 → 열어보기 단추로 들어온다 */
-  const shareNews = async (n: ShrineNews) => {
-    const url = `${window.location.origin}/api/news-card?id=${n.id}`;
-    const text = `[가톨릭 성지 소식] ${n.title}`;
+  /** 이 소식 카드 전체를 친구에게 보낸다(공유 창이 없으면 주소 복사). 받은 사람은 카드 미리보기 → «비지트홀리코리아 열어보기»로 들어온다 */
+  const shareCard = async () => {
+    const url = `${window.location.origin}/api/news-card`;
+    const text = '[가톨릭 성지 소식] 오늘의 성지 소식을 보내요';
     try {
       if (navigator.share) return await navigator.share({ text, url });
       await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopiedId(n.id);
-      window.setTimeout(() => setCopiedId(null), 2500);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
     } catch {
       /* 공유 창을 닫은 것은 실패가 아니다 */
     }
@@ -197,14 +197,6 @@ export function ShrineNewsPopup({ isOpen, onClose, news, schedule }: Props) {
                           <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-[#1f2f55]/85">
                             {n.summary}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => void shareNews(n)}
-                            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#1f2f55]/25 px-3 text-xs font-bold text-[#1f2f55] hover:bg-[#1f2f55]/10"
-                          >
-                            <Share2 size={14} aria-hidden />
-                            {copiedId === n.id ? '주소를 복사했어요' : '친구에게 공유'}
-                          </button>
                         </li>
                       ))}
                     </ul>
@@ -224,6 +216,14 @@ export function ShrineNewsPopup({ isOpen, onClose, news, schedule }: Props) {
                     ))}
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => void shareCard()}
+                  className="mb-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1f2f55] px-4 text-sm font-bold text-[#f4f3ef] hover:bg-[#1f2f55]/90"
+                >
+                  <Share2 size={16} aria-hidden />
+                  {copied ? '주소를 복사했어요' : '이 소식카드 공유'}
+                </button>
                 <p className="text-xs font-bold text-[#1f2f55]">참고한 곳</p>
                 <p className="mt-1 text-xs leading-relaxed text-[#1f2f55]/75">
                   {sourceList.map((s, i) => (
