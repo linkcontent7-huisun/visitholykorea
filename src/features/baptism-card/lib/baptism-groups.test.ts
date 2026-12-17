@@ -48,6 +48,9 @@ describe('세례명 묶음', () => {
     expect(filterNames(names, '베드', 'ko').map((n) => n.label)).toEqual(['베드로']);
     expect(filterNames(names, '대철', 'ko').map((n) => n.label)).toEqual(['베드로']);
     expect(filterNames(names, ' ', 'ko')).toHaveLength(names.length);
+    // 된소리로 쳐도 공식 표기가 찾아진다(도미니꼬 → 도미니코)
+    expect(filterNames(sortedNames('ko'), '도미니꼬', 'ko').map((n) => n.label)).toContain('도미니코');
+    expect(filterNames(sortedNames('ko'), '까롤로', 'ko').map((n) => n.label)).toContain('가롤로');
   });
 });
 

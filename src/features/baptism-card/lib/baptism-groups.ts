@@ -100,11 +100,17 @@ export function filterNames(
 ): BaptismOption[] {
   const q = normalize(query);
   if (!q) return names;
-  return names.filter(
-    (n) =>
-      normalize(n.label).includes(q) ||
-      saintsOfName(n.slug, language).some((s) => normalize(s.label).includes(q)),
-  );
+  const qs = [...new Set([q, relaxTense(q, 0), relaxTense(q, 1)])];
+  const has = (text: string) => qs.some((x) => normalize(text).includes(x));
+  return names.filter((n) => has(n.label) || saintsOfName(n.slug, language).some((s) => has(s.label)));
 }
 
+// 치는 말의 첫소리 된소리(ㄲ ㄸ ㅃ ㅉ)는 예사소리(까롤로→가롤로)나 거센소리(도미니꼬→도미니코)로도 찾는다. 이름 쪽은 그대로 둔다
+const TENSE: Record<number, [number, number]> = { 1: [0, 15], 4: [3, 16], 8: [7, 17], 13: [12, 14] }; // 된소리 → [예사, 거센]
+const relaxTense = (s: string, pick: 0 | 1) =>
+  s.replace(/[가-힣]/g, (ch) => {
+    const lead = Math.floor((ch.charCodeAt(0) - 0xac00) / 588);
+    const to = TENSE[lead]?.[pick];
+    return to === undefined ? ch : String.fromCharCode(ch.charCodeAt(0) + (to - lead) * 588);
+  });
 const normalize = (s: string) => s.toLocaleLowerCase().replace(/\s+/g, '');
