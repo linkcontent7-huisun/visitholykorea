@@ -101,6 +101,8 @@ export interface SpaceBuild {
   bellRinger?: { pos: THREE.Vector3; yaw: number; camPos: THREE.Vector3; camTarget: THREE.Vector3 };
   /** 순례 안내 흐름(3초 뒤 성모상 → 문 → 종·성수 → 십자가의 길/제대 초 → 밖으로·새 빛, 스킬 6-3 #2)을 켠다. 없으면 자유롭게 걷기만 */
   flow?: boolean;
+  /** 입구 시작(2026-12-18 대흥동): 평지 먼 곳에서 곧게 다가오는 연출 · 계단 아래에서 «성모님께 기도하러 가기 / 성당 안으로 가기» 중 고른다 · 안내 걷기는 한 속도로. 명동은 이 값이 없어 그대로 */
+  entrance?: boolean;
   /** 두 손가락으로 모았을 때의 «전체 그림» 카메라 — 내려다볼 중심과 높이(스킬 6-2). 없으면 명동 값 */
   overview?: { center: THREE.Vector3; height: number };
   /** 빛 결계의 중심·반지름(스킬 6-3 #9). 없으면 출발점 둘레 28 m */
