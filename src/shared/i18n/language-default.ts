@@ -29,3 +29,12 @@ export function resolveInitialLanguage(
   const first = browserLanguages.find(Boolean)?.toLowerCase() ?? '';
   return ENABLED_LANGUAGES.find((lang) => first.startsWith(lang)) ?? 'en';
 }
+
+/**
+ * 주소의 ?lang= 로 온 첫 언어 — 3D 가상 순례(한국어 화면)에서 메인으로 넘어올 때 언어를 이어 준다.
+ * 이 기기에 저장된 선택이 없을 때만 쓴다(이미 고른 사람의 선택을 덮지 않는다).
+ */
+export function languageFromSearch(search: string): Language | null {
+  const value = new URLSearchParams(search).get('lang');
+  return isLanguage(value) && ENABLED_LANGUAGES.includes(value) ? value : null;
+}
