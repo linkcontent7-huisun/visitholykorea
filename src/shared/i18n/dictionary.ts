@@ -594,6 +594,14 @@ export const DICTIONARY = {
     it: 'Recuperato ora dall’OpenAPI dell’Ente del Turismo Coreano. Se fallisce, le informazioni di visita restano disponibili.',
   },
   // 조회는 1km, 비면 3km 로 한 번 더(2026-09-21). 문구는 마지막 반경 기준.
+  siteNearbyTourismError: {
+    ko: '주변 맛집·볼거리를 지금 불러오지 못했어요.',
+    en: 'Could not load nearby food and sights right now.',
+    es: 'No se pudieron cargar los lugares cercanos en este momento.',
+    fr: 'Impossible de charger les lieux à proximité pour le moment.',
+    pt: 'Não foi possível carregar os locais próximos agora.',
+    it: 'Impossibile caricare i luoghi vicini in questo momento.',
+  },
   siteNearbyTourismEmpty: {
     ko: '반경 3km 안에 한국관광공사 등록 정보가 없습니다.',
     en: 'No Korea Tourism Organization entries within 3 km.',
@@ -6064,6 +6072,22 @@ export const DICTIONARY = {
     fr: 'Infos paroisse (en coréen)',
     pt: 'Dados da paróquia (em coreano)',
     it: 'Dati della parrocchia (in coreano)',
+  },
+  directorySiteLink: {
+    ko: '성지 상세 보기 — 이야기·사진·둘러볼 곳 →',
+    en: 'See the shrine page — story, photos, nearby →',
+    es: 'Ver la página del santuario: historia, fotos y cercanías →',
+    fr: 'Voir la page du sanctuaire : histoire, photos, alentours →',
+    pt: 'Ver a página do santuário: história, fotos e arredores →',
+    it: 'Vai alla pagina del santuario: storia, foto, dintorni →',
+  },
+  directoryNoDetails: {
+    ko: '본당 안내는 아직 준비 중이에요. 미사 시간은 전화나 교구 누리집에서 확인해 주세요.',
+    en: 'Parish details are not ready yet. Please check Mass times by phone or the diocese website.',
+    es: 'La información de la parroquia aún no está lista. Consulte los horarios de misa por teléfono o en el sitio de la diócesis.',
+    fr: 'Les informations de la paroisse ne sont pas encore prêtes. Vérifiez les horaires des messes par téléphone ou sur le site du diocèse.',
+    pt: 'As informações da paróquia ainda não estão prontas. Confira os horários das missas por telefone ou no site da diocese.',
+    it: 'Le informazioni sulla parrocchia non sono ancora pronte. Controlla gli orari delle messe per telefono o sul sito della diocesi.',
   },
   directoryPatron: {
     ko: '주보성인',

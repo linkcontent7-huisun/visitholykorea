@@ -38,6 +38,7 @@ import { SquircleSurface } from '@/shared/components/ui/SquircleSurface';
 import { useLocalizedSites, useSiteSearch, useSites } from '@/features/sites/hooks/use-sites';
 import { useDirectorySearch } from '@/features/directory/hooks/use-nearby-directory';
 import type { DirectoryEntry } from '@/features/directory/api/directory.repository';
+import { findMatchingSite } from '@/features/directory/lib/match-site';
 import { searchNeedles, siteMatchesQuery } from '@/features/sites/lib/site-search-match';
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
@@ -491,7 +492,14 @@ export default function SearchPage() {
                     <ul className="space-y-3">
                       {directoryResults.map((entry: DirectoryEntry) => (
                         <li key={entry.id}>
-                          <DirectoryEntryCard entry={entry} />
+                          <DirectoryEntryCard
+                            entry={entry}
+                            emptyNote
+                            siteHref={(() => {
+                              const same = findMatchingSite(entry, allSites);
+                              return same ? `/sites/${same.id}` : undefined;
+                            })()}
+                          />
                         </li>
                       ))}
                     </ul>

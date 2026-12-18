@@ -77,6 +77,9 @@ export function useNearbyFacilities(coordinates: Coordinates | undefined) {
     },
     enabled: lat != null && lng != null,
     ...REALTIME_QUERY_OPTIONS,
+    // 처음 호출이 한도(429)로 실패하는 일이 잦았다 — 짧게 쉬었다 두 번 더 부른다(2026-12-18)
+    retry: 2,
+    retryDelay: (attempt) => 700 * (attempt + 1),
   });
 }
 
