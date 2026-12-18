@@ -142,12 +142,16 @@ export function validateItem(
     if (end === null) return { reason: 'event_end 는 YYYY-MM-DD' };
   }
   if (it.kind === 'schedule' && start === null) return { reason: 'schedule 은 event_start 필요' };
-  for (const [name, t] of [['event_start', start], ['event_end', end]] as const) {
+  for (const [name, t] of [
+    ['event_start', start],
+    ['event_end', end],
+  ] as const) {
     if (t !== null && (t > today + 365 * DAY_MS || t < today - 365 * DAY_MS)) {
       return { reason: `${name} 은 오늘 기준 1년 이내` };
     }
   }
-  if (start !== null && end !== null && end < start) return { reason: 'event_end 가 event_start 보다 앞' };
+  if (start !== null && end !== null && end < start)
+    return { reason: 'event_end 가 event_start 보다 앞' };
 
   let siteId: string | null = null;
   if (it.site_id != null) {
@@ -177,7 +181,8 @@ export async function runIngest(
   ops: IngestOps,
   now: Date = new Date(),
 ): Promise<IngestOutcome> {
-  if (typeof body !== 'object' || body === null) return { ok: false, status: 400, error: 'BAD_JSON' };
+  if (typeof body !== 'object' || body === null)
+    return { ok: false, status: 400, error: 'BAD_JSON' };
   const b = body as { action?: unknown; items?: unknown; source_url?: unknown };
 
   if (b.action === 'hide') {
@@ -191,7 +196,8 @@ export async function runIngest(
   if (!Array.isArray(b.items) || b.items.length === 0) {
     return { ok: false, status: 422, error: 'ITEMS_REQUIRED' };
   }
-  if (b.items.length > MAX_ITEMS) return { ok: false, status: 422, error: `TOO_MANY_ITEMS(max ${MAX_ITEMS})` };
+  if (b.items.length > MAX_ITEMS)
+    return { ok: false, status: 422, error: `TOO_MANY_ITEMS(max ${MAX_ITEMS})` };
 
   const result: IngestResult = { inserted: [], duplicate: [], rejected: [] };
   const valid: { index: number; row: Omit<NewsRow, 'verified_at'> }[] = [];
@@ -199,14 +205,18 @@ export async function runIngest(
     const checked = validateItem(item, now);
     const url = (item as { source_url?: unknown } | null)?.source_url;
     if ('reason' in checked) {
-      result.rejected.push({ index, source_url: typeof url === 'string' ? url.slice(0, 200) : null, reason: checked.reason });
+      result.rejected.push({
+        index,
+        source_url: typeof url === 'string' ? url.slice(0, 200) : null,
+        reason: checked.reason,
+      });
     } else valid.push({ index, ...checked });
   });
 
   const existing = await ops.existingUrls(valid.map((v) => v.row.source_url));
-  const sites = await ops.existingSiteIds(
-    [...new Set(valid.map((v) => v.row.site_id).filter((id): id is string => id !== null))],
-  );
+  const sites = await ops.existingSiteIds([
+    ...new Set(valid.map((v) => v.row.site_id).filter((id): id is string => id !== null)),
+  ]);
   const seen = new Set<string>();
   for (const { index, row } of valid) {
     if (existing.has(row.source_url) || seen.has(row.source_url)) {
@@ -214,7 +224,11 @@ export async function runIngest(
       continue;
     }
     if (row.site_id && !sites.has(row.site_id)) {
-      result.rejected.push({ index, source_url: row.source_url, reason: 'site_id 가 holy_sites 에 없음' });
+      result.rejected.push({
+        index,
+        source_url: row.source_url,
+        reason: 'site_id 가 holy_sites 에 없음',
+      });
       continue;
     }
     seen.add(row.source_url);

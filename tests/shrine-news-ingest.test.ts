@@ -47,22 +47,52 @@ describe('성지 소식 자동 입력', () => {
     const { ops, rows } = fakeOps();
     const out = await runIngest({ items: [item({ site_id: SITE })] }, ops, NOW);
     expect(out.ok && out.body).toMatchObject({ inserted: ['https://example.com/a'], rejected: [] });
-    expect(rows[0]).toMatchObject({ status: 'published', verified_at: NOW.toISOString(), site_id: SITE });
+    expect(rows[0]).toMatchObject({
+      status: 'published',
+      verified_at: NOW.toISOString(),
+      site_id: SITE,
+    });
   });
 
   it('중복: 이미 있는 주소와 같은 묶음 안 반복은 duplicate', async () => {
     const { ops, rows } = fakeOps(['https://example.com/a']);
-    const out = await runIngest({ items: [item(), item({ source_url: 'https://example.com/b' }), item({ source_url: 'https://example.com/b' })] }, ops, NOW);
-    expect(out.ok && out.body).toMatchObject({ inserted: ['https://example.com/b'], duplicate: ['https://example.com/a', 'https://example.com/b'] });
+    const out = await runIngest(
+      {
+        items: [
+          item(),
+          item({ source_url: 'https://example.com/b' }),
+          item({ source_url: 'https://example.com/b' }),
+        ],
+      },
+      ops,
+      NOW,
+    );
+    expect(out.ok && out.body).toMatchObject({
+      inserted: ['https://example.com/b'],
+      duplicate: ['https://example.com/a', 'https://example.com/b'],
+    });
     expect(rows).toHaveLength(1);
   });
 
   it('전화번호가 있으면 그 건만 거절하고 나머지는 계속한다', async () => {
     const { ops, rows } = fakeOps();
-    const out = await runIngest({ items: [item({ summary: '문의는 010-1234-5678 로 주세요. 많이 참여해 주세요.' }), item({ source_url: 'https://example.com/c' })] }, ops, NOW);
-    expect(out.ok && out.body).toMatchObject({ inserted: ['https://example.com/c'], rejected: [{ index: 0, reason: expect.stringContaining('휴대전화') }] });
+    const out = await runIngest(
+      {
+        items: [
+          item({ summary: '문의는 010-1234-5678 로 주세요. 많이 참여해 주세요.' }),
+          item({ source_url: 'https://example.com/c' }),
+        ],
+      },
+      ops,
+      NOW,
+    );
+    expect(out.ok && out.body).toMatchObject({
+      inserted: ['https://example.com/c'],
+      rejected: [{ index: 0, reason: expect.stringContaining('휴대전화') }],
+    });
     expect(rows).toHaveLength(1);
-    for (const t of ['010 1234 5678', '01012345678', '+82 10-1234-5678', '011.123.4567']) expect(hasMobileNumber(t)).toBe(true);
+    for (const t of ['010 1234 5678', '01012345678', '+82 10-1234-5678', '011.123.4567'])
+      expect(hasMobileNumber(t)).toBe(true);
     expect(hasMobileNumber('02-1234-5678, 2026-12-17')).toBe(false);
   });
 
@@ -79,12 +109,16 @@ describe('성지 소식 자동 입력', () => {
     const out = await runIngest({ action: 'hide', source_url: 'https://example.com/a' }, ops, NOW);
     expect(out.ok && out.body).toEqual({ hidden: 1 });
     expect(hidden).toEqual(['https://example.com/a']);
-    expect((await runIngest({ action: 'hide', source_url: 'http://x.com/a' }, ops, NOW)).ok).toBe(false);
+    expect((await runIngest({ action: 'hide', source_url: 'http://x.com/a' }, ops, NOW)).ok).toBe(
+      false,
+    );
   });
 
   it('21건이면 통째로 거절한다', async () => {
     const { ops, rows } = fakeOps();
-    const items = Array.from({ length: 21 }, (_, i) => item({ source_url: `https://example.com/${i}` }));
+    const items = Array.from({ length: 21 }, (_, i) =>
+      item({ source_url: `https://example.com/${i}` }),
+    );
     const out = await runIngest({ items }, ops, NOW);
     expect(out).toMatchObject({ ok: false, status: 422 });
     expect(rows).toHaveLength(0);
@@ -96,7 +130,10 @@ describe('성지 소식 자동 입력', () => {
       item({ source_url: 'http://example.com/1' }),
       item({ source_url: 'https://example.com/2', title: 'a'.repeat(121) }),
       item({ source_url: 'https://example.com/3', summary: 'b'.repeat(401) }),
-      item({ source_url: 'https://example.com/4', site_id: '22222222-2222-4222-8222-222222222222' }),
+      item({
+        source_url: 'https://example.com/4',
+        site_id: '22222222-2222-4222-8222-222222222222',
+      }),
       item({ source_url: 'https://example.com/5', kind: 'schedule', event_start: '2028-01-01' }),
       item({ source_url: 'https://example.com/6', kind: 'schedule' }),
       item({ source_url: 'https://example.com/7', published_on: '2027-03-01' }),
@@ -106,7 +143,20 @@ describe('성지 소식 자동 입력', () => {
     expect(out.ok && out.body).toMatchObject({ inserted: [] });
     expect(out.ok && 'rejected' in out.body && out.body.rejected).toHaveLength(8);
     expect(rows).toHaveLength(0);
-    const ok = await runIngest({ items: [item({ kind: 'schedule', source_url: 'https://example.com/9', event_start: '2027-06-01', event_end: '2027-06-02' })] }, ops, NOW);
+    const ok = await runIngest(
+      {
+        items: [
+          item({
+            kind: 'schedule',
+            source_url: 'https://example.com/9',
+            event_start: '2027-06-01',
+            event_end: '2027-06-02',
+          }),
+        ],
+      },
+      ops,
+      NOW,
+    );
     expect(ok.ok && ok.body).toMatchObject({ inserted: ['https://example.com/9'] });
   });
 });

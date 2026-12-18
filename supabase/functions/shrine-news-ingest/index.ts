@@ -50,7 +50,10 @@ Deno.serve(async (req) => {
   const ops: IngestOps = {
     async existingUrls(urls) {
       if (urls.length === 0) return new Set();
-      const { data, error } = await admin.from('shrine_news').select('source_url').in('source_url', urls);
+      const { data, error } = await admin
+        .from('shrine_news')
+        .select('source_url')
+        .in('source_url', urls);
       if (error) throw error;
       return new Set((data ?? []).map((r) => r.source_url as string));
     },
@@ -79,7 +82,9 @@ Deno.serve(async (req) => {
 
   try {
     const outcome = await runIngest(body, ops);
-    return outcome.ok ? respond(200, outcome.body) : respond(outcome.status, { error: outcome.error });
+    return outcome.ok
+      ? respond(200, outcome.body)
+      : respond(outcome.status, { error: outcome.error });
   } catch (error) {
     console.error('shrine-news-ingest failed', error instanceof Error ? error.message : 'unknown');
     return respond(500, { error: 'INGEST_FAILED' });
