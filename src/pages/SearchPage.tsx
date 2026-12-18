@@ -23,11 +23,17 @@
  */
 
 import { ChevronRight, Loader2, Navigation, Search, SearchX, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { DirectoryEntryCard } from '@/features/directory/components/DirectoryEntryCard';
 import { RoutesSidePanel } from '@/features/routes/components/RoutesSidePanel';
+const SearchResultsOsmMap = lazy(() =>
+  import('@/features/sites/components/SearchResultsOsmMap').then((m) => ({
+    default: m.SearchResultsOsmMap,
+  })),
+);
+import { DioceseInfoCard } from '@/features/map/components/DioceseInfoCard';
 import { SearchResultsMap } from '@/features/sites/components/SearchResultsMap';
 import { SiteThumbnail } from '@/features/sites/components/SiteThumbnail';
 import { Button } from '@/shared/components/ui/Button';
@@ -278,6 +284,32 @@ export default function SearchPage() {
     />
   );
 
+  // 실제 지도(OpenStreetMap)가 기본(사장님 2026-12-19). 못 만들면 옛 그림 지도로 돌아간다.
+  const [osmFailed, setOsmFailed] = useState(false);
+  const useOsmMap = !osmFailed;
+  const regionCounts: Record<string, number> = {};
+  for (const site of allSites)
+    if (site.region) regionCounts[site.region] = (regionCounts[site.region] ?? 0) + 1;
+  const osmNode = (
+    <div className="w-full space-y-3">
+      <DioceseInfoCard
+        diocese={routeDiocese}
+        counts={regionCounts}
+        onClose={() => setRouteDiocese(null)}
+      />
+      <SearchResultsOsmMap
+        sites={allSites}
+        matchedIds={matchedIds}
+        hasActiveSearch={active}
+        selectedId={selectedId}
+        onSelect={wideView ? setSelectedId : undefined}
+        diocese={routeDiocese}
+        onDioceseChange={setRouteDiocese}
+        onFail={() => setOsmFailed(true)}
+      />
+    </div>
+  );
+
   return (
     <div className="bg-app-bg lg:flex lg:h-[calc(100dvh-72px)] lg:overflow-hidden">
       {/* ── 왼쪽(데스크톱) / 위아래 흐름(모바일) ───────────────────────── */}
@@ -522,7 +554,13 @@ export default function SearchPage() {
         // 지도 아래에 교구 설명 카드가 붙으므로(지시서 10호) 화면보다 길어지면 이 칸만 스크롤한다 — 짧으면 가운데(my-auto)
         <div className="relative hidden flex-1 justify-center overflow-y-auto bg-app-bg p-10 lg:flex">
           <div className="my-auto flex w-full max-w-[1020px] items-start justify-center gap-8">
-            <div className="w-full max-w-[620px] min-w-0 flex-1">{mapNode}</div>
+            <div className="w-full max-w-[620px] min-w-0 flex-1">
+              {useOsmMap ? (
+                <Suspense fallback={<div className="h-[620px]" />}>{osmNode}</Suspense>
+              ) : (
+                mapNode
+              )}
+            </div>
             <div className="hidden xl:block">
               <RoutesSidePanel diocese={routeDiocese} onShowAll={() => setRouteDiocese(null)} />
             </div>
