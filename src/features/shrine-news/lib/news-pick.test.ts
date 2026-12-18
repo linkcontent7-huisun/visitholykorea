@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ShrineNews } from '../api/shrine-news.repository';
 import { claimTodaysNewsPopup, formatNewsDate, pickNewsCards } from './news-pick';
 
@@ -30,19 +30,22 @@ describe('pickNewsCards — 팝업 두 장 고르기', () => {
     );
     expect(schedule.map((s) => s.title)).toEqual(['진행 중', '곧', '늦게']);
   });
-  it('새 소식은 최신순으로 4개까지', () => {
-    const items = [1, 2, 3, 4, 5].map((d) => n({ title: `${d}일`, publishedOn: `2026-12-0${d}` }));
-    expect(pickNewsCards(items, today).news.map((x) => x.title)).toEqual([
-      '5일',
-      '4일',
-      '3일',
-      '2일',
-    ]);
+  it('새 소식은 오늘 포함 최근 3일치만, 최신순으로', () => {
+    const items = [10, 11, 12, 13, 14].map((d) =>
+      n({ title: `${d}일`, publishedOn: `2026-12-${d}` }),
+    );
+    expect(pickNewsCards(items, today).news.map((x) => x.title)).toEqual(['14일', '13일', '12일']);
   });
-});
-
-describe('claimTodaysNewsPopup — 방문마다 한 번', () => {
-  afterEach(() => sessionStorage.clear());
+  it('3일보다 오래된 소식만 있으면 빈 목록', () => {
+    expect(pickNewsCards([n({ publishedOn: '2026-12-10' })], today).news).toEqual([]);
+  });
+  it('일정은 마지막 날까지 보이고 다음 날 사라진다', () => {
+    const ev = [
+      n({ kind: 'schedule', title: '전시', eventStart: '2026-12-08', eventEnd: '2026-12-24' }),
+    ];
+    expect(pickNewsCards(ev, new Date(2026, 11, 24)).schedule).toHaveLength(1);
+    expect(pickNewsCards(ev, new Date(2026, 11, 25)).schedule).toHaveLength(0);
+  });
   it('같은 날 두 번째는 false, 다음 날은 다시 true', () => {
     expect(claimTodaysNewsPopup(new Date(2026, 11, 14, 8))).toBe(true);
     expect(claimTodaysNewsPopup(new Date(2026, 11, 14, 20))).toBe(false);

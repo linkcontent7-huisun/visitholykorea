@@ -1,11 +1,14 @@
 import type { ShrineNews } from '../api/shrine-news.repository';
 
 /** 팝업 한 장에 넣는 소식 수 — 휴대폰 한 화면에서 넘기지 않고 훑어볼 만큼 */
-export const NEWS_PER_CARD = 4;
+export const NEWS_PER_CARD = 6;
+
+/** 새로 올라온 소식은 오늘 포함 최근 3일치만(사장님 2026-12-18) */
+export const NEWS_RECENT_DAYS = 3;
 
 const SHOWN_KEY = 'vhk-shrine-news-popup-day';
 
-function dayKey(date: Date): string {
+export function dayKey(date: Date): string {
   const mm = String(date.getMonth() + 1).padStart(2, '0');
   const dd = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${mm}-${dd}`;
@@ -14,7 +17,7 @@ function dayKey(date: Date): string {
 /**
  * 팝업 두 장의 내용을 고른다.
  * - 눈여겨볼 일정: 아직 끝나지 않은 일정(끝날 또는 시작일이 오늘 이후)을 가까운 날부터
- * - 새로 올라온 소식: 그 밖의 소식을 최신순으로(지난 일정은 «소식»으로 보지 않고 뺀다)
+ * - 새로 올라온 소식: 오늘 포함 최근 3일 안에 올라온 소식만 최신순으로(지난 일정은 «소식»으로 보지 않고 뺀다)
  */
 export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
   const todayKey = dayKey(today);
@@ -23,8 +26,11 @@ export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
     .filter((n) => n.kind === 'schedule' && (lastDay(n) ?? todayKey) >= todayKey)
     .sort((a, b) => (a.eventStart ?? '').localeCompare(b.eventStart ?? ''))
     .slice(0, NEWS_PER_CARD);
+  const oldest = new Date(today);
+  oldest.setDate(oldest.getDate() - (NEWS_RECENT_DAYS - 1));
+  const oldestKey = dayKey(oldest);
   const news = all
-    .filter((n) => n.kind === 'news')
+    .filter((n) => n.kind === 'news' && (n.publishedOn ?? '') >= oldestKey)
     .sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? ''))
     .slice(0, NEWS_PER_CARD);
   return { news, schedule };
