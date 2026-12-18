@@ -99,7 +99,7 @@ export default function RoutesPage() {
               onClick={() => setDiocese(null)}
               className="min-h-11 rounded-lg border border-app-border bg-white px-4 text-left text-base font-bold text-brand-blue"
             >
-              {diocese} · {fillPlaceholders(t('routeStopsCount'), { count: shown.length })} ✕
+              {diocese} ({shown.length}) ✕
             </button>
           )}
           {isLoading && <LoadingSpinner label={t('routeLoading')} />}
