@@ -350,6 +350,12 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   // ── 십자가의 길 14처(이남규 부조, 1963) + 부통 신부 벽화(단순화) ──
   // 처의 실제 순서·자리는 자료에 없다 [추론] — 명동과 같게 오른쪽 벽 앞→안, 왼쪽 벽 안→앞. 비스듬한 옆벽 칸마다 하나(7칸 = 정면 쪽 곧은 벽 + 6칸)
   const STATION_BODY = '이남규 작가의 십자가의 길 14처 부조(1963)가 양쪽 벽에 이어집니다. 이 판은 작품을 옮긴 것이 아니라 자리만 나타낸 흰 표지입니다.';
+  // 1~4처만 그림을 붙인다(사장님 2026-12-18 «C»). 5~14처는 흰 표지 그대로. 그림은 이남규 원작의 복제가 아니라 일반 도상으로 새로 그린 AI 그림 — 반드시 아래 정직 표기를 함께 보인다
+  const ART_NOTE = ' 이 그림은 실제 부조를 옮긴 것이 아니라 일반 도상으로 새로 그린 그림(AI 제작)이며 실제와 다릅니다. 출처: 제미나이로 새로 그림(2026-12-18), 이남규 작가 원작과 무관.';
+  const artTex = (k: number) => {
+    const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}site/relief/daeheung-station-0${k + 1}.jpg`);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
   const muralTex = (seed: number) => {
     const c = document.createElement('canvas'); c.width = 128; c.height = 192;
     const g = c.getContext('2d')!; let r = seed * 9301 + 49297;
@@ -373,12 +379,17 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     const n = s.n;
     const rotY = Math.atan2(n.x, n.z);
     const cy = F + 1.85;
+    if (k < 4) {
+      // 그림 판: 가로 1.2 × 세로 0.8 m(그림 3:2) — 실제 부조 크기 자료 없음, «추정». 벽에서 5 cm 안 튀어나옴. noCollide: 벽 면에 붙은 얇은 장식(충돌은 벽이 대신 막는다), 통로 폭 변화 없음
+      kit.add(box(1.24, 0.84, 0.05), reliefMat, { pos: [s.x + n.x * 0.025, cy, s.z + n.z * 0.025], rot: [0, rotY, 0], noCollide: true, dynamic: true, shadow: false });
+      kit.add(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: artTex(k), roughness: 0.85 }), { pos: [s.x + n.x * 0.052, cy, s.z + n.z * 0.052], rot: [0, rotY, 0], noCollide: true, dynamic: true, shadow: false });
+    } else
     kit.add(box(0.6, 0.75, 0.05), reliefMat, { pos: [s.x + n.x * 0.025, cy, s.z + n.z * 0.025], rot: [0, rotY, 0], noCollide: true, dynamic: true, shadow: false });
     const tagTex = textPanel([`제${k + 1}처`], 256, 150, '#ece6da', '#5a4a3a');
     const p = kit.add(new THREE.PlaneGeometry(0.24, 0.14), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.7 }), { pos: [s.x + n.x * 0.06, cy - 0.5, s.z + n.z * 0.06], rot: [0, rotY, 0], dynamic: true, shadow: false, noCollide: true });
     // 부통 신부 벽화(1960년대, 2020년 재현) — 처 위 벽에 색이 강한 그림. 원본 그림이 아니라 색 덩어리로만
     kit.add(new THREE.PlaneGeometry(1.5, 2.3), new THREE.MeshStandardMaterial({ map: muralTex(k + 3), roughness: 0.9 }), { pos: [s.x + n.x * 0.04, F + 4.3, s.z + n.z * 0.04], rot: [0, rotY, 0], shadow: false });
-    reg.add(p, { kind: 'info', id: `station${k}`, title: `십자가의 길 제${k + 1}처 — ${STATION_NAMES[k]}`, body: STATION_BODY, anchor: v3(s.x + n.x * 0.9, F + 1.6, s.z + n.z * 0.9) });
+    reg.add(p, { kind: 'info', id: `station${k}`, title: `십자가의 길 제${k + 1}처 — ${STATION_NAMES[k]}`, body: k < 4 ? STATION_BODY.replace('이 판은 작품을 옮긴 것이 아니라 자리만 나타낸 흰 표지입니다.', '이 벽의 판에는 새로 그린 그림을 걸었습니다.') + ART_NOTE : STATION_BODY, anchor: v3(s.x + n.x * 0.9, F + 1.6, s.z + n.z * 0.9) });
   }
 
   // ── 2층 성가대석(X7~X9, 깊이 10.15 ✅, 바닥 약 5.25 m 🔶) — 종탑 쪽 계단으로 올라간다(사장님: 올라갈 수 있게) ──
