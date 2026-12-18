@@ -203,6 +203,8 @@ interface DioceseReliefProps {
   onSelect: (diocese: string) => void;
   /** 바깥에서 고른 교구(예전 DioceseLayer 의 highlight) — 고른 교구가 없을 때 이 교구만 진하게 */
   highlight?: string | null;
+  /** 차분한 모양(2026-12-19 사장님 «세련된 지도»): 한 톤 땅색·흰 경계·그림·구름·배 없음. 점 위치는 그대로 */
+  calm?: boolean;
 }
 
 /** 바다·그림자·교구 판(누를 수 있음) — 성지 점보다 아래 층 */
@@ -211,6 +213,7 @@ export function DioceseRelief({
   selected,
   onSelect,
   highlight = null,
+  calm = false,
 }: DioceseReliefProps) {
   const focus = selected ?? (highlight && highlight !== '전체' ? highlight : null);
   const list = shapes as DioceseShape[];
@@ -227,7 +230,7 @@ export function DioceseRelief({
           <stop offset={1} stopColor="#000" stopOpacity={0.06} />
         </linearGradient>
       </defs>
-      <SeaDecor />
+      {!calm && <SeaDecor />}
       <g transform={`matrix(1,0,0,${TILT},0,0)`}>
         <g
           aria-hidden
@@ -257,7 +260,7 @@ export function DioceseRelief({
           const info = DIOCESE_INFO.find((d) => d.key === s.diocese);
           const isSel = selected === s.diocese;
           const dim = focus !== null && focus !== s.diocese;
-          const fill = FILL[s.diocese] ?? '#EEF0F6';
+          const fill = calm ? (isSel ? '#C3D2EA' : '#DDE3EC') : (FILL[s.diocese] ?? '#EEF0F6');
           return (
             <g
               key={s.diocese}
@@ -278,17 +281,17 @@ export function DioceseRelief({
             >
               <path
                 d={s.path}
-                fill={darker(fill, 0.62)}
+                fill={darker(fill, calm ? 0.8 : 0.62)}
                 transform={`translate(0,${DEPTH})`}
-                stroke={INK}
+                stroke={calm ? '#fff' : INK}
                 strokeWidth={1.6}
               />
               <path
                 className="top"
                 d={s.path}
                 fill={fill}
-                stroke={isSel ? '#c9961a' : INK}
-                strokeWidth={isSel ? 4.5 : 1.8}
+                stroke={isSel ? (calm ? '#1e3a8a' : '#c9961a') : calm ? '#fff' : INK}
+                strokeWidth={isSel ? 4.5 : calm ? 1.6 : 1.8}
                 strokeLinejoin="round"
               />
               <path d={s.path} fill="url(#dio-light)" pointerEvents="none" />
@@ -300,7 +303,7 @@ export function DioceseRelief({
       <g aria-hidden className="pointer-events-none">
         {list.map((s) => {
           const info = DIOCESE_INFO.find((d) => d.key === s.diocese);
-          if (!info?.icon) return null;
+          if (calm || !info?.icon) return null;
           const [x, y] = labelPoint(s);
           const ix = x + (s.diocese === '인천' ? -52 : 0);
           const iy = y - (s.diocese === '인천' ? 6 : 44);

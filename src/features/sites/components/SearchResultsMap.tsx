@@ -75,6 +75,9 @@ interface SearchResultsMapProps {
   highlightDiocese?: string | null;
   /** 208곳 밖 본당·공소 — 지금 검색으로 좁혀진 것만 넘긴다(전체 5,918건이 아니다) */
   directoryPoints?: readonly DirectoryMapPoint[];
+  /** 바깥(순례코스 칸)과 교구 선택을 맞춘다 — 넘기지 않으면 지도 안에서만 관리한다 */
+  diocese?: string | null;
+  onDioceseChange?: (diocese: string | null) => void;
 }
 
 export function SearchResultsMap({
@@ -85,10 +88,18 @@ export function SearchResultsMap({
   onSelect,
   highlightDiocese = null,
   directoryPoints = [],
+  diocese: controlledDiocese,
+  onDioceseChange,
 }: SearchResultsMapProps) {
   const { t, language } = useSettings();
   /** 지도에서 누른 교구 — 떠오르고 설명 카드가 뜬다 (지시서 10호) */
-  const [diocese, setDiocese] = useState<string | null>(null);
+  const [innerDiocese, setInnerDiocese] = useState<string | null>(null);
+  const diocese = controlledDiocese !== undefined ? controlledDiocese : innerDiocese;
+  const setDiocese = (d: string | null | ((cur: string | null) => string | null)) => {
+    const next = typeof d === 'function' ? d(diocese) : d;
+    setInnerDiocese(next);
+    onDioceseChange?.(next);
+  };
   const cardRef = useRef<HTMLDivElement>(null);
   // 지도가 화면을 거의 채워 카드가 아래로 밀린다 — 교구를 고르면 카드가 보이게 그 칸만 내린다
   useEffect(() => {
@@ -140,7 +151,7 @@ export function SearchResultsMap({
       </div>
       <svg
         viewBox={VIEW_BOX}
-        className="h-auto w-full rounded-lg border border-app-border bg-[linear-gradient(180deg,#bfe0f3_0%,#a7d3ee_55%,#94c6e6_100%)]"
+        className="h-auto w-full rounded-lg border border-app-border bg-[#EEF2F6]"
         role="img"
         aria-label={fillPlaceholders(t('searchMapAria'), {
           total: pins.length,
@@ -152,6 +163,7 @@ export function SearchResultsMap({
           selected={diocese}
           onSelect={(d) => setDiocese((cur) => (cur === d ? null : d))}
           highlight={highlightDiocese}
+          calm
         />
 
         {/* 본당·공소 — 성지(원)와 모양부터 다른 작은 사각형, 올리브색 */}
