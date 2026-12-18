@@ -81,6 +81,8 @@ export interface HolySite {
  * 순례 코스 — 박해 사건·인물의 이야기 순서로 성지를 꿴 것.
  * Gronze(산티아고 가이드)의 "구간" 개념을 가져오되, 축은 지리가 아니라 이야기다.
  */
+import type { RouteSource, RouteWaypoint } from '@/features/routes/lib/route-extras';
+
 export interface PilgrimageRoute {
   id: string;
   slug: string;
@@ -89,6 +91,15 @@ export interface PilgrimageRoute {
   description: string | null;
   /** 경유지 수. 목록 화면에서만 채워진다. */
   stopCount: number | null;
+  /** 전국 순례길 확장(2026-12-19) — 지도 마커·소개·출처. 없으면 비어 있다 */
+  region?: string | null;
+  diocese?: string | null;
+  distanceKm?: number | null;
+  durationText?: string | null;
+  mapLat?: number | null;
+  mapLng?: number | null;
+  sources?: RouteSource[];
+  waypoints?: RouteWaypoint[];
 }
 
 /** 코스의 경유지 한 곳. 이 코스에서 이 성지가 갖는 의미를 note 로 갖는다. */

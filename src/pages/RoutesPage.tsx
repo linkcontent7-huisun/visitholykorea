@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Footprints } from 'lucide-react';
 import { paths } from '@/app/routes/paths';
@@ -7,10 +8,26 @@ import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Reveal } from '@/shared/components/ui/Reveal';
+import { RoutesMap } from '@/features/routes/components/RoutesMap';
 import {
   usePilgrimageRoutes,
   useLocalizedRoutes,
 } from '@/features/routes/hooks/use-pilgrimage-routes';
+
+/** 넓은 화면(lg, 1024px 이상)인지. 지도 옆 목록 배치에만 쓴다 */
+function useWideScreen(): boolean {
+  const [wide, setWide] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.('(min-width: 1024px)');
+    if (!mq) return;
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
 /**
  * 순례 코스 목록.
@@ -22,42 +39,103 @@ export default function RoutesPage() {
   const { t } = useSettings();
   const { data: routesRaw = [], isLoading } = usePilgrimageRoutes();
   const routes = useLocalizedRoutes(routesRaw);
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const wide = useWideScreen();
+  const [diocese, setDiocese] = useState<string | null>(null);
+  const shown = diocese ? routes.filter((r) => r.diocese === diocese) : routes;
+  const hasMap = routes.some((r) => r.mapLat != null && r.mapLng != null);
 
   return (
-    <PageContainer width="narrow" className="min-h-page pb-16">
+    <PageContainer
+      width={wide && view === 'map' ? 'default' : 'narrow'}
+      className="min-h-page pb-16"
+    >
       <PageHeader back title={t('routesTitle')} sub={t('routesSubtitle')} />
 
-      <div className="flex flex-col gap-3">
-        {isLoading && <LoadingSpinner label={t('routeLoading')} />}
-        {routes.map((route, i) => (
-          <Reveal key={route.id} index={i}>
-            <Link
-              to={paths.routeDetail(route.slug)}
-              className="group block rounded-lg border border-app-border bg-white p-5 transition-colors hover:border-brand-blue"
+      {hasMap && (
+        <div className="mb-4 grid grid-cols-2 gap-2" role="tablist">
+          {(['list', 'map'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={`min-h-11 rounded-lg border text-base font-bold ${
+                view === v
+                  ? 'border-brand-blue bg-brand-blue text-white'
+                  : 'border-app-border bg-white text-app-text'
+              }`}
             >
-              <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
-                <Footprints size={14} aria-hidden />
-                {route.stopCount != null && (
-                  <span>{fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}</span>
+              {t(v === 'list' ? 'routesTabList' : 'routesTabMap')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* 지도 보기: 폰은 지도 위·목록 아래 한 줄, 넓은 화면은 지도 왼쪽·목록 오른쪽(사장님 2026-12-19) */}
+      <div
+        className={
+          hasMap && view === 'map'
+            ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8'
+            : ''
+        }
+      >
+        {hasMap && view === 'map' && (
+          <div className="mb-6 lg:sticky lg:top-20 lg:mb-0">
+            <RoutesMap
+              routes={routes}
+              selectedDiocese={wide ? diocese : null}
+              onSelectDiocese={wide ? setDiocese : undefined}
+            />
+            <p className="mt-2 text-sm text-app-text-muted">{t('routesMapHint')}</p>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3">
+          {wide && hasMap && view === 'map' && diocese && (
+            <button
+              type="button"
+              onClick={() => setDiocese(null)}
+              className="min-h-11 rounded-lg border border-app-border bg-white px-4 text-left text-base font-bold text-brand-blue"
+            >
+              {diocese} ({shown.length}) ✕
+            </button>
+          )}
+          {isLoading && <LoadingSpinner label={t('routeLoading')} />}
+          {(wide && view === 'map' ? shown : routes).map((route, i) => (
+            <Reveal key={route.id} index={i}>
+              <Link
+                to={paths.routeDetail(route.slug)}
+                className="group block rounded-lg border border-app-border bg-white p-5 transition-colors hover:border-brand-blue"
+              >
+                <div className="mb-1 flex items-center gap-2 text-sm font-bold text-app-text-muted">
+                  <Footprints size={14} aria-hidden />
+                  {route.stopCount != null && route.stopCount > 0 && (
+                    <span>
+                      {fillPlaceholders(t('routeStopsCount'), { count: route.stopCount })}
+                    </span>
+                  )}
+                  {route.diocese && <span>{route.diocese}</span>}
+                </div>
+                <h2 className="mb-1 text-xl font-bold text-app-text group-hover:text-brand-blue">
+                  {route.title}
+                </h2>
+                {route.subtitle && (
+                  <p className="mb-3 text-base text-app-text-muted">{route.subtitle}</p>
                 )}
-              </div>
-              <h2 className="mb-1 text-xl font-bold text-app-text group-hover:text-brand-blue">
-                {route.title}
-              </h2>
-              {route.subtitle && (
-                <p className="mb-3 text-base text-app-text-muted">{route.subtitle}</p>
-              )}
-              {route.description && (
-                <p className="line-clamp-2 text-base leading-relaxed text-app-text-muted">
-                  {route.description}
-                </p>
-              )}
-              <div className="mt-4 flex items-center gap-1 text-base font-bold text-brand-blue">
-                {t('routeViewCourse')} <ChevronRight size={16} aria-hidden />
-              </div>
-            </Link>
-          </Reveal>
-        ))}
+                {route.description && (
+                  <p className="line-clamp-2 text-base leading-relaxed text-app-text-muted">
+                    {route.description}
+                  </p>
+                )}
+                <div className="mt-4 flex items-center gap-1 text-base font-bold text-brand-blue">
+                  {t('routeViewCourse')} <ChevronRight size={16} aria-hidden />
+                </div>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </PageContainer>
   );

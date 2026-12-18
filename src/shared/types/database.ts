@@ -186,6 +186,15 @@ export interface PilgrimageRouteRow {
   description: string | null;
   sort_order: number;
   created_at: string;
+  /** 2026-12-19 전국 순례길 확장(마이그레이션 전에는 없을 수 있어 모두 선택) */
+  region?: string | null;
+  diocese?: string | null;
+  distance_km?: number | null;
+  duration_text?: string | null;
+  map_lat?: number | null;
+  map_lng?: number | null;
+  sources?: unknown;
+  waypoints?: unknown;
 }
 
 export interface PilgrimageRouteSiteRow {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, Footprints, MapPin } from 'lucide-react';
+import { Check, Footprints, MapPin, ExternalLink } from 'lucide-react';
 import { paths } from '@/app/routes/paths';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -67,6 +67,8 @@ export default function RouteDetailPage() {
   }
 
   const route = translatedRoute;
+  // 지역·거리·경유지·출처는 번역 대상이 아니라 원본 코스에서 읽는다
+  const base = data.route;
   const episodes = toEpisodes(stops);
   const visitedIds = new Set(myStamps.map((s) => s.siteId));
   const visitedCount = countVisitedEpisodes(stops, visitedIds);
@@ -78,26 +80,71 @@ export default function RouteDetailPage() {
         <p className="text-base leading-relaxed text-app-text-muted">{route.description}</p>
       )}
 
+      {/* 전국 순례길 확장(2026-12-19): 지역·거리·시간 한 줄 */}
+      {(base.region || base.distanceKm != null || base.durationText) && (
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold text-brand-blue">
+          {base.region && <span>{base.region}</span>}
+          {base.distanceKm != null && (
+            <span>{fillPlaceholders(t('routeFactDistance'), { km: base.distanceKm })}</span>
+          )}
+          {base.durationText && <span>{base.durationText}</span>}
+        </p>
+      )}
+
+      {/* 성지 표에 없는 곳까지 포함한 «지나는 곳» — 경유지 성지가 따로 없는 순례길에서만 보인다 */}
+      {stops.length === 0 && (base.waypoints?.length ?? 0) > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-3 text-lg font-bold text-app-text">{t('routeWaypointsTitle')}</h2>
+          <ol className="space-y-2">
+            {base.waypoints?.map((w, i) => (
+              <li
+                key={`${i}-${w.name}`}
+                className="flex gap-3 rounded-lg border border-app-border bg-white p-3"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-blue text-sm font-extrabold text-white">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  {w.siteId ? (
+                    <Link
+                      to={paths.siteDetail(w.siteId)}
+                      className="font-bold text-brand-blue underline"
+                    >
+                      {w.name}
+                    </Link>
+                  ) : (
+                    <p className="font-bold text-app-text">{w.name}</p>
+                  )}
+                  {w.note && <p className="mt-0.5 text-sm text-app-text-muted">{w.note}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {/* 연재 진행도 — "몇 화에 기록을 남겼는가"다(방문 여부가 아니다, 사장님 확인 2026-09-18) */}
-      <div className="mt-5 rounded-lg border border-app-border bg-white p-4">
-        <div className="mb-2 flex items-center justify-between text-sm font-bold">
-          <span className="text-app-text">
-            {fillPlaceholders(t('routeTotalEpisodes'), { count: stops.length })} ·{' '}
-            {visitedCount > 0
-              ? fillPlaceholders(t('routeVisitedUpTo'), { count: visitedCount })
-              : t('routeNotStarted')}
-          </span>
-          <span className="tabular-nums text-app-text-muted">
-            {visitedCount} / {stops.length}
-          </span>
+      {stops.length > 0 && (
+        <div className="mt-5 rounded-lg border border-app-border bg-white p-4">
+          <div className="mb-2 flex items-center justify-between text-sm font-bold">
+            <span className="text-app-text">
+              {fillPlaceholders(t('routeTotalEpisodes'), { count: stops.length })} ·{' '}
+              {visitedCount > 0
+                ? fillPlaceholders(t('routeVisitedUpTo'), { count: visitedCount })
+                : t('routeNotStarted')}
+            </span>
+            <span className="tabular-nums text-app-text-muted">
+              {visitedCount} / {stops.length}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-app-panel">
+            <div
+              className="h-full rounded-full bg-brand-blue transition-[width] duration-500"
+              style={{ width: `${stops.length > 0 ? (visitedCount / stops.length) * 100 : 0}%` }}
+            />
+          </div>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-app-panel">
-          <div
-            className="h-full rounded-full bg-brand-blue transition-[width] duration-500"
-            style={{ width: `${stops.length > 0 ? (visitedCount / stops.length) * 100 : 0}%` }}
-          />
-        </div>
-      </div>
+      )}
 
       <ol className="py-6">
         {stops.map((stop, i) => {
@@ -173,6 +220,34 @@ export default function RouteDetailPage() {
           );
         })}
       </ol>
+
+      {/* 출처 — 참고한 공식 안내(2026-12-19 사장님: 순례길을 소개한 창 아래에 출처를 잘 표시) */}
+      {(base.sources?.length ?? 0) > 0 && (
+        <section className="mt-4 rounded-lg border border-app-border bg-app-panel p-4">
+          <h2 className="mb-1 text-base font-bold text-app-text">{t('routeSourcesTitle')}</h2>
+          <p className="mb-3 text-sm text-app-text-muted">{t('routeSourcesNote')}</p>
+          <ul className="space-y-2">
+            {base.sources?.map((src) => (
+              <li key={src.url}>
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center gap-2 text-sm font-bold text-brand-blue underline"
+                >
+                  <ExternalLink size={14} aria-hidden className="shrink-0" />
+                  <span className="break-all">{src.name}</span>
+                </a>
+                {src.checkedOn && (
+                  <p className="text-xs text-app-text-muted">
+                    {fillPlaceholders(t('routeCheckedOn'), { date: src.checkedOn })}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </PageContainer>
   );
 }

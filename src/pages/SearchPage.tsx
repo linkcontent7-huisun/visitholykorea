@@ -27,6 +27,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { DirectoryEntryCard } from '@/features/directory/components/DirectoryEntryCard';
+import { RoutesSidePanel } from '@/features/routes/components/RoutesSidePanel';
 import { SearchResultsMap } from '@/features/sites/components/SearchResultsMap';
 import { SiteThumbnail } from '@/features/sites/components/SiteThumbnail';
 import { Button } from '@/shared/components/ui/Button';
@@ -259,6 +260,9 @@ export default function SearchPage() {
     [directoryResults],
   );
 
+  // 지도에서 고른 교구 — 오른쪽 순례코스 목록과 짝(사장님 2026-12-19)
+  const [routeDiocese, setRouteDiocese] = useState<string | null>(null);
+
   const mapNode = (
     <SearchResultsMap
       sites={allSites}
@@ -269,6 +273,8 @@ export default function SearchPage() {
       // (사장님 지적, 2026-09-19) — 데스크톱(목록과 짝지어 스크롤하는 화면)에서만 누르게 한다.
       onSelect={wideView ? setSelectedId : undefined}
       directoryPoints={directoryPoints}
+      diocese={routeDiocese}
+      onDioceseChange={setRouteDiocese}
     />
   );
 
@@ -515,7 +521,12 @@ export default function SearchPage() {
       {wideView && (
         // 지도 아래에 교구 설명 카드가 붙으므로(지시서 10호) 화면보다 길어지면 이 칸만 스크롤한다 — 짧으면 가운데(my-auto)
         <div className="relative hidden flex-1 justify-center overflow-y-auto bg-app-bg p-10 lg:flex">
-          <div className="my-auto w-full max-w-[620px]">{mapNode}</div>
+          <div className="my-auto flex w-full max-w-[1020px] items-start justify-center gap-8">
+            <div className="w-full max-w-[620px] min-w-0 flex-1">{mapNode}</div>
+            <div className="hidden xl:block">
+              <RoutesSidePanel diocese={routeDiocese} onShowAll={() => setRouteDiocese(null)} />
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -16,6 +16,7 @@ import type {
 import type { PilgrimageRoute, PilgrimageRouteStop } from '@/shared/types/domain';
 import { toHolySite } from '@/features/sites/api/holy-sites.repository';
 import type { RouteTranslation } from '../lib/translated-route';
+import { parseRouteSources, parseRouteWaypoints } from '../lib/route-extras';
 
 function toRoute(row: PilgrimageRouteRow, stopCount?: number): PilgrimageRoute {
   return {
@@ -25,6 +26,14 @@ function toRoute(row: PilgrimageRouteRow, stopCount?: number): PilgrimageRoute {
     subtitle: row.subtitle,
     description: row.description,
     stopCount: stopCount ?? null,
+    region: row.region ?? null,
+    diocese: row.diocese ?? null,
+    distanceKm: row.distance_km ?? null,
+    durationText: row.duration_text ?? null,
+    mapLat: row.map_lat ?? null,
+    mapLng: row.map_lng ?? null,
+    sources: parseRouteSources(row.sources),
+    waypoints: parseRouteWaypoints(row.waypoints),
   };
 }
 
