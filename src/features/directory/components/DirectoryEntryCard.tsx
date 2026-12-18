@@ -1,4 +1,5 @@
 import { ChevronDown, ExternalLink, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { telHref } from '@/shared/lib/phone';
 import { useState } from 'react';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -32,6 +33,8 @@ export function DirectoryEntryCard({
   hideDistance = false,
   hideCategory = false,
   naverFirst = false,
+  siteHref,
+  emptyNote = false,
 }: {
   /** 반경 검색 결과(`NearbyPlace`, 거리 있음)든 검색 결과(`DirectoryEntry`)든 같은 줄로 그린다 */
   entry: DirectoryEntry | NearbyPlace;
@@ -46,6 +49,10 @@ export function DirectoryEntryCard({
   hideCategory?: boolean;
   /** 길찾기 단추에서 네이버지도를 맨 앞에(성지 상세 주변 성당 — 사장님 2026-12-05) */
   naverFirst?: boolean;
+  /** 같은 곳의 성지 상세 주소(`/sites/…`) — 있으면 «성지 상세 보기» 연결을 보여 준다(2026-12-18) */
+  siteHref?: string;
+  /** 안내(설명·미사 시간)가 비어 있으면 «준비 중» 한 줄을 보여 준다 — 검색 결과에서만 켠다(2026-12-18) */
+  emptyNote?: boolean;
 }) {
   const { t, language } = useSettings();
   const displayName = directoryDisplayName(entry, language);
@@ -96,6 +103,17 @@ export function DirectoryEntryCard({
           )}
         </div>
       </div>
+      {siteHref && (
+        <Link
+          to={siteHref}
+          className="mt-2 flex min-h-11 items-center gap-1 rounded-lg bg-brand-soft px-3 text-sm font-bold text-brand-blue"
+        >
+          {t('directorySiteLink')}
+        </Link>
+      )}
+      {!siteHref && !details && emptyNote && (
+        <p className="mt-2 text-sm text-app-text-muted">{t('directoryNoDetails')}</p>
+      )}
       {/* 본당 안내 — 접어 둔다. 목록이 길어지면 전화·길찾기를 찾기 어려워진다 */}
       {details && (
         <div className="mt-2">

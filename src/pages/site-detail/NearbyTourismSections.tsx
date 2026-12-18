@@ -28,6 +28,7 @@ export function NearbyTourismSections({ site }: { site: HolySite }) {
     data: facilityGroupsRaw = [],
     isFetching: facilitiesLoading,
     isError: facilitiesError,
+    refetch: retryFacilities,
   } = useNearbyFacilities(site.coordinates);
   const facilityGroups = facilityGroupsRaw.filter((g) => !HIDDEN_FACILITY_GROUPS.has(g.group));
   const { data: walkingCourses = [] } = useWalkingCoursesNear(site);
@@ -36,6 +37,24 @@ export function NearbyTourismSections({ site }: { site: HolySite }) {
     <>
       {/* 「주변 정보」 절은 「둘러볼 곳」(TourAPI 편의시설)과 장소 기준 걷기길만 남긴다.
             성지가 알려주는 주변(DB 큐레이션)과 근처 행사(TourAPI)는 화면에서 뺐다. */}
+      {/* 호출이 실패해도 소리 없이 사라지지 않게 — 안내와 «다시 시도»(2026-12-18, 폰에서 처음 호출이 429 로 실패하는 경우가 많았다) */}
+      {!facilitiesLoading && facilitiesError && (
+        <SquircleSurface
+          as="div"
+          borderColor="var(--color-app-border)"
+          borderDashed
+          className="bg-white p-5 text-base text-app-text-muted"
+        >
+          <p>{t('siteNearbyTourismError')}</p>
+          <button
+            type="button"
+            onClick={() => void retryFacilities()}
+            className="mt-3 flex min-h-11 items-center rounded-lg bg-brand-soft px-4 text-sm font-bold text-brand-blue"
+          >
+            {t('retry')}
+          </button>
+        </SquircleSurface>
+      )}
       {!facilitiesLoading && !facilitiesError && facilityGroups.length === 0 && (
         <SquircleSurface
           as="p"
