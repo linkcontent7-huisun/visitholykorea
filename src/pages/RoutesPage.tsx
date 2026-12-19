@@ -7,11 +7,13 @@ import { useSettings } from '@/shared/i18n/use-settings';
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { routeColor } from '@/features/routes/lib/route-colors';
 import { Reveal } from '@/shared/components/ui/Reveal';
 import { RoutesMap } from '@/features/routes/components/RoutesMap';
 import {
   usePilgrimageRoutes,
   useLocalizedRoutes,
+  useRoutePaths,
 } from '@/features/routes/hooks/use-pilgrimage-routes';
 
 /** 넓은 화면(lg, 1024px 이상)인지. 지도 옆 목록 배치에만 쓴다 */
@@ -39,6 +41,7 @@ export default function RoutesPage() {
   const { t } = useSettings();
   const { data: routesRaw = [], isLoading } = usePilgrimageRoutes();
   const routes = useLocalizedRoutes(routesRaw);
+  const { data: linePaths = {} } = useRoutePaths(routesRaw);
   const [view, setView] = useState<'list' | 'map'>('list');
   const wide = useWideScreen();
   const [diocese, setDiocese] = useState<string | null>(null);
@@ -85,15 +88,16 @@ export default function RoutesPage() {
           <div className="mb-6 lg:sticky lg:top-20 lg:mb-0">
             <RoutesMap
               routes={routes}
-              selectedDiocese={wide ? diocese : null}
-              onSelectDiocese={wide ? setDiocese : undefined}
+              paths={linePaths}
+              selectedDiocese={diocese}
+              onSelectDiocese={setDiocese}
             />
             <p className="mt-2 text-sm text-app-text-muted">{t('routesMapHint')}</p>
           </div>
         )}
 
         <div className="flex flex-col gap-3">
-          {wide && hasMap && view === 'map' && diocese && (
+          {hasMap && view === 'map' && diocese && (
             <button
               type="button"
               onClick={() => setDiocese(null)}
@@ -103,7 +107,7 @@ export default function RoutesPage() {
             </button>
           )}
           {isLoading && <LoadingSpinner label={t('routeLoading')} />}
-          {(wide && view === 'map' ? shown : routes).map((route, i) => (
+          {(view === 'map' ? shown : routes).map((route, i) => (
             <Reveal key={route.id} index={i}>
               <Link
                 to={paths.routeDetail(route.slug)}
@@ -119,8 +123,19 @@ export default function RoutesPage() {
                   {route.diocese && <span>{route.diocese}</span>}
                 </div>
                 <h2 className="mb-1 text-xl font-bold text-app-text group-hover:text-brand-blue">
+                  {/* 지도 선과 같은 색 표시 — 지역을 열었을 때 선이 있는 길만 */}
+                  {view === 'map' && diocese && (linePaths[route.id]?.length ?? 0) >= 2 && (
+                    <span
+                      aria-hidden
+                      className="mr-2 inline-block h-3 w-6 rounded-full align-middle"
+                      style={{ backgroundColor: routeColor(routes.indexOf(route)) }}
+                    />
+                  )}
                   {route.title}
                 </h2>
+                {view === 'map' && diocese && (linePaths[route.id]?.length ?? 0) < 2 && (
+                  <p className="mb-2 text-sm text-app-text-muted">{t('routesMapNoLine')}</p>
+                )}
                 {route.subtitle && (
                   <p className="mb-3 text-base text-app-text-muted">{route.subtitle}</p>
                 )}
