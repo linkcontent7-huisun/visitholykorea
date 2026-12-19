@@ -547,8 +547,8 @@ export default function SearchPage() {
       {/* ── 오른쪽(데스크톱 전용) 지도 ─────────────────────────────────── */}
       {wideView && (
         // 지도 아래에 교구 설명 카드가 붙으므로(지시서 10호) 화면보다 길어지면 이 칸만 스크롤한다 — 짧으면 가운데(my-auto)
-        <div className="relative hidden flex-1 justify-center overflow-y-auto bg-app-bg p-10 lg:flex">
-          <div className="my-auto flex w-full max-w-[1020px] items-start justify-center gap-8">
+        <div className="relative hidden flex-1 justify-start overflow-y-auto bg-app-bg p-6 lg:flex">
+          <div className="my-auto flex w-full max-w-[1020px] items-start justify-start gap-6">
             <div className="w-full max-w-[620px] min-w-0 flex-1">
               {useOsmMap ? (
                 <Suspense fallback={<div className="h-[620px]" />}>{osmNode}</Suspense>

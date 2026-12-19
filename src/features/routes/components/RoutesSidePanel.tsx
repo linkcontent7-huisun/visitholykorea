@@ -23,7 +23,10 @@ export function RoutesSidePanel({
   const shown = diocese ? routes.filter((r) => r.diocese === diocese) : routes;
 
   return (
-    <aside aria-label={t('routesTitle')} className="w-[340px] shrink-0">
+    <aside
+      aria-label={t('routesTitle')}
+      className="flex max-h-[calc(100dvh-72px-5rem)] w-[300px] shrink-0 flex-col"
+    >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold text-app-text">
           {diocese
@@ -48,23 +51,23 @@ export function RoutesSidePanel({
           {t('searchRoutesNone')}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="min-h-0 space-y-1.5 overflow-y-auto pr-1">
           {shown.map((r) => (
             <li key={r.id}>
               <Link
                 to={paths.routeDetail(r.slug)}
-                className="group block rounded-lg border border-app-border bg-white p-3 transition-colors hover:border-brand-blue"
+                className="group flex min-h-11 items-center gap-2 rounded-lg border border-app-border bg-white px-3 py-2 transition-colors hover:border-brand-blue"
               >
-                <p className="mb-0.5 flex items-center gap-1.5 text-xs font-bold text-app-text-muted">
-                  <Footprints size={12} aria-hidden />
-                  {r.diocese && <span>{localizeRegionName(r.diocese, language)}</span>}
-                  {r.distanceKm != null && <span>{r.distanceKm}km</span>}
-                </p>
-                <p className="flex items-center justify-between gap-2 text-base font-bold text-app-text group-hover:text-brand-blue">
-                  <span>{r.title}</span>
-                  <ChevronRight size={16} aria-hidden className="shrink-0" />
-                </p>
-                {r.subtitle && <p className="text-sm text-app-text-muted">{r.subtitle}</p>}
+                <Footprints size={14} aria-hidden className="shrink-0 text-app-text-muted" />
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-app-text group-hover:text-brand-blue">
+                  {r.title}
+                </span>
+                {r.distanceKm != null && (
+                  <span className="shrink-0 text-xs font-bold text-app-text-muted">
+                    {r.distanceKm}km
+                  </span>
+                )}
+                <ChevronRight size={16} aria-hidden className="shrink-0" />
               </Link>
             </li>
           ))}
