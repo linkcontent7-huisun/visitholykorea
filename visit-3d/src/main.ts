@@ -29,7 +29,7 @@ import { fetchSummary, lightCandle, isLoggedIn, guessCountry, flag, daysLeft, sh
 import { startBellGame } from './rites.ts';
 import { Points, PTS } from './points.ts';
 import { Nav } from './nav.ts';
-import { STATION_SCENES, STATION_VERSICLE } from './prayers.ts';
+import { STATION_SCENES, STATION_VERSICLE, RELIEF_ART_NOTE } from './prayers.ts';
 import { startGesture, crossProgress, CROSS_BEATS } from './avatars.ts';
 import { loadSite, type SiteData } from './sitemap/siteMap.ts';
 import { SPACES, INTENTIONS, GREETINGS, REACTS, REACT_LABEL, STATION_NAMES, CANDLE_TEXT_MAX, cleanCandleText, isSpaceId, siteHref, type SpaceId } from '../shared/spaces.ts';
@@ -479,7 +479,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     for (const ia of space.interactables) {
       if (ia.kind !== 'info' || !ia.body) continue;
       const sm = /^station(\d+)$/.exec(ia.id);
-      holos.push({ ia, on: false, title: ia.title, body: sm ? `${STATION_SCENES[Number(sm[1])] ?? ''}\n\n${STATION_VERSICLE}` : ia.body });
+      holos.push({ ia, on: false, title: ia.title, body: sm ? (space.id === 'daeheung' && Number(sm[1]) < 4 ? `※ AI가 새로 그린 그림 — 실제 부조와 다릅니다\n${STATION_SCENES[Number(sm[1])] ?? ''}\n\n${STATION_VERSICLE}\n\n※ ${RELIEF_ART_NOTE}` : `${STATION_SCENES[Number(sm[1])] ?? ''}\n\n${STATION_VERSICLE}`) : ia.body });
     }
     // 같은 자리에 겹쳐 서지 않게 출발점을 조금씩 흩는다
     player.place(space.spawn.pos.clone().add(new THREE.Vector3(space.entrance ? 0 : (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 2)), space.spawn.yaw);   // 입구 시작(대흥동)은 계단 정면 x=0 에서 시작 — 실시간 방에 들어간 경우만 아래에서 좌우로 흩는다(사장님 2026-12-18)
