@@ -25,7 +25,7 @@ export function RoutesSidePanel({
   return (
     <aside
       aria-label={t('routesTitle')}
-      className="flex max-h-[calc(100dvh-72px-5rem)] w-[300px] shrink-0 flex-col"
+      className="flex max-h-[calc(100dvh-72px-5rem)] w-[340px] shrink-0 flex-col"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold text-app-text">
