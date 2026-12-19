@@ -14,6 +14,7 @@ import { BackButton } from '@/shared/components/ui/BackButton';
 import { Button } from '@/shared/components/ui/Button';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { LanguagePicker } from '@/shared/i18n/LanguagePicker';
+import { useNoIndex } from '@/shared/hooks/use-noindex';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import naverIcon from '@/features/auth/assets/social/naver.svg';
@@ -22,6 +23,7 @@ import googleIcon from '@/features/auth/assets/social/google.svg';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  useNoIndex();
   const { t, language } = useSettings();
 
   const [isLogin, setIsLogin] = useState(true);
