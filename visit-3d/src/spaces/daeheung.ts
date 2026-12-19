@@ -15,6 +15,7 @@ import { box, cyl, extrude, shapeFrom } from '../geo.ts';
 import { textPanel } from '../textures.ts';
 import type { SiteData } from '../sitemap/siteMap.ts';
 import { Registry, pews, candleStand, floorPlate } from './props.ts';
+import { buildPrayerTree } from './prayer-tree.ts';
 import { SPACES, STATION_NAMES } from '../../shared/spaces.ts';
 import type { CandleRt, DoorRt, SpaceBuild, Station, WindowLight, Zone } from './types.ts';
 
@@ -446,6 +447,9 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
     { p: [MARY.x + 0.6, MARY.z + 3.6], sp: 'pine', h: 6.0 },
   ];
   for (const t of PINES) kit.add(cyl(0.24, 0.24, 2.4, 8), M.grass, { pos: [t.p[0], 1.2, t.p[1]], colliderOnly: true }); // 줄기 충돌(지나가지 못한다)
+
+  // ── 기도의 크리스마스 트리(사장님 12-19) — 성당 정문 왼쪽 앞마당. 오른쪽 성모동산과 마주 본다 ──
+  buildPrayerTree(kit, M, reg, v3(-16.0, 0, 9.5));
 
   // ── 성미술 안내 지점(B7) — 글은 설명글-초안 «성미술 안내»에서 Codex 가 확인한 것만(종탑 높이·성모상 높이·재현 작가·2층 20점 등은 뺌) ──
   const ART: [string, string, string, THREE.Vector3, THREE.Vector3, number][] = [
