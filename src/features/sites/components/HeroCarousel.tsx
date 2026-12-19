@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -34,7 +34,7 @@ export interface HeroSlide {
  *
  * 화면 첫 그림(LCP)이라 첫 장만 `fetchPriority="high"`, 나머지는 지연 로드.
  */
-export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
+export function HeroCarousel({ slides, overlay }: { slides: HeroSlide[]; overlay?: ReactNode }) {
   const { t } = useSettings();
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -119,7 +119,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div
         ref={trackRef}
         onScroll={onScroll}
-        className="no-scrollbar flex h-[320px] snap-x snap-mandatory overflow-x-auto lg:h-[520px]"
+        className="no-scrollbar flex h-[420px] snap-x snap-mandatory overflow-x-auto lg:h-[640px]"
       >
         {track.map((slide, i) => (
           <Link
@@ -180,6 +180,13 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           </Link>
         ))}
       </div>
+
+      {/* 사진 위에 얹는 것(홈 검색창). 사진을 누르면 성지로 가는 링크라서, 얹은 칸은 자기 자리만 눌리게 한다 */}
+      {overlay && (
+        <div className="pointer-events-none absolute inset-x-0 top-[26%] z-20 flex -translate-y-1/2 justify-center px-4">
+          {overlay}
+        </div>
+      )}
 
       {count > 1 && (
         <>
