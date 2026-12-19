@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { HolySite } from '@/shared/types/domain';
 import { dioceseGeoJson, dioceseLabelPoints } from '@/features/map/lib/diocese-geo';
 import { localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -28,39 +27,24 @@ const KOREA_VIEW: [[number, number], [number, number]] = [
 ];
 
 interface Props {
-  sites: HolySite[];
-  matchedIds: ReadonlySet<string>;
-  hasActiveSearch: boolean;
-  selectedId: string | null;
-  onSelect?: (siteId: string) => void;
   diocese: string | null;
   onDioceseChange: (diocese: string | null) => void;
   /** 지도를 못 만들 때(그래픽 가속 없음 등) 옛 그림 지도로 돌아가게 알린다 */
   onFail?: () => void;
 }
 
-export function SearchResultsOsmMap({
-  sites,
-  matchedIds,
-  hasActiveSearch,
-  selectedId,
-  onSelect,
-  diocese,
-  onDioceseChange,
-  onFail,
-}: Props) {
+export function SearchResultsOsmMap({ diocese, onDioceseChange, onFail }: Props) {
   const { language } = useSettings();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const whenReady = useRef<Array<() => void>>([]);
   const cb = useRef<{
-    onSelect?: (id: string) => void;
     onDioceseChange: (d: string | null) => void;
     diocese: string | null;
     onFail?: () => void;
-  }>({ onSelect, onDioceseChange, diocese, onFail });
-  cb.current = { onSelect, onDioceseChange, diocese, onFail };
+  }>({ onDioceseChange, diocese, onFail });
+  cb.current = { onDioceseChange, diocese, onFail };
 
   // 지도는 한 번만 만든다
   useEffect(() => {
@@ -127,33 +111,17 @@ export function SearchResultsOsmMap({
         source: 'dioceses',
         paint: { 'line-color': '#4a6fa5', 'line-width': 1.2, 'line-dasharray': [3, 2] },
       });
-      m.addSource('sites', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({
-        id: 'site-dots',
-        type: 'circle',
-        source: 'sites',
-        paint: {
-          'circle-radius': ['case', ['==', ['get', 'state'], 'matched'], 6, 4.5],
-          'circle-color': [
-            'match',
-            ['get', 'state'],
-            'matched',
-            '#1e3a8a',
-            'sel',
-            '#e8710a',
-            '#ffffff',
-          ],
-          'circle-stroke-color': '#1e3a8a',
-          'circle-stroke-width': ['case', ['==', ['get', 'state'], 'unmatched'], 0.8, 1.4],
-          'circle-opacity': ['case', ['==', ['get', 'state'], 'unmatched'], 0.45, 1],
-        },
-      });
       for (const p of dioceseLabelPoints()) {
         const el = document.createElement('div');
         el.dataset.diocese = p.diocese;
         el.className = 'osm-dio-label';
         el.style.cssText =
-          'font:700 13px/1 system-ui,sans-serif;color:#1e3a8a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none;white-space:nowrap';
+          'font:700 13px/1 system-ui,sans-serif;color:#1e3a8a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;cursor:pointer;padding:4px;white-space:nowrap';
+        // 서울처럼 작은 교구도 이름을 눌러 고를 수 있게 한다
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          cb.current.onDioceseChange(cb.current.diocese === p.diocese ? null : p.diocese);
+        });
         labels.push(
           new maplibregl.Marker({ element: el, offset: LABEL_OFFSET[p.diocese] ?? [0, 0] })
             .setLngLat(p.lngLat)
@@ -161,14 +129,9 @@ export function SearchResultsOsmMap({
         );
       }
       m.on('click', 'dio-fill', (e: maplibregl.MapLayerMouseEvent) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['site-dots'] }).length) return;
         const d = e.features?.[0]?.properties?.diocese as string | undefined;
         if (!d) return;
         cb.current.onDioceseChange(cb.current.diocese === d ? null : d);
-      });
-      m.on('click', 'site-dots', (e: maplibregl.MapLayerMouseEvent) => {
-        const id = e.features?.[0]?.properties?.id as string | undefined;
-        if (id) cb.current.onSelect?.(id);
       });
       m.on('mouseenter', 'dio-fill', () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', 'dio-fill', () => (m.getCanvas().style.cursor = ''));
@@ -182,40 +145,6 @@ export function SearchResultsOsmMap({
       ready.current = false;
     };
   }, []);
-
-  // 점 갱신
-  useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const apply = () => {
-      const src = m.getSource('sites') as maplibregl.GeoJSONSource | undefined;
-      src?.setData({
-        type: 'FeatureCollection',
-        features: sites
-          .filter((s) => s.coordinates.lat != null && s.coordinates.lng != null)
-          .map((s) => ({
-            type: 'Feature' as const,
-            properties: {
-              id: s.id,
-              state:
-                s.id === selectedId
-                  ? 'sel'
-                  : !hasActiveSearch
-                    ? 'default'
-                    : matchedIds.has(s.id)
-                      ? 'matched'
-                      : 'unmatched',
-            },
-            geometry: {
-              type: 'Point' as const,
-              coordinates: [s.coordinates.lng, s.coordinates.lat],
-            },
-          })),
-      });
-    };
-    if (ready.current) apply();
-    else whenReady.current.push(apply);
-  }, [sites, matchedIds, hasActiveSearch, selectedId]);
 
   // 고른 교구 표시
   useEffect(() => {
