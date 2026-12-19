@@ -153,22 +153,33 @@ export function SearchResultsOsmMap({
         el.dataset.diocese = p.diocese;
         el.className = 'osm-dio-label';
         el.style.cssText =
-          'font:700 13px/1 system-ui,sans-serif;color:#1e3a8a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none;white-space:nowrap';
+          'font:700 13px/1 system-ui,sans-serif;color:#1e3a8a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;cursor:pointer;padding:4px;white-space:nowrap';
+        // 서울처럼 작은 교구도 이름을 눌러 고를 수 있게 한다
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          cb.current.onDioceseChange(cb.current.diocese === p.diocese ? null : p.diocese);
+        });
         labels.push(
           new maplibregl.Marker({ element: el, offset: LABEL_OFFSET[p.diocese] ?? [0, 0] })
             .setLngLat(p.lngLat)
             .addTo(m),
         );
       }
+      // 점이 빽빽한 곳(서울 등)에서는 점이 교구 클릭을 가로채지 않게 한다 —
+      // 검색에 맞는(matched) 점을 정확히 눌렀을 때만 점을 고르고, 그 밖은 교구를 고른다.
+      const hitMatched = (point: maplibregl.PointLike) =>
+        m
+          .queryRenderedFeatures(point, { layers: ['site-dots'] })
+          .find((f) => f.properties?.state === 'matched');
       m.on('click', 'dio-fill', (e: maplibregl.MapLayerMouseEvent) => {
-        if (m.queryRenderedFeatures(e.point, { layers: ['site-dots'] }).length) return;
+        const hit = hitMatched(e.point);
+        if (hit) {
+          cb.current.onSelect?.(hit.properties?.id as string);
+          return;
+        }
         const d = e.features?.[0]?.properties?.diocese as string | undefined;
         if (!d) return;
         cb.current.onDioceseChange(cb.current.diocese === d ? null : d);
-      });
-      m.on('click', 'site-dots', (e: maplibregl.MapLayerMouseEvent) => {
-        const id = e.features?.[0]?.properties?.id as string | undefined;
-        if (id) cb.current.onSelect?.(id);
       });
       m.on('mouseenter', 'dio-fill', () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', 'dio-fill', () => (m.getCanvas().style.cursor = ''));
