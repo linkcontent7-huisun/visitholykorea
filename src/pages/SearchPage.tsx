@@ -298,11 +298,6 @@ export default function SearchPage() {
         onClose={() => setRouteDiocese(null)}
       />
       <SearchResultsOsmMap
-        sites={allSites}
-        matchedIds={matchedIds}
-        hasActiveSearch={active}
-        selectedId={selectedId}
-        onSelect={wideView ? setSelectedId : undefined}
         diocese={routeDiocese}
         onDioceseChange={setRouteDiocese}
         onFail={() => setOsmFailed(true)}

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { HolySite } from '@/shared/types/domain';
 import { dioceseGeoJson, dioceseLabelPoints } from '@/features/map/lib/diocese-geo';
 import { localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -28,39 +27,24 @@ const KOREA_VIEW: [[number, number], [number, number]] = [
 ];
 
 interface Props {
-  sites: HolySite[];
-  matchedIds: ReadonlySet<string>;
-  hasActiveSearch: boolean;
-  selectedId: string | null;
-  onSelect?: (siteId: string) => void;
   diocese: string | null;
   onDioceseChange: (diocese: string | null) => void;
   /** 지도를 못 만들 때(그래픽 가속 없음 등) 옛 그림 지도로 돌아가게 알린다 */
   onFail?: () => void;
 }
 
-export function SearchResultsOsmMap({
-  sites,
-  matchedIds,
-  hasActiveSearch,
-  selectedId,
-  onSelect,
-  diocese,
-  onDioceseChange,
-  onFail,
-}: Props) {
+export function SearchResultsOsmMap({ diocese, onDioceseChange, onFail }: Props) {
   const { language } = useSettings();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const whenReady = useRef<Array<() => void>>([]);
   const cb = useRef<{
-    onSelect?: (id: string) => void;
     onDioceseChange: (d: string | null) => void;
     diocese: string | null;
     onFail?: () => void;
-  }>({ onSelect, onDioceseChange, diocese, onFail });
-  cb.current = { onSelect, onDioceseChange, diocese, onFail };
+  }>({ onDioceseChange, diocese, onFail });
+  cb.current = { onDioceseChange, diocese, onFail };
 
   // 지도는 한 번만 만든다
   useEffect(() => {
@@ -127,27 +111,6 @@ export function SearchResultsOsmMap({
         source: 'dioceses',
         paint: { 'line-color': '#4a6fa5', 'line-width': 1.2, 'line-dasharray': [3, 2] },
       });
-      m.addSource('sites', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({
-        id: 'site-dots',
-        type: 'circle',
-        source: 'sites',
-        paint: {
-          'circle-radius': ['case', ['==', ['get', 'state'], 'matched'], 6, 4.5],
-          'circle-color': [
-            'match',
-            ['get', 'state'],
-            'matched',
-            '#1e3a8a',
-            'sel',
-            '#e8710a',
-            '#ffffff',
-          ],
-          'circle-stroke-color': '#1e3a8a',
-          'circle-stroke-width': ['case', ['==', ['get', 'state'], 'unmatched'], 0.8, 1.4],
-          'circle-opacity': ['case', ['==', ['get', 'state'], 'unmatched'], 0.45, 1],
-        },
-      });
       for (const p of dioceseLabelPoints()) {
         const el = document.createElement('div');
         el.dataset.diocese = p.diocese;
@@ -165,18 +128,7 @@ export function SearchResultsOsmMap({
             .addTo(m),
         );
       }
-      // 점이 빽빽한 곳(서울 등)에서는 점이 교구 클릭을 가로채지 않게 한다 —
-      // 검색에 맞는(matched) 점을 정확히 눌렀을 때만 점을 고르고, 그 밖은 교구를 고른다.
-      const hitMatched = (point: maplibregl.PointLike) =>
-        m
-          .queryRenderedFeatures(point, { layers: ['site-dots'] })
-          .find((f) => f.properties?.state === 'matched');
       m.on('click', 'dio-fill', (e: maplibregl.MapLayerMouseEvent) => {
-        const hit = hitMatched(e.point);
-        if (hit) {
-          cb.current.onSelect?.(hit.properties?.id as string);
-          return;
-        }
         const d = e.features?.[0]?.properties?.diocese as string | undefined;
         if (!d) return;
         cb.current.onDioceseChange(cb.current.diocese === d ? null : d);
@@ -193,40 +145,6 @@ export function SearchResultsOsmMap({
       ready.current = false;
     };
   }, []);
-
-  // 점 갱신
-  useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const apply = () => {
-      const src = m.getSource('sites') as maplibregl.GeoJSONSource | undefined;
-      src?.setData({
-        type: 'FeatureCollection',
-        features: sites
-          .filter((s) => s.coordinates.lat != null && s.coordinates.lng != null)
-          .map((s) => ({
-            type: 'Feature' as const,
-            properties: {
-              id: s.id,
-              state:
-                s.id === selectedId
-                  ? 'sel'
-                  : !hasActiveSearch
-                    ? 'default'
-                    : matchedIds.has(s.id)
-                      ? 'matched'
-                      : 'unmatched',
-            },
-            geometry: {
-              type: 'Point' as const,
-              coordinates: [s.coordinates.lng, s.coordinates.lat],
-            },
-          })),
-      });
-    };
-    if (ready.current) apply();
-    else whenReady.current.push(apply);
-  }, [sites, matchedIds, hasActiveSearch, selectedId]);
 
   // 고른 교구 표시
   useEffect(() => {
