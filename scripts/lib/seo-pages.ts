@@ -412,7 +412,9 @@ export function homeBodyHtml(routes: readonly Pick<SeoRoute, 'slug' | 'title'>[]
     (r) => `<li><a href="/region/${encodeURIComponent(r)}">${escapeHtml(r)} 성지순례</a></li>`,
   ).join('');
   const routeLinks = routes
-    .map((r) => `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`)
+    .map(
+      (r) => `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`,
+    )
     .join('');
   return [
     '<h1>비지트홀리코리아 — 한국 천주교 성지순례</h1>',
@@ -452,7 +454,10 @@ export function toolPageMeta(
   const links =
     kind === 'routes' && routes.length
       ? `<ul>${routes
-          .map((r) => `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`)
+          .map(
+            (r) =>
+              `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`,
+          )
           .join('')}</ul>`
       : kind === 'search'
         ? `<ul>${REGIONS.map((r) => `<li><a href="/region/${encodeURIComponent(r)}">${escapeHtml(r)}</a></li>`).join('')}</ul>`
@@ -481,15 +486,24 @@ export function loginMeta(): PageMeta {
     title: '로그인 | Visit Holy Korea',
     description: '비지트홀리코리아 로그인',
     image: ogCardUrl('비지트홀리코리아', '로그인'),
-    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: '로그인', inLanguage: 'ko' },
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: '로그인',
+      inLanguage: 'ko',
+    },
     bodyHtml: '',
     noindex: true,
   };
 }
 
 /** `/llms.txt` — AI 검색기가 읽는 글 파일. 화면 문구와 DB 에서 확인된 사실만 쓴다(미사 시간 등 바뀌는 값은 넣지 않는다) */
-export function llmsTxt(info: { siteCount: number; routes: readonly Pick<SeoRoute, 'slug' | 'title'>[] }): string {
-  const page = (path: string, name: string, note: string) => `- [${name}](${SITE_ORIGIN}${path}): ${note}`;
+export function llmsTxt(info: {
+  siteCount: number;
+  routes: readonly Pick<SeoRoute, 'slug' | 'title'>[];
+}): string {
+  const page = (path: string, name: string, note: string) =>
+    `- [${name}](${SITE_ORIGIN}${path}): ${note}`;
   return [
     '# 비지트홀리코리아 (Visit Holy Korea)',
     '',
@@ -503,13 +517,22 @@ export function llmsTxt(info: { siteCount: number; routes: readonly Pick<SeoRout
     page('/faq', '자주 묻는 질문', '이용 방법 문답'),
     '',
     '## 지역별 성지',
-    ...REGIONS.map((r) => page(`/region/${encodeURIComponent(r)}`, `${r} 성지순례`, `${r} 지역 성지 목록`)),
+    ...REGIONS.map((r) =>
+      page(`/region/${encodeURIComponent(r)}`, `${r} 성지순례`, `${r} 지역 성지 목록`),
+    ),
     '',
     ...(info.routes.length
-      ? ['## 순례 코스', ...info.routes.map((r) => page(`/routes/${encodeURIComponent(r.slug)}`, r.title, '순례 코스')), '']
+      ? [
+          '## 순례 코스',
+          ...info.routes.map((r) =>
+            page(`/routes/${encodeURIComponent(r.slug)}`, r.title, '순례 코스'),
+          ),
+          '',
+        ]
       : []),
     '## 이용 안내',
-    '- 각 성지 상세 주소는 `/sites/<id>` 입니다. 전체 목록은 sitemap.xml 을 보세요: ' + `${SITE_ORIGIN}/sitemap.xml`,
+    '- 각 성지 상세 주소는 `/sites/<id>` 입니다. 전체 목록은 sitemap.xml 을 보세요: ' +
+      `${SITE_ORIGIN}/sitemap.xml`,
     '- 미사 시간·연락처는 바뀔 수 있으니 방문 전에 각 성지의 공식 안내를 확인하세요.',
     '',
   ].join('\n');
