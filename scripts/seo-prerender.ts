@@ -18,6 +18,10 @@ import {
   cardMeta,
   faqMeta,
   guideMeta,
+  homeBodyHtml,
+  llmsTxt,
+  loginMeta,
+  organizationJsonLd,
   regionMeta,
   renderPage,
   robotsTxt,
@@ -25,6 +29,7 @@ import {
   siteMeta,
   sitemapXml,
   SITE_ORIGIN,
+  toolPageMeta,
   ogCardUrl,
   type SeoRoute,
   type SeoSite,
@@ -64,13 +69,22 @@ async function main() {
   // 첫 화면·그 밖의 주소에도 공유 미리보기 그림을 단다(v7.0) — 전에는 og:image 가 아예 없어 카톡에 글자만 떴다.
   const homeImage = `  <meta property="og:image" content="${ogCardUrl('비지트홀리코리아', '길 위에서 나를 만나는 성지순례')}" />\n`;
   write('spa.html', template.replace('</head>', `${homeImage}  </head>`));
-  write(
-    'index.html',
-    template.replace(
-      '</head>',
-      `  <link rel="canonical" href="${SITE_ORIGIN}/" />\n${homeImage}  </head>`,
-    ),
-  );
+  // 첫 화면 HTML — 소개 문단·내부 링크 본문과 Organization 구조화 데이터를 넣는다. 코스 목록은 DB 를 읽은 뒤 다시 쓴다.
+  const orgLd = `<script type="application/ld+json">${JSON.stringify(organizationJsonLd()).replace(/</g, '\\u003c')}</script>\n`;
+  const writeHome = (routes: { slug: string; title: string }[] = []) =>
+    write(
+      'index.html',
+      template
+        .replace(
+          '</head>',
+          `  <link rel="canonical" href="${SITE_ORIGIN}/" />\n${homeImage}  ${orgLd}  </head>`,
+        )
+        .replace('<div id="root"></div>', `<div id="root">${homeBodyHtml(routes)}</div>`),
+    );
+  writeHome();
+  // 로그인은 검색에 나올 필요가 없다 — noindex 첫 HTML
+  const login = loginMeta();
+  write(join(login.path, 'index.html'), renderPage(template, login));
 
   // 공유받은 세례명 카드 — 메신저가 주소를 읽어 카드 그림·제목을 미리보기로 띄우게 한다. DB 가 필요 없어 먼저 쓴다.
   let cards = 0;
@@ -127,9 +141,13 @@ async function main() {
     ...routes.map(routeMeta),
     guideMeta(),
     ...REGIONS.map((r) => regionMeta(r, sites)),
+    // 기능 화면 4곳 — 전에는 첫 화면과 같은 제목·설명이었다(2026-12-19 점검)
+    ...(['search', 'routes', 'nearby', 'compass'] as const).map((k) => toolPageMeta(k, routes)),
   ]) {
     write(join(meta.path, 'index.html'), renderPage(template, meta));
   }
+  writeHome(routes);
+  write('llms.txt', llmsTxt({ siteCount: sites.length, routes }));
 
   const paths = [
     '/',
@@ -142,11 +160,11 @@ async function main() {
     ...REGIONS.map((r) => `/region/${r}`),
     ...routes.map((r) => `/routes/${r.slug}`),
     ...sites.map((s) => `/sites/${s.id}`),
-    // 세례명 카드는 한국어·영어만 신고한다 — 나머지 4개 언어는 HTML 은 있지만 같은 그림·짧은 글이 반복돼
-    // 검색엔진에 비슷한 쪽 600개를 더 내미는 꼴이 된다(2026-11-21 지시서 3호, 개발클로드 판단)
-    ...BAPTISM_NAMES.flatMap((c) => [`/card/ko/${c.slug}`, `/card/en/${c.slug}`]),
+    // 세례명 카드(468개)는 sitemap 에서 뺐다(2026-12-20 사장님 승낙) — 성지 213곳이 신호의 대부분이 되게.
+    // 카드 페이지 HTML 은 그대로 있어 공유 링크 미리보기는 계속 된다.
   ];
-  write('sitemap.xml', sitemapXml(paths));
+  // 모든 주소에 같은 «빌드한 날»을 단다 — 주소별 실제 수정일은 아니다
+  write('sitemap.xml', sitemapXml(paths, new Date().toISOString().slice(0, 10)));
   console.log(
     `[seo] 성지 ${sites.length}곳 · 코스 ${routes.length}개 HTML, sitemap ${paths.length}개 주소`,
   );

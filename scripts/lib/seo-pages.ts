@@ -12,7 +12,7 @@ import { cardLanguage } from '../../src/features/baptism-card/lib/card-image.ts'
 import { GUIDE } from '../../src/pages/content/guide.ts';
 import { DICTIONARY, fillPlaceholders } from '../../src/shared/i18n/dictionary.ts';
 import { haversineKm } from '../../src/shared/lib/geo.ts';
-import { REGION_COORDS, type Region } from '../../src/shared/lib/regions.ts';
+import { REGIONS, REGION_COORDS, type Region } from '../../src/shared/lib/regions.ts';
 
 export const SITE_ORIGIN = 'https://visitholykorea.com';
 
@@ -62,6 +62,8 @@ export interface PageMeta {
   bodyHtml: string;
   /** `<html lang>` — 없으면 index.html 의 ko 그대로. 영어 카드가 ko 로 신고되지 않게 */
   lang?: string;
+  /** true 면 검색 결과에서 빼 달라는 표시(robots noindex)를 달고 canonical 은 달지 않는다 — 로그인 같은 곳 */
+  noindex?: boolean;
 }
 
 export function escapeHtml(s: string): string {
@@ -354,7 +356,9 @@ export function renderPage(template: string, meta: PageMeta): string {
   // JSON 안의 "</script>" 가 태그를 닫지 않게 < 를 유니코드 이스케이프한다
   const ld = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
   const extraHead = [
-    `<link rel="canonical" href="${url}" />`,
+    ...(meta.noindex
+      ? [`<meta name="robots" content="noindex" />`]
+      : [`<link rel="canonical" href="${url}" />`]),
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
     `<script type="application/ld+json">${ld}</script>`,
@@ -371,13 +375,142 @@ export function renderPage(template: string, meta: PageMeta): string {
   return out;
 }
 
-export function sitemapXml(paths: string[]): string {
+/**
+ * sitemap.xml. `lastmod`(YYYY-MM-DD)를 주면 모든 주소에 같은 날짜를 단다 — 빌드 때마다 DB 에서 새로 만든
+ * 페이지이므로 «이 날짜 기준 최신»이라는 뜻이다. 주소별 실제 수정일은 아니다.
+ */
+export function sitemapXml(paths: string[], lastmod?: string): string {
+  const mod = lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : '';
   const urls = paths
-    .map((p) => `  <url><loc>${escapeHtml(`${SITE_ORIGIN}${encodeURI(p)}`)}</loc></url>`)
+    .map((p) => `  <url><loc>${escapeHtml(`${SITE_ORIGIN}${encodeURI(p)}`)}</loc>${mod}</url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
 export function robotsTxt(): string {
   return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /account\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+}
+
+/** 사이트(단체) 구조화 데이터 — 검색기가 «비지트홀리코리아»가 하나의 서비스임을 알게 한다. sameAs(공식 SNS)는 확인된 주소가 생기면 넣는다 */
+export function organizationJsonLd(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: '비지트홀리코리아',
+    alternateName: ['Visit Holy Korea', '비지트 홀리 코리아'],
+    url: `${SITE_ORIGIN}/`,
+    logo: `${SITE_ORIGIN}/logo.png`,
+  };
+}
+
+/**
+ * 첫 화면의 크롤러용 본문 — 자바스크립트를 안 돌리는 검색기가 «무엇을 하는 곳이고 어디로 이어지는지» 읽게 한다.
+ * 앱이 뜨면 React 가 이 자리를 덮어쓰므로 화면 모양은 바뀌지 않는다. 코스 목록은 DB 를 읽은 뒤에만 들어간다.
+ */
+export function homeBodyHtml(routes: readonly Pick<SeoRoute, 'slug' | 'title'>[] = []): string {
+  const regionLinks = REGIONS.map(
+    (r) => `<li><a href="/region/${encodeURIComponent(r)}">${escapeHtml(r)} 성지순례</a></li>`,
+  ).join('');
+  const routeLinks = routes
+    .map((r) => `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`)
+    .join('');
+  return [
+    '<h1>비지트홀리코리아 — 한국 천주교 성지순례</h1>',
+    '<p>한국 천주교 성지 200여 곳의 위치와 이야기를 지도에서 찾고, 가까운 성지와 순례 코스를 고를 수 있는 성지순례 안내입니다.</p>',
+    '<ul>',
+    '<li><a href="/search">성지 찾기</a></li>',
+    '<li><a href="/nearby">내 주변 성지</a></li>',
+    '<li><a href="/routes">성지순례 코스</a></li>',
+    '<li><a href="/compass">오늘의 성지 일정</a></li>',
+    '<li><a href="/guide">성지순례 처음 가는 법</a></li>',
+    '<li><a href="/faq">자주 묻는 질문</a></li>',
+    '</ul>',
+    '<h2>지역별 성지</h2>',
+    `<ul>${regionLinks}</ul>`,
+    routeLinks ? `<h2>순례 코스</h2><ul>${routeLinks}</ul>` : '',
+  ].join('');
+}
+
+/** 화면은 있지만 성지처럼 DB 글이 없는 «기능 화면» 4곳의 제목·설명·본문. 글은 화면의 한국어 문구를 그대로 쓴다 */
+export function toolPageMeta(
+  kind: 'search' | 'routes' | 'nearby' | 'compass',
+  routes: readonly Pick<SeoRoute, 'slug' | 'title'>[] = [],
+): PageMeta {
+  const heading = {
+    search: DICTIONARY.searchPageTitle.ko,
+    routes: '성지순례 코스',
+    nearby: '내 주변 성지·성당·공소',
+    compass: DICTIONARY.compassTitle.ko,
+  }[kind];
+  const description = {
+    search: '지역이나 이름으로 한국 천주교 성지를 찾아 지도와 목록으로 볼 수 있어요.',
+    routes: '여러 성지를 이어서 걷는 천주교 성지순례 코스를 모았어요.',
+    nearby: DICTIONARY.nearbyEntrySub.ko,
+    compass: DICTIONARY.compassSub.ko,
+  }[kind];
+  const path = `/${kind}`;
+  const links =
+    kind === 'routes' && routes.length
+      ? `<ul>${routes
+          .map((r) => `<li><a href="/routes/${encodeURIComponent(r.slug)}">${escapeHtml(r.title)}</a></li>`)
+          .join('')}</ul>`
+      : kind === 'search'
+        ? `<ul>${REGIONS.map((r) => `<li><a href="/region/${encodeURIComponent(r)}">${escapeHtml(r)}</a></li>`).join('')}</ul>`
+        : '';
+  return {
+    path,
+    title: `${heading} | ${kind === 'routes' ? '천주교 성지순례 · 비지트홀리코리아' : 'Visit Holy Korea'}`,
+    description,
+    image: ogCardUrl(heading, '비지트홀리코리아'),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: heading,
+      description,
+      inLanguage: 'ko',
+      url: `${SITE_ORIGIN}${path}`,
+    },
+    bodyHtml: `<h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>${links}`,
+  };
+}
+
+/** `/login` — 검색에 나올 필요가 없는 화면. noindex 를 단 첫 HTML 을 따로 둔다(앱이 뜨면 화면은 그대로) */
+export function loginMeta(): PageMeta {
+  return {
+    path: '/login',
+    title: '로그인 | Visit Holy Korea',
+    description: '비지트홀리코리아 로그인',
+    image: ogCardUrl('비지트홀리코리아', '로그인'),
+    jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: '로그인', inLanguage: 'ko' },
+    bodyHtml: '',
+    noindex: true,
+  };
+}
+
+/** `/llms.txt` — AI 검색기가 읽는 글 파일. 화면 문구와 DB 에서 확인된 사실만 쓴다(미사 시간 등 바뀌는 값은 넣지 않는다) */
+export function llmsTxt(info: { siteCount: number; routes: readonly Pick<SeoRoute, 'slug' | 'title'>[] }): string {
+  const page = (path: string, name: string, note: string) => `- [${name}](${SITE_ORIGIN}${path}): ${note}`;
+  return [
+    '# 비지트홀리코리아 (Visit Holy Korea)',
+    '',
+    `> 한국 천주교 성지 ${info.siteCount}곳의 위치·이야기·순례 코스를 한곳에서 찾는 성지순례 안내 서비스. 대표 주소 ${SITE_ORIGIN}/`,
+    '',
+    '## 주요 페이지',
+    page('/search', '성지 찾기', '지역·이름으로 성지 검색'),
+    page('/nearby', '내 주변 성지', '현재 위치에서 가까운 성지·성당·공소'),
+    page('/routes', '성지순례 코스', '성지를 이어 걷는 순례 코스'),
+    page('/guide', '성지순례 처음 가는 법', '준비·미사 시간 확인·예절 안내'),
+    page('/faq', '자주 묻는 질문', '이용 방법 문답'),
+    '',
+    '## 지역별 성지',
+    ...REGIONS.map((r) => page(`/region/${encodeURIComponent(r)}`, `${r} 성지순례`, `${r} 지역 성지 목록`)),
+    '',
+    ...(info.routes.length
+      ? ['## 순례 코스', ...info.routes.map((r) => page(`/routes/${encodeURIComponent(r.slug)}`, r.title, '순례 코스')), '']
+      : []),
+    '## 이용 안내',
+    '- 각 성지 상세 주소는 `/sites/<id>` 입니다. 전체 목록은 sitemap.xml 을 보세요: ' + `${SITE_ORIGIN}/sitemap.xml`,
+    '- 미사 시간·연락처는 바뀔 수 있으니 방문 전에 각 성지의 공식 안내를 확인하세요.',
+    '',
+  ].join('\n');
 }

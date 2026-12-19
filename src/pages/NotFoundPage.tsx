@@ -3,10 +3,12 @@ import { paths } from '@/app/routes/paths';
 import { ButtonLink } from '@/shared/components/ui/Button';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
+import { useNoIndex } from '@/shared/hooks/use-noindex';
 import { useSettings } from '@/shared/i18n/use-settings';
 
 export default function NotFoundPage() {
   const { t } = useSettings();
+  useNoIndex();
   return (
     <PageContainer
       width="narrow"
