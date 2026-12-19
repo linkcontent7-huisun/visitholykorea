@@ -34,7 +34,11 @@ function readStoredLanguage(): Language {
       : navigator.languages?.length
         ? navigator.languages
         : [navigator.language];
-  return resolveInitialLanguage(raw, browserLanguages);
+  return resolveInitialLanguage(
+    raw,
+    browserLanguages,
+    typeof navigator !== 'undefined' && isAutomatedVisitor(navigator.userAgent),
+  );
 }
 
 /**

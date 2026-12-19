@@ -36,3 +36,16 @@ describe('languageFromSearch — 3D 에서 넘어온 ?lang=', () => {
     expect(languageFromSearch('?lang=xx')).toBeNull();
   });
 });
+
+describe('resolveInitialLanguage — 검색 로봇', () => {
+  it('저장된 언어가 없는 로봇은 브라우저 언어와 상관없이 한국어로 시작한다', () => {
+    expect(resolveInitialLanguage(null, ['en-US'], true)).toBe('ko');
+    expect(resolveInitialLanguage(null, [], true)).toBe('ko');
+  });
+  it('저장된 언어가 있으면 로봇이어도 그대로 둔다', () => {
+    expect(resolveInitialLanguage('en', ['ko-KR'], true)).toBe('en');
+  });
+  it('사람(로봇 아님)은 지금처럼 브라우저 언어를 따른다', () => {
+    expect(resolveInitialLanguage(null, ['en-US'], false)).toBe('en');
+  });
+});

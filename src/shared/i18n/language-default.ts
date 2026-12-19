@@ -22,10 +22,13 @@ export function isAutomatedVisitor(userAgent: string): boolean {
 export function resolveInitialLanguage(
   stored: string | null,
   browserLanguages: readonly string[],
+  automated = false,
 ): Language {
   if (isLanguage(stored)) {
     return ENABLED_LANGUAGES.includes(stored) ? stored : 'en';
   }
+  // 검색 로봇은 미국 IP·언어 헤더 없이 와서 영어로 색인됐다(2026-12-19 검색 노출 점검). 저장된 선택이 없을 때만 한국어로 시작한다.
+  if (automated) return 'ko';
   const first = browserLanguages.find(Boolean)?.toLowerCase() ?? '';
   return ENABLED_LANGUAGES.find((lang) => first.startsWith(lang)) ?? 'en';
 }
