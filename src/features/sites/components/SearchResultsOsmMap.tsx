@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { dioceseGeoJson, dioceseLabelPoints } from '@/features/map/lib/diocese-geo';
+import { dioceseBounds, dioceseGeoJson, dioceseLabelPoints } from '@/features/map/lib/diocese-geo';
 import { localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
 
@@ -157,6 +157,9 @@ export function SearchResultsOsmMap({ diocese, onDioceseChange, onFail }: Props)
     if (!m) return;
     const apply = () => {
       m.setFilter('dio-sel', ['==', 'diocese', diocese ?? '']);
+      // 교구를 누르면 그 교구로 확대, 선택을 풀면 전국으로 돌아간다(사장님 2026-12-19)
+      const box = diocese ? dioceseBounds(diocese) : null;
+      m.fitBounds(box ?? KOREA_VIEW, { padding: box ? 28 : 8, duration: 600, maxZoom: 11 });
       for (const el of document.querySelectorAll<HTMLElement>('.osm-dio-label')) {
         el.textContent = localizeRegionName(el.dataset.diocese ?? '', language);
         el.style.opacity = !diocese || el.dataset.diocese === diocese ? '1' : '0.45';

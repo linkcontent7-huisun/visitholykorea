@@ -59,6 +59,30 @@ export function dioceseGeoJson() {
   };
 }
 
+/** 한 교구의 경계 상자 [[서, 남], [동, 북]] — 교구를 눌렀을 때 그 교구로 지도를 확대하는 데 쓴다 */
+export function dioceseBounds(name: string): [[number, number], [number, number]] | null {
+  const f = dioceseGeoJson().features.find((x) => x.properties.diocese === name);
+  if (!f) return null;
+  let w = Infinity,
+    so = Infinity,
+    e = -Infinity,
+    n = -Infinity;
+  for (const poly of f.geometry.coordinates)
+    for (const ring of poly)
+      for (const [x, y] of ring) {
+        w = Math.min(w, x);
+        e = Math.max(e, x);
+        so = Math.min(so, y);
+        n = Math.max(n, y);
+      }
+  return Number.isFinite(w)
+    ? [
+        [w, so],
+        [e, n],
+      ]
+    : null;
+}
+
 /** 교구 이름을 놓을 자리(경위도) */
 export function dioceseLabelPoints(): Array<{ diocese: string; lngLat: [number, number] }> {
   return (shapes as unknown as Array<{ diocese: string; label: [number, number] }>).map((s) => ({
