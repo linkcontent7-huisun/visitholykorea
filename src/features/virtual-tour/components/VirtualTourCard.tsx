@@ -31,7 +31,7 @@ export function VirtualTourCard({
       id={id}
       className="group relative flex w-full items-stretch overflow-hidden rounded-xl bg-[#1b1814] text-left text-white shadow-md transition-transform active:scale-[0.99]"
     >
-      <span className="relative w-28 shrink-0 overflow-hidden sm:w-44" aria-hidden>
+      <span className="relative w-24 shrink-0 overflow-hidden sm:w-44" aria-hidden>
         <img
           src={tour.thumbnail}
           alt=""
@@ -43,10 +43,12 @@ export function VirtualTourCard({
           3D
         </span>
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-3 px-4 py-4">
+      <span className="flex min-w-0 flex-1 items-center gap-2 px-3 py-4 sm:gap-3 sm:px-4">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-[#f2c84b]">{t('virtualTourKicker')}</span>
-          <span className="mt-0.5 block font-display text-xl leading-tight">{title}</span>
+          <span className="mt-0.5 block font-display text-lg leading-tight sm:text-xl">
+            {title}
+          </span>
           <span className="mt-1 block text-sm text-white/85">{sub}</span>
           <span className="mt-2 block text-xs text-white/55">{t('virtualTourNote')}</span>
         </span>
