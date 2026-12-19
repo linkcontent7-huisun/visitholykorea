@@ -100,7 +100,7 @@ export function buildPrayerTree(kit: Kit, M: Mats, reg: Registry, at: THREE.Vect
   trunk.visible = false;
   reg.add(trunk, {
     kind: 'info', id: 'prayer-tree', title: '기도의 크리스마스 트리',
-    body: '성탄을 기다리며 서 있는 큰 트리입니다. 가지에 걸린 작은 봉투는 누군가 올린 기도, 등불은 켜 둔 봉헌초를 뜻합니다. 지금 보이는 장식은 모양을 보여 드리는 시범이며, 이 트리는 실제 성당 마당에 있는 것이 아니라 제작자가 더한 가상 공간입니다.',
+    body: '성탄을 기다리며 서 있는 큰 트리입니다. 가지에 걸린 작은 봉투는 올려진 기도, 등불은 켜 둔 봉헌초를 뜻합니다. 지금 달려 있는 장식은 모양을 보여 드리는 시범 장식이며, 실제로 올린 기도와 초가 아닙니다. 이 트리는 실제 성당 마당에 있는 것이 아니라 제작자가 더한 가상 공간입니다.',
     anchor: v3(at.x, 4.2, at.z),
   });
 }
