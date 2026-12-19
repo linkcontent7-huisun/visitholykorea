@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -34,7 +34,7 @@ export interface HeroSlide {
  *
  * 화면 첫 그림(LCP)이라 첫 장만 `fetchPriority="high"`, 나머지는 지연 로드.
  */
-export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
+export function HeroCarousel({ slides, overlay }: { slides: HeroSlide[]; overlay?: ReactNode }) {
   const { t } = useSettings();
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -103,7 +103,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   // 화살표는 사진 세로 한가운데 (2026-09-17). 전엔 40% 높이라 아래 글자 쪽으로 치우쳐 보였다.
   // 평소엔 옅게, 올리거나 누르면 또렷한 흰색으로(사장님 지적, 2026-09-18) — 사진을 덜 가린다.
   const arrowClass =
-    'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/50 text-app-text backdrop-blur-sm transition-colors duration-300 hover:bg-white active:bg-white';
+    'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/25 text-white/90 backdrop-blur-sm transition-colors duration-300 hover:bg-black/50 active:bg-black/50';
 
   return (
     <section
@@ -119,7 +119,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       <div
         ref={trackRef}
         onScroll={onScroll}
-        className="no-scrollbar flex h-[320px] snap-x snap-mandatory overflow-x-auto lg:h-[520px]"
+        className="no-scrollbar flex h-[420px] snap-x snap-mandatory overflow-x-auto lg:h-[640px]"
       >
         {track.map((slide, i) => (
           <Link
@@ -181,6 +181,13 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         ))}
       </div>
 
+      {/* 사진 위에 얹는 것(홈 검색창). 사진을 누르면 성지로 가는 링크라서, 얹은 칸은 자기 자리만 눌리게 한다 */}
+      {overlay && (
+        <div className="pointer-events-none absolute inset-x-0 top-[26%] z-20 flex -translate-y-1/2 justify-center px-4">
+          {overlay}
+        </div>
+      )}
+
       {count > 1 && (
         <>
           <button
@@ -190,7 +197,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             aria-label={t('heroPrev')}
             id="hero-prev"
           >
-            <ChevronLeft size={24} aria-hidden />
+            <ChevronLeft size={22} aria-hidden />
           </button>
           <button
             type="button"
@@ -199,7 +206,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             aria-label={t('heroNext')}
             id="hero-next"
           >
-            <ChevronRight size={24} aria-hidden />
+            <ChevronRight size={22} aria-hidden />
           </button>
           {/* "1 / 5" 같은 숫자 카운터는 뺀다(사장님 지적, 2026-09-18) — 아래 점(dot)
               표시로도 몇 번째인지 충분히 보인다. */}

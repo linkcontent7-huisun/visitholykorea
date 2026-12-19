@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarHeart, ChevronRight, Droplets, Footprints, Search } from 'lucide-react';
+import { ChevronRight, Droplets, Footprints } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
@@ -18,6 +18,8 @@ import {
   useLocalizedRoutes,
 } from '@/features/routes/hooks/use-pilgrimage-routes';
 import { homeRotationDay, selectDailyRotation, sortByDistance } from '@/features/sites/lib/nearest';
+import { HeroSearchBar } from '@/features/home/components/HeroSearchBar';
+import { HomeQuickLinks } from '@/features/home/components/HomeQuickLinks';
 import { HeroCarousel, type HeroSlide } from '@/features/sites/components/HeroCarousel';
 import { SiteGridCard } from '@/features/sites/components/SiteGridCard';
 import { HERO_SITES } from '@/features/sites/data/hero-sites';
@@ -26,7 +28,6 @@ import {
   useLocalizedSites,
   useSites,
 } from '@/features/sites/hooks/use-sites';
-import { MichaelIcon } from '@/shared/components/icons/MichaelIcon';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { Reveal } from '@/shared/components/ui/Reveal';
 import { ScrollHintRow } from '@/shared/components/ui/ScrollHintRow';
@@ -35,8 +36,6 @@ import { OFFICIAL_LINKS } from '@/shared/config/official-links';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { localizeDomainValue, localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { VirtualTourCard } from '@/features/virtual-tour/components/VirtualTourCard';
-import { HOME_VIRTUAL_TOUR } from '@/features/virtual-tour/data/virtual-tours';
 import type { HolySite } from '@/shared/types/domain';
 
 /**
@@ -60,65 +59,6 @@ import type { HolySite } from '@/shared/types/domain';
 function isFirstVisitReady(site: HolySite): boolean {
   return Boolean(
     site.imageUrl && site.phone && site.coordinates.lat != null && site.coordinates.lng != null,
-  );
-}
-
-/** 홈 입구 카드 — 「누르는 것」은 남색. 둘 중 일정 쪽을 채워 첫 화면에서 두 기능이 다르게 보이게 한다. */
-function EntryCard({
-  to,
-  onClick,
-  id,
-  icon,
-  title,
-  sub,
-  filled,
-}: {
-  /** 둘 중 하나만 준다 — 화면 이동은 `to`, 시트 열기 같은 그 자리 동작은 `onClick`(2026-09-18, 미카엘 카드) */
-  to?: string;
-  onClick?: () => void;
-  id: string;
-  icon: React.ReactNode;
-  title: string;
-  sub?: string;
-  filled?: boolean;
-}) {
-  const className = `flex min-h-[68px] w-full items-center gap-3 rounded-lg border-[1.5px] border-brand-blue p-3 text-left transition-transform active:scale-[0.99] lg:min-h-[76px] lg:px-4 lg:py-3.5 ${
-    filled ? 'bg-brand-blue text-white' : 'bg-white text-brand-blue'
-  }`;
-  const inner = (
-    <>
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${filled ? 'bg-white/15' : 'bg-brand-soft'}`}
-        aria-hidden
-      >
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[1.0625rem] font-bold leading-tight lg:text-[1.1875rem]">
-          {title}
-        </span>
-        {sub && (
-          <span
-            className={`mt-0 block text-xs leading-snug ${filled ? 'text-white/90' : 'text-app-text-muted'}`}
-          >
-            {sub}
-          </span>
-        )}
-      </span>
-      <ChevronRight size={20} className="shrink-0" aria-hidden />
-    </>
-  );
-  if (to) {
-    return (
-      <Link to={to} id={id} className={className}>
-        {inner}
-      </Link>
-    );
-  }
-  return (
-    <button type="button" onClick={onClick} id={id} className={className}>
-      {inner}
-    </button>
   );
 }
 
@@ -252,7 +192,7 @@ export default function HomePage() {
       <h1 className="sr-only">Visit Holy Korea — {t('homeProblemLine')}</h1>
 
       {/* 1. 히어로 — 모바일·PC 모두 100vw 로 가장자리까지, 헤더 바로 아래(2026-09-17) */}
-      <HeroCarousel slides={heroSlides} />
+      <HeroCarousel slides={heroSlides} overlay={<HeroSearchBar />} />
 
       {/* 간편 로그인 실패 안내 — 실패 이유 코드(kakao_token 등)는 이용자에게 뜻이 없어 문장만 보여 주고,
           고칠 수 없으면 이메일로 알려 달라고 한다. 닫으면 주소에서도 지운다. */}
@@ -286,33 +226,7 @@ export default function HomePage() {
       <PageContainer className="pt-3 lg:pt-4">
         {/* 3D 가상 순례(2026-11-09 F1, 사장님 지시) — 첫 화면에서 「3D 로 성지 안에 들어갈 수 있다」가
             보이도록 입구 맨 위에 둔다. 2027 WYD 해외 순례자가 귀국 뒤에도 다시 들어올 자리. */}
-        <div className="mb-2.5">
-          <VirtualTourCard tour={HOME_VIRTUAL_TOUR} variant="home" id="entry-virtual-tour" />
-        </div>
-        <div className="grid gap-2.5 lg:grid-cols-3">
-          <EntryCard
-            to={paths.search}
-            id="entry-search"
-            icon={<Search size={24} aria-hidden />}
-            title={t('findShrines')}
-            sub={t('homeEntrySearchSub')}
-          />
-          <EntryCard
-            onClick={() => setAiOpen(true)}
-            id="entry-ai-guide"
-            icon={<MichaelIcon size={24} aria-hidden />}
-            title={t('aiGuideEntryTitle')}
-            sub={t('aiGuideEntrySub')}
-          />
-          <EntryCard
-            to={paths.compass}
-            id="plan-entry"
-            icon={<CalendarHeart size={24} aria-hidden />}
-            title={t('compassTitle')}
-            sub={t('todayPlanHeroSub')}
-            filled
-          />
-        </div>
+        <HomeQuickLinks onOpenAi={() => setAiOpen(true)} />
         {/* 세례명 카드(10/28) · 퀴즈 다시 열기(팝업은 하루 한 번이라 언제든 들어올 입구) —
             11/7 사장님 지시로 한 줄 두 칸에. 둘을 색으로 가른다: 세례명 보라, 퀴즈 짙은 녹색.
             PC 는 좌우 반반(격자라 두 칸 높이가 자동으로 같아짐), 휴대폰은 위 줄처럼 위아래로. */}
@@ -321,6 +235,7 @@ export default function HomePage() {
           <ShrineNewsEntry
             newsCount={newsCards.news.length}
             scheduleCount={newsCards.schedule.length}
+            headlines={newsCards.news.map((n) => n.title)}
             onOpen={() => setNewsOpen(true)}
           />
         )}

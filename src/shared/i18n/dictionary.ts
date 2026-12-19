@@ -6745,6 +6745,14 @@ export const DICTIONARY = {
     pt: 'Entre caminhando na Catedral de Myeongdong',
     it: 'Entra nella cattedrale di Myeongdong',
   },
+  virtualTourHomeShort: {
+    ko: '3D 가상 순례',
+    en: '3D virtual pilgrimage',
+    es: 'Peregrinación 3D',
+    fr: 'Pèlerinage 3D',
+    pt: 'Peregrinação 3D',
+    it: 'Pellegrinaggio 3D',
+  },
   virtualTourHomeSub: {
     ko: '앱 설치 없이 3D로 둘러보고 봉헌초를 켜 보세요',
     en: 'Explore in 3D and light a candle, no app needed',
