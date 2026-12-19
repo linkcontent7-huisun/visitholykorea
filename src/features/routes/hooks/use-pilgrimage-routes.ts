@@ -6,6 +6,7 @@ import { useSettings } from '@/shared/i18n/use-settings';
 import type { PilgrimageRoute, PilgrimageRouteStop } from '@/shared/types/domain';
 import {
   fetchRoutes,
+  fetchRoutePaths,
   fetchRouteBySlug,
   fetchRouteListTranslations,
   fetchRouteTranslations,
@@ -110,4 +111,15 @@ export function useLocalizedStopNotes(
       return note ? { ...stop, note } : stop;
     });
   }, [stops, notesBySite]);
+}
+
+/** 순례길별 선 좌표(지도용). 길이 늘면 다시 받는다. */
+export function useRoutePaths(routes: PilgrimageRoute[]) {
+  const key = routes.map((r) => r.id).join(',');
+  return useQuery({
+    queryKey: ['routes', 'paths', key] as const,
+    queryFn: () => fetchRoutePaths(routes),
+    enabled: routes.length > 0,
+    staleTime: 1000 * 60 * 30,
+  });
 }

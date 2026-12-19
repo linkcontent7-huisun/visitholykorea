@@ -202,3 +202,61 @@ export async function fetchRouteStopTranslations(
 
   return Object.fromEntries([...best.entries()].map(([id, v]) => [id, v.note]));
 }
+
+/** 지도에 선을 긋기 위한 순서 있는 좌표. 이름은 «출발·도착» 표시에 쓴다. */
+export interface RoutePathPoint {
+  lat: number;
+  lng: number;
+  name: string;
+}
+
+/**
+ * 순례길마다 «어디서 출발해 어디를 거치는지» 좌표 줄(2026-12-19 사장님).
+ * 1순위: 코스에 묶인 성지(pilgrimage_route_sites, 순서대로). 2순위: 경유지 중 성지와 이어진 것(waypoints.siteId).
+ * 좌표가 2곳 미만이면 그 길은 선을 못 긋는다(마크만 보인다).
+ */
+export async function fetchRoutePaths(
+  routes: PilgrimageRoute[],
+): Promise<Record<string, RoutePathPoint[]>> {
+  const { data, error } = await supabase
+    .from('pilgrimage_route_sites')
+    .select('route_id, position, holy_sites(name, lat, lng)')
+    .order('position');
+  if (error) throw new Error(`코스 경로 조회 실패: ${error.message}`);
+  const out: Record<string, RoutePathPoint[]> = {};
+  for (const row of (data ?? []) as unknown as Array<{
+    route_id: string;
+    holy_sites: { name: string; lat: number | null; lng: number | null } | null;
+  }>) {
+    const h = row.holy_sites;
+    if (!h || h.lat == null || h.lng == null) continue;
+    (out[row.route_id] ??= []).push({ lat: h.lat, lng: h.lng, name: h.name });
+  }
+  const ids = new Set<string>();
+  for (const r of routes) {
+    if ((out[r.id]?.length ?? 0) >= 2) continue;
+    for (const w of r.waypoints ?? []) if (w.siteId) ids.add(w.siteId);
+  }
+  if (ids.size > 0) {
+    const { data: sites, error: e2 } = await supabase
+      .from('holy_sites')
+      .select('id, name, lat, lng')
+      .in('id', [...ids]);
+    if (e2) throw new Error(`경유지 좌표 조회 실패: ${e2.message}`);
+    const byId = new Map(
+      (
+        (sites ?? []) as Array<{ id: string; name: string; lat: number | null; lng: number | null }>
+      ).map((x) => [x.id, x]),
+    );
+    for (const r of routes) {
+      if ((out[r.id]?.length ?? 0) >= 2) continue;
+      const pts: RoutePathPoint[] = [];
+      for (const w of r.waypoints ?? []) {
+        const x = w.siteId ? byId.get(w.siteId) : undefined;
+        if (x && x.lat != null && x.lng != null) pts.push({ lat: x.lat, lng: x.lng, name: w.name });
+      }
+      if (pts.length >= 2) out[r.id] = pts;
+    }
+  }
+  return out;
+}
