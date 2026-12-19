@@ -59,13 +59,18 @@ export function SearchResultsOsmMap({ diocese, onDioceseChange, onFail }: Props)
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
-        cooperativeGestures: true,
+        // 전국을 한 장으로 보여 주는 고정 지도 — 확대·이동은 없다(안내 글도 뜨지 않는다)
+        scrollZoom: false,
+        dragPan: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+        touchZoomRotate: false,
       });
     } catch {
       cb.current.onFail?.();
       return;
     }
-    m.touchZoomRotate.disableRotation();
     map.current = m;
     m.on('error', () => {
       if (!ready.current) cb.current.onFail?.();
