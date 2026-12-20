@@ -540,7 +540,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 });
   })();
   const basinMat = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.3, metalness: 0.05 }); // 물에 닳아 매끈해진 안쪽
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9fb9c6, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.72 });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x6fb4dc, emissive: 0x1d5a88, emissiveIntensity: 0.55, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
   const FONT_DROP = 0.08; // 성수대를 8 cm 낮춘다(사장님 2026-11-29 — 손이 물에 닿게). 수면 높이 F+0.875 → F+0.795
   const fontParts = [
     kit.add(cyl(0.31, 0.35, 0.08, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.04, FZ], collide: true, dynamic: true }),         // 바닥 굽
@@ -551,7 +551,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     kit.add(new THREE.CircleGeometry(0.2, 24), basinMat, { pos: [FX, F - FONT_DROP + 0.842, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }), // 바닥
   ];
   kit.add(new THREE.RingGeometry(0.25, 0.37, 24), graniteMat, { pos: [FX, F - FONT_DROP + 0.891, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }); // 평평한 테두리
-  const water = kit.add(new THREE.CircleGeometry(0.245, 24), waterMat, { pos: [FX, F - FONT_DROP + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
+  const water = kit.add(new THREE.CircleGeometry(0.255, 24), waterMat, { pos: [FX, F - FONT_DROP + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
   fontParts.push(water);
   // 물결: 손끝이 닿은 자리에서 번지는 얇은 고리(최대 셋)
   const ripples: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; t: number }[] = [];
