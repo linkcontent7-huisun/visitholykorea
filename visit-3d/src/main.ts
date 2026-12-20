@@ -17,6 +17,7 @@ import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
 import { SPACE_RECIPES } from './spaces/registry.ts';
+import { attachSplat, devSplatFromQuery, type SplatHandle } from './splat.ts';
 import type { Interactable, SpaceBuild } from './spaces/types.ts';
 import { Player } from './player.ts';
 import { Sound } from './audio.ts';
@@ -423,6 +424,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
 
   // ── 공간 불러오기 ──
+  let splatHandle: SplatHandle | null = null;   // 지금 공간에 얹힌 실사 스플랫 겹(splat.ts)
   async function loadSpace(id: SpaceId) {
     if (spaceLoading) return;
     spaceLoading = true;
@@ -430,6 +432,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     $('loading').hidden = false;
     await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
     closeCard(); stopTour(); bellGameClose?.(); riteClose?.(); endRinging(); endCross(false); quest = 'none'; setGuide(null); askHide(); askKind = null; maryAsked = false; wasInside = false; guideTried = false; prayUntil = 0; me.pray = false; guideWalk = false; flowBell = false; guideStart = 0;
+    splatHandle?.dispose(); splatHandle = null;
     if (space) {
       scene.remove(space.root);
       sound.setOrgan(null);
@@ -452,6 +455,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     { const fg = scene.fog as THREE.Fog; fg.near = space.fog?.near ?? 140; fg.far = space.fog?.far ?? 1500; } // 대흥동은 안개를 걷는다 — 명동은 그대로
     setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
+    // 실사 스플랫 겹 — 기다리지 않는다(코드 공간이 먼저 보이고, 스플랫은 다 받으면 얹힌다). 그 사이 공간이 바뀌었으면 버린다
+    const splatLayer = devSplatFromQuery(params) ?? recipe.splat;
+    if (splatLayer) {
+      const forSpace = space;
+      void attachSplat(scene, renderer, space, splatLayer).then((h) => { if (h && space !== forSpace) h.dispose(); else splatHandle = h; });
+    }
     nav = new Nav(space.bvh); // 눌러서 걸을 때 벽을 피해 길을 찾는다
     simplifyOutdoor(space.root); // 바깥 둘레를 단순하게(simplify.ts, ?full 이면 그대로)
     // 쓸 수 있는 것 머리 위에 떠 있는 표지(포켓몬·로블록스처럼 «여기서 무엇을 할 수 있는지» 바로 보이게). 누르면 걸어가서 쓴다

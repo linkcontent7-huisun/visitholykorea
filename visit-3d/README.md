@@ -28,6 +28,7 @@ npm start              # http://127.0.0.1:8897  (정적 파일 + Colyseus 실시
 | `src/spaces/site.ts` | 상세 외관 frame 에 맞춰 OSM 구내를 붙이고, 걸어 들어갈 수 있는 외관을 실어 온다 |
 | `src/spaces/chapel.ts` | 언덕 위 경당(팔각 · 견본 그림 10점) |
 | `src/spaces/props.ts` | 신도석·봉헌초대·안내대·액자·종 |
+| `src/splat.ts` | 촬영으로 만든 실사 스플랫 겹(Spark). 공간 레시피 `splat` 칸에 파일이 있을 때만 불러오고, 충돌·누르는 것은 코드 메쉬 그대로. 로컬에서 `?splat=<파일>&splatHide=0` 으로 맞춰 본다 |
 | `src/player.ts` | 캡슐 충돌(three-mesh-bvh)·중력·앉기·투어 이동 |
 | `src/net.ts` | Colyseus 클라이언트·아바타 보간 |
 | `server/` | Express 정적 서빙 + Colyseus `SpaceRoom` |
