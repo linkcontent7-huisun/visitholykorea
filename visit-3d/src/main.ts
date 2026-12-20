@@ -38,6 +38,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 // visitholykorea.com/visit/ 아래(rewrite)에서는 같은 도메인 상대 주소, 3D 전용 주소(vercel.app 등)에서는 메인 도메인으로 보낸다
 const MAIN_ORIGIN = /(^|\.)visitholykorea\.com$/.test(location.hostname) ? '' : 'https://visitholykorea.com';
 const mainHref = (path: string) => MAIN_ORIGIN + path + '?lang=ko'; // 3D 는 한국어 화면 — 메인도 한국어로 시작
+// «3D 가상순례 종료» — 메인 사이트 홈으로(사장님 2026-12-20). 휴대폰은 위쪽 단추 줄이 숨겨져 있어 이 단추는 그 줄 밖에 둔다
+$<HTMLAnchorElement>('btnExit').href = mainHref('/');
 $<HTMLAnchorElement>('backEntry').href = mainHref(siteHref(isSpaceId(new URLSearchParams(location.search).get('space')) ? (new URLSearchParams(location.search).get('space') as SpaceId) : 'cathedral'));
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (touch) document.body.classList.add('touch');

@@ -44,6 +44,11 @@ button { font: inherit; cursor: pointer; }
 .back-link:hover { color: var(--gold); }
 a.chip { text-decoration: none; }
 .chip[aria-pressed='false'] { color: var(--muted); border-color: #555; }
+.chip-exit { order: 1; margin-right: auto; pointer-events: auto; background: #c62828; border-color: #ffb4a8; color: #fff; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.chip-exit:hover { background: #d93025; }
+.hud-top .tools { order: 2; }
+/* 휴대폰: 위쪽 단추 줄이 숨겨지고 제목 상자 옆은 포인트 표시가 차지한다 — 포인트 바로 아래 오른쪽에 작게 두고, 안내 말풍선(z 40)보다 위(z 45)에 둔다 */
+.touch .chip-exit { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 46px); right: 12px; margin: 0; z-index: 45; padding: 4px 11px; min-height: 0; font-size: 12px; }
 .chip.time input { width: 92px; accent-color: var(--gold); }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.8); box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
 #hint { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
