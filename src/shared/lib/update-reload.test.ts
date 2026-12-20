@@ -19,3 +19,13 @@ describe('새 판은 화면을 옮길 때만 반영', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('안내 배너의 「지금 새로고침」', () => {
+  it('누르면 표시를 끄고 바로 새로고침한다', async () => {
+    const { reloadNow } = await import('./update-reload');
+    const { win, reload } = fakeWindow(true);
+    reloadNow(win);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect((win as Window).vhkUpdateReady).toBe(false);
+  });
+});

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { InstallBanner } from '@/shared/components/ui/InstallBanner';
+import { UpdateBanner } from '@/shared/components/ui/UpdateBanner';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { reloadIfUpdateReady } from '@/shared/lib/update-reload';
 import { BottomNav } from './BottomNav';
@@ -67,6 +68,7 @@ export function AppLayout() {
       </main>
 
       {KEEP_BOTTOM_NAV_ON_MOBILE && <BottomNav />}
+      <UpdateBanner />
     </div>
   );
 }
