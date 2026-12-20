@@ -352,11 +352,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // ── 두 손가락 확대·축소(2026-11-24 사장님: 휴대폰 사진 보듯이) ──
   // 두 손가락을 모으면 멀어져(camDist 증가) 11 m 를 넘는 순간부터 카메라가 하늘로 올라 성당과 계단 «전체 그림» 으로, 벌리면 다시 내려와 캐릭터에게 초점이 모인다.
   // 11 m 까지는 전과 같은 어깨 뒤 따라가기다. 확정된 조작이다(성지만들기 스킬 6-2) — 성지가 바뀌어도 같게: 전체 그림의 중심·높이만 그 성지 크기에 맞춘다.
-  const CAM_CHASE_MAX = 11, CAM_OVER = 60;
+  const CAM_CHASE_MAX = 11, CAM_OVER = 90;
   // 전체 그림의 중심·높이는 공간이 정한다(SpaceBuild.overview). 없으면 명동 값: 성당(z 7 ~ -52)과 계단(z 70)까지 세로로 다 들어오는 높이
   const OV_PITCH = (78 * Math.PI) / 180;
-  const ovPos = new THREE.Vector3(), ovQuat = new THREE.Quaternion();
+  const ovPos = new THREE.Vector3(), ovQuat = new THREE.Quaternion(), ovCenter = new THREE.Vector3(), ovRot = new THREE.PerspectiveCamera();
   function setOverview(center = new THREE.Vector3(0.5, 0, 11), h = 118) {
+    ovCenter.copy(center);
     ovPos.set(center.x, center.y + h * Math.sin(OV_PITCH), center.z + h * Math.cos(OV_PITCH));
     const o = new THREE.PerspectiveCamera(); // 카메라여야 -Z 쪽을 바라본다(Object3D 는 +Z)
     o.position.copy(ovPos); o.lookAt(center); ovQuat.copy(o.quaternion);
@@ -1537,7 +1538,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       if (drag && drag.moved <= 6 && performance.now() - drag.t < 450) clickAt(e.clientX, e.clientY);
       drag = null; canvas.style.cursor = 'default';
     });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 0, 11); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 0, CAM_OVER); }, { passive: false });
   } else {
     let tp: { id: number; x: number; y: number; t: number; moved: number } | null = null;
     const touches = new Map<number, { x: number; y: number }>();
@@ -1766,7 +1767,13 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         camera.rotation.set(cp, player.yaw, 0, 'YXZ');
         // 11 m 보다 더 멀어지면 전체 그림으로 올라간다(s: 0 따라가기 … 1 전체 그림)
         const ov = THREE.MathUtils.smoothstep(camDist, CAM_CHASE_MAX, CAM_OVER);
-        if (ov > 0) { camera.position.lerp(ovPos, ov); camera.quaternion.slerp(ovQuat, ov); }
+        if (ov > 0) {
+          // 2026-12-20 사장님: 항공 뷰는 아주 넓게, 화면을 끌어 돌리면 성당 둘레를 빙 돌아 본다(시작 방향은 그대로). 멀수록 안개를 걷어 먼 곳도 또렷하게
+          const ry = player.yaw, cs = Math.cos(ry), sn = Math.sin(ry), dx = ovPos.x - ovCenter.x, dz = ovPos.z - ovCenter.z;
+          ovRot.position.set(ovCenter.x + dx * cs + dz * sn, ovPos.y, ovCenter.z - dx * sn + dz * cs); ovRot.lookAt(ovCenter); ovRot.updateMatrixWorld();
+          camera.position.lerp(ovRot.position, ov); camera.quaternion.slerp(ovRot.quaternion, ov);
+        }
+        { const fg = scene.fog as THREE.Fog; fg.near = (space.fog?.near ?? 140) + ov * 700; fg.far = (space.fog?.far ?? 1500) + ov * 2500; }
         document.body.classList.toggle('overview', ov > 0.25); // 전체 그림에서는 안내 표지·설명 글을 감춘다(CSS)
         youRing.visible = ov > 0.05;
         if (youRing.visible) { youRing.position.set(player.pos.x, player.pos.y + 0.15, player.pos.z); youRing.scale.setScalar((1 + 7 * ov) * (1 + 0.12 * Math.sin(t * 5))); }
@@ -1909,5 +1916,5 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   void loadSpace(first);
   requestAnimationFrame(frame);
   // 점검용 손잡이(브라우저 콘솔 · 자동 시험)
-  (window as any).__vhk = { flowRest: flowChoices, flowChoices, startInteriorTour, goOutside, exitBubble, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
+  (window as any).__vhk = { flowRest: flowChoices, flowChoices, startInteriorTour, goOutside, exitBubble, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, set camDist(v: number) { camDist = v; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
 }
