@@ -10,7 +10,7 @@
 const KEY = 'vhk.backMemory';
 const MAX = 30;
 
-type Mem = Record<string, { q?: string; s?: number }>;
+type Mem = Record<string, { q?: string; s?: number; v?: Record<string, string | null>; a?: number }>;
 
 function read(): Mem {
   try {
@@ -45,6 +45,26 @@ export function rememberScroll(locationKey: string, top: number) {
 }
 export function recallScroll(locationKey: string): number | undefined {
   return read()[locationKey]?.s;
+}
+
+/** 화면 전체(#app-scroll)의 스크롤 위치 — 기록 칸마다. 새로고침·탭이 비워진 뒤에도 뒤로 가기에서 같은 자리로 */
+export function rememberAppScroll(locationKey: string, top: number) {
+  const m = read();
+  m[locationKey] = { ...m[locationKey], a: top };
+  write(m);
+}
+export function recallAppScroll(locationKey: string): number | undefined {
+  return read()[locationKey]?.a;
+}
+
+/** 목록 화면의 보기 상태(탭·고른 교구 같은 작은 값) — 기록 칸마다 */
+export function rememberView(locationKey: string, view: Record<string, string | null>) {
+  const m = read();
+  m[locationKey] = { ...m[locationKey], v: view };
+  write(m);
+}
+export function recallView(locationKey: string): Record<string, string | null> | undefined {
+  return read()[locationKey]?.v;
 }
 
 /** 이 사이트 안에 «뒤로 갈 앞선 화면»이 있는가 — 없으면 뒤로 가기는 사이트 밖으로 나간다 */

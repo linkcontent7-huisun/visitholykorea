@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   hasPreviousInApp,
+  recallAppScroll,
+  recallView,
+  rememberAppScroll,
+  rememberView,
   recallQuery,
   recallScroll,
   rememberQuery,
@@ -19,6 +23,14 @@ describe('뒤로 가기 기억', () => {
     expect(recallQuery('k2')).toBe('대전');
     expect(recallScroll('k2')).toBeUndefined();
     expect(recallQuery('없는 칸')).toBeUndefined();
+  });
+
+  it('화면 전체 스크롤과 보기 상태(탭·교구)도 기록 칸별로 기억한다', () => {
+    rememberAppScroll('k1', 900);
+    rememberView('k1', { view: 'map', diocese: '대전교구' });
+    expect(recallAppScroll('k1')).toBe(900);
+    expect(recallView('k1')).toEqual({ view: 'map', diocese: '대전교구' });
+    expect(recallView('k2')).toBeUndefined();
   });
 
   it('30칸이 넘으면 오래된 것부터 버린다', () => {
