@@ -249,3 +249,8 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 #stationMini { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); z-index: 40; width: min(92vw, 440px); box-sizing: border-box; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 214, 128, .55); background: rgba(24, 17, 6, .62); color: #ffe9b8; font-weight: 800; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
 /* 십자가의 길 글이 아래에 있으면 알림(토스트)은 그 위로 올린다 */
 body:has(#askBar.bottom:not([hidden])) #toast { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
+
+/* 2026-12-20 사장님: 나가기를 눈에 띄게 */
+.chip.exit { background: #e9c46a; color: #2a2118; border-color: #e9c46a; font-weight: 700; }
+#outBtn { position: absolute; left: 12px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 150px)); z-index: 6; pointer-events: auto; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 700; border-radius: 999px; border: 2px solid #e9c46a; background: rgba(40, 30, 20, .82); color: #ffe9a8; }
+body.overview #outBtn { display: none; }

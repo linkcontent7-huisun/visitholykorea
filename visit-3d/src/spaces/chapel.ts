@@ -5,7 +5,7 @@ import { Kit } from '../kit.ts';
 import type { Mats } from '../materials.ts';
 import { wall, rect, archPane, box, type ArchHole } from '../geo.ts';
 import { stainedGlass } from '../textures.ts';
-import { Registry, pews, candleStand, lectern, artFrame } from './props.ts';
+import { Registry, pews, candleStand, lectern } from './props.ts';
 import { SPACES } from '../../shared/spaces.ts';
 import type { SpaceBuild, Station, WindowLight } from './types.ts';
 
@@ -71,26 +71,21 @@ export function buildChapel(M: Mats): SpaceBuild {
   kit.add(box(0.9, 0.16, 0.08), M.gold, { pos: [crossP.x, 2.35, crossP.z] });
   const candles = candleStand(kit, M, reg, onWall(3, 0.4, 0, 1.0), frame(3).th + Math.PI, SPACES.chapel.candles);
 
-  // 견본 그림 10점: 벽 2 · 6 에 3점씩, 창이 있는 벽 1 · 5 · 7 아래에 1점씩, 벽 3 은 봉헌초 자리라 비우고 벽 1 에 하나 더
-  const spots: [number, number][] = [[2, -1.7], [2, 0], [2, 1.7], [6, -1.7], [6, 0], [6, 1.7], [1, -0.8], [1, 1.1], [5, 0], [7, 0]];
-  spots.forEach(([wi, u], k) => {
-    const y = wi % 2 === 1 ? 1.35 : 1.75;
-    artFrame(kit, M, reg, SPACES.chapel.arts[k], 11 + k, onWall(wi, u, y, 0.05), frame(wi).th + Math.PI, wi % 2 === 1 ? 0.8 : 1.2);
-  });
+  // 2026-12-20 사장님: 벽의 어린이 그림 10점은 실제 명동성당에 없어 모두 뺐다(하느님을 그린 이콘이라면 넣어도 된다)
 
   // 작은 신도석 4줄 (제대를 본다 = -Z)
   const spotsPew: { x: number; y: number; z: number }[] = [];
   for (const z of [-1.2, 0.2, 1.6]) for (const x of [-1.9, 1.9]) spotsPew.push({ x, y: 0, z });
   pews(kit, M, reg, spotsPew, 0, 2.6);
 
-  lectern(kit, M, reg, v3(3.6, 0, 3.4), Math.PI + 0.7, '어린이 그림 특별전 (견본)', '벽에 걸린 그림 10점은 이 시범 공간을 위해 자동으로 그린 견본입니다. 그림 앞에 다가가면 제목을 보고 마음 · 박수 · 기도로 반응을 남길 수 있습니다. 반응 수는 이 공간에 있는 모두에게 함께 보입니다.', ['어린이 그림 특별전', '견본 10점']);
+  lectern(kit, M, reg, v3(3.6, 0, 3.4), Math.PI + 0.7, '언덕 위 경당', '작은 팔각 경당입니다. 봉헌초를 켜고 잠시 기도할 수 있습니다.', ['언덕 위 경당', '봉헌초 · 기도']);
 
   const bvh = kit.finalize();
 
   const stations: Station[] = [
     { pos: v3(0, 0, 4.4), yaw: 0, pitch: 0.05, caption: '경당 — 팔각 공간 가운데서 제대를 바라봅니다.' },
-    { pos: v3(-3.2, 0, 0), yaw: Math.PI / 2, pitch: 0, caption: '그림 벽 — 견본 어린이 그림이 걸려 있습니다.' },
-    { pos: v3(3.2, 0, 0), yaw: -Math.PI / 2, pitch: 0, caption: '반대편 그림 벽 — 다가가면 반응을 남길 수 있습니다.' },
+    { pos: v3(-3.2, 0, 0), yaw: Math.PI / 2, pitch: 0, caption: '왼쪽 벽 — 경당의 창과 벽면입니다.' },
+    { pos: v3(3.2, 0, 0), yaw: -Math.PI / 2, pitch: 0, caption: '오른쪽 벽 — 경당의 창과 벽면입니다.' },
     { pos: v3(2.2, 0, -2.6), yaw: -Math.PI * 0.75, pitch: -0.1, caption: '봉헌초 — 지향을 고르고 초를 켭니다.' },
   ];
 
