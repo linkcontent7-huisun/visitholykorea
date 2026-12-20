@@ -32,15 +32,17 @@ export function buildChapel(M: Mats): SpaceBuild {
   const reg = new Registry();
 
   // 바닥 · 천장 · 사방 벽 (충돌 있음). 입구 쪽(+Z)은 계단 위로 이어지는 벽
-  kit.add(box(2 * HX + 2 * T, 0.2, 2 * HZ + 2 * T), M.marble, { pos: [0, -0.1, 0], collide: true });
-  kit.add(box(2 * HX + 2 * T, 0.3, 2 * HZ + 2 * T), M.stoneDark, { pos: [0, H + 0.15, 0] });
-  kit.add(box(T, H, 2 * HZ + 2 * T), M.cream, { pos: [-HX - T / 2, H / 2, 0], collide: true });
-  kit.add(box(T, H, 2 * HZ + 2 * T), M.cream, { pos: [HX + T / 2, H / 2, 0], collide: true });
-  kit.add(box(2 * HX, H, T), M.cream, { pos: [0, H / 2, -HZ - T / 2], collide: true });
-  kit.add(box(2 * HX, H, T), M.cream, { pos: [0, H / 2, HZ + T / 2], collide: true });
+  kit.add(box(2 * HX + 2 * T, 0.2, 2 * HZ + 2 * T), M.tiles, { pos: [0, -0.1, 0], collide: true });
+  // 가운데 붉은 카펫(사진: 붉은 카펫). 두께 3 cm 바닥 무늬 — 걸림 없음(충돌은 바닥이 맡는다)
+  kit.add(box(2.4, 0.03, 2 * HZ - 0.4), M.carpet, { pos: [0, 0.015, 0], noCollide: true, shadow: false });
+  kit.add(box(2 * HX + 2 * T, 0.3, 2 * HZ + 2 * T), M.vault, { pos: [0, H + 0.15, 0] });
+  kit.add(box(T, H, 2 * HZ + 2 * T), M.greyBrick, { pos: [-HX - T / 2, H / 2, 0], collide: true });
+  kit.add(box(T, H, 2 * HZ + 2 * T), M.greyBrick, { pos: [HX + T / 2, H / 2, 0], collide: true });
+  kit.add(box(2 * HX, H, T), M.greyBrick, { pos: [0, H / 2, -HZ - T / 2], collide: true });
+  kit.add(box(2 * HX, H, T), M.greyBrick, { pos: [0, H / 2, HZ + T / 2], collide: true });
   // 반원 아치 갈빗대 5개(둥근 천장)
   for (const z of [-5, -2.5, 0, 2.5, 5]) {
-    kit.add(new THREE.TorusGeometry(HX - 0.1, 0.13, 8, 28, Math.PI), M.stoneDark, { pos: [0, 2.7, z], scale: [1, 0.33, 1], shadow: false });
+    kit.add(new THREE.TorusGeometry(HX - 0.1, 0.13, 8, 28, Math.PI), M.brick, { pos: [0, 2.7, z], scale: [1, 0.33, 1], shadow: false });
   }
   const light = new THREE.PointLight(0xffd9a0, 22, 16, 1.6);
   light.position.set(0, 3.2, 0);
@@ -71,11 +73,17 @@ export function buildChapel(M: Mats): SpaceBuild {
   reg.add(body, { kind: 'info', id: 'kim-statue', title: '성 김대건 안드레아 신부상', body: '지하 소성당 입구에 서 있는 한국 최초의 사제 성 김대건 안드레아 신부상입니다. 이곳 아래 묘역에는 기해·병인박해 때 믿음을 지킨 분들의 유해가 모셔져 있습니다.', anchor: v3(sx, 1.4, sz) });
 
   // 제대(-Z) · 십자가 · 봉헌초
-  const altar = kit.add(box(1.8, 1.0, 0.8), M.stone, { pos: [0, 0.5, -HZ + 1.2], collide: true, dynamic: true });
-  kit.add(box(1.9, 0.04, 0.9), M.cloth, { pos: [0, 1.02, -HZ + 1.2] });
-  reg.add(altar, { kind: 'info', id: 'altar', title: '지하성당 제대', body: '대성당 제대 아래에 있는 지하성당의 제대입니다. 이곳에서 순교자들을 기억하며 기도합니다.', anchor: v3(0, 1, -HZ + 1.2) });
-  kit.add(box(0.16, 1.7, 0.08), M.gold, { pos: [0, 2.1, -HZ + 0.1] });
-  kit.add(box(0.9, 0.16, 0.08), M.gold, { pos: [0, 2.45, -HZ + 0.1] });
+  const AZ = -HZ + 1.8;
+  kit.add(new THREE.CylinderGeometry(0.34, 0.46, 0.8, 14), M.stoneDark, { pos: [0, 0.4, AZ], collide: true });
+  const altar = kit.add(box(1.7, 0.18, 0.85), M.stone, { pos: [0, 0.89, AZ], collide: true, dynamic: true });
+  kit.add(box(1.5, 0.03, 0.7), M.cloth, { pos: [0, 0.995, AZ], noCollide: true, shadow: false });
+  reg.add(altar, { kind: 'info', id: 'altar', title: '지하성당 제대', body: '대성당 제대 아래에 있는 지하성당의 제대입니다. 이곳에서 순교자들을 기억하며 기도합니다.', anchor: v3(0, 1, AZ) });
+  // 안쪽 벽의 작은 아치 창(사진: 제대 뒤 창)
+  const win = new THREE.MeshBasicMaterial({ color: 0xffe2a8, side: THREE.DoubleSide, toneMapped: false });
+  kit.add(box(1.0, 1.6, 0.04), win, { pos: [0, 2.2, -HZ + 0.03], shadow: false, noCollide: true });
+  kit.add(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16, 1, false, 0, Math.PI), win, { pos: [0, 3.0, -HZ + 0.03], rot: [Math.PI / 2, 0, 0], shadow: false, noCollide: true });
+  kit.add(box(0.14, 1.6, 0.1), M.gold, { pos: [0, 2.2, -HZ + 0.1], noCollide: true, shadow: false });
+  kit.add(box(0.7, 0.12, 0.1), M.gold, { pos: [0, 2.45, -HZ + 0.1], noCollide: true, shadow: false });
   const candles = candleStand(kit, M, reg, v3(HX - 1.0, 0, -2.2), -Math.PI / 2, SPACES.chapel.candles);
 
   // 순교자 9분: 서쪽 벽 5분(성인), 동쪽 벽 4분. 벽감마다 석판 + 이름판(누르면 설명)
