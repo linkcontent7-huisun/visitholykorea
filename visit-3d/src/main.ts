@@ -297,6 +297,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // 기도의 결계 — 켠 초가 성전 둘레에 겹겹의 빛 고리로 쌓인다(그리기 2번)
   const barrier = createBarrier({ low: touch, pixelRatio: Math.min(PR_MAX, 1.25), viewH: () => viewHcache });
   scene.add(barrier.object);
+  barrier.object.visible = false;   // 2026-12-20 사장님: 성당을 에워싼 빛(결계)은 모두 없앤다. 코드는 남겨 두고 보이지만 않게(되살리려면 이 줄을 지운다)
   const barrierLevel = () => barrier.setLevel(params.has('demo') ? 100 : Math.max(saved?.total ?? 0, space ? space.candles.filter((c) => c.lit).length : 0));
   const flamePos = new THREE.Vector3();
   // ── 시험용 보기(?demo): 가짜 초 100개·가짜 기도 100개. 기기 안에서만 그리고 아무것도 저장·전송하지 않는다 ──
@@ -1705,7 +1706,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       me.root.visible = !fp || !!camFix; myTagObj.visible = me.root.visible; // (말풍선은 화면 위 상자라 이름표를 가리지 않는다)
       animateAvatar(me, dt, mySpeed, t, !!player.sitting);
       for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i]; sp.age += dt; sp.m.scale.setScalar(1 + sp.age * 4); (sp.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 * (1 - sp.age / 0.7)); if (sp.age > 0.7) { scene.remove(sp.m); sp.m.geometry.dispose(); (sp.m.material as THREE.Material).dispose(); sparks.splice(i, 1); } }
-      barrier.update(t);
+      if (barrier.object.visible) barrier.update(t);
       demoTick?.(t);
       nightStars.update(t, camera.position);
       lights.update(t, dt, lightsAt.set(player.pos.x, player.pos.y, player.pos.z), 1, lightsFwd.set(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw)));
