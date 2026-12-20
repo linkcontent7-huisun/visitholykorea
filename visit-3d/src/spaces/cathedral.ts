@@ -694,7 +694,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
   const sign = new THREE.MeshStandardMaterial({ map: textPanel(['언덕 위 경당', '이곳으로 이동'], 512, 200), roughness: 0.8 });
   kit.add(box(2.2, 0.8, 0.06), sign, { pos: [gx, 4.4, gz + 0.36] });
   // ── 기도 트리(2026-12-20 사장님): 성당 앞마당 왼쪽에 큰 트리. 초·기도가 모이는 자리 ──
-  const [tx, tz] = ([[-11, 20], [-12, 17], [-10, 24], [-13, 22], [-9, 26]] as [number, number][]).find(([x, z]) => free(x, z, 5.5)) ?? [-11, 20];
+  const [tx, tz] = ([[-5.8, 26], [-7, 24], [-8, 23], [-8.5, 26], [-9.5, 21], [-11, 20], [-10, 24]] as [number, number][]).find(([x, z]) => free(x, z, 5.5)) ?? [-11, 20];
   const prayerTree = buildPrayerTree(kit, reg, tx, placed ? placed.groundAt(tx, tz) : 0, tz);
   reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '언덕 위 경당으로', body: '작은 팔각 경당으로 이동합니다. 그곳에는 견본 어린이 그림이 걸려 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
 

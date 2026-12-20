@@ -60,6 +60,6 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
     },
   };
   const anchor = new THREE.Vector3(x + 5.4, y0 + 1.6, z);   // 맨 아래 층 가장자리 밖 — 걸어서 닿는 자리
-  reg.add(base!, { kind: 'info', id: 'prayer-tree', title: '기도 트리', body: '순례자들이 올린 봉헌초와 기도가 모이는 트리입니다.', anchor: anchor.clone() });
+  reg.add(base!, { kind: 'info', id: 'prayer-tree', title: '기도 트리', badge: '🎄 기도 트리 · 초 올리기', body: '순례자들이 올린 봉헌초와 기도가 모이는 트리입니다.', anchor: anchor.clone() });
   return { fx, anchor };
 }
