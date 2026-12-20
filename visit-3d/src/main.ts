@@ -432,7 +432,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     // 짓는 동안 화면이 멈추므로 먼저 «준비 중» 을 그리게 한 프레임을 넘긴다(옛 공간은 아직 그대로라 그 사이 한 번 그려져도 안전하다)
     $('loading').hidden = false;
     await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
-    closeCard(); stopTour(); bellGameClose?.(); riteClose?.(); endRinging(); endCross(false); quest = 'none'; setGuide(null); askHide(); askKind = null; maryAsked = false; wasInside = false; guideTried = false; prayUntil = 0; me.pray = false; guideWalk = false; flowBell = false; guideStart = 0;
+    closeCard(); stopTour(); bellGameClose?.(); riteClose?.(); endRinging(); endCross(false); quest = 'none'; setGuide(null); askHide(); askKind = null; maryAsked = false; plazaBell = plazaTree = plazaBellPending = false; wasInside = false; guideTried = false; prayUntil = 0; me.pray = false; guideWalk = false; flowBell = false; guideStart = 0;
     if (space) {
       scene.remove(space.root);
       sound.setOrgan(null);
@@ -696,7 +696,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       crossBeat++;
     }
   }
-  let quest: 'none' | 'mary' | 'door' | 'inside' | 'choose' | 'candle' | 'stations' | 'after' | 'tour' | 'done' = 'none';
+  let quest: 'none' | 'mary' | 'plaza' | 'tree' | 'door' | 'inside' | 'choose' | 'candle' | 'stations' | 'after' | 'tour' | 'done' = 'none';
   let stationK = 0, stationShown = -1;
   const handA = new THREE.Vector3(), handB = new THREE.Vector3();
   const questEl = document.createElement('div'); questEl.id = 'quest'; questEl.hidden = true; $('hud').append(questEl);
@@ -909,18 +909,47 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     setGuide(null);
     askBar('성모님 앞입니다. 잠시 기도하거나 봉헌초를 올려 보세요.', [
       { label: '🕯️ 봉헌초 올리기', on: () => {
-        const g2 = grottoIa(); if (!g2) return goDoor();
+        const g2 = grottoIa(); if (!g2) return flowPlaza();
         const open = () => { candleGroup = g2.group ?? null; candleTitle = g2.title; openCandleCard(); askKind = 'mary'; };
         if (g2.stand) { guideWalk = true; goStand(g2, open); } else open();   // 성모상 앞에서 왼쪽으로 걸어가 봉헌함 정면에 선 뒤 연다(사장님 2026-12-04)
       } },
-      { label: '🙏 잠시 기도하기', on: () => { const s2 = maryStand(); if (s2) faceTo(s2.look); prayUntil = performance.now() + 3000; setTimeout(() => goDoor(), 3300); } },   // 성모님을 바라보며 3초 기도(사장님 2026-11-29)
-      { label: '다음으로', on: () => goDoor() },
-    ], () => goDoor());
+      { label: '🙏 잠시 기도하기', on: () => { const s2 = maryStand(); if (s2) faceTo(s2.look); prayUntil = performance.now() + 3000; setTimeout(() => flowPlaza(), 3300); } },   // 성모님을 바라보며 3초 기도(사장님 2026-11-29)
+      { label: '다음으로', on: () => flowPlaza() },
+    ], () => flowPlaza());
+  }
+  // ── 2026-12-20 사장님: 성모님께 인사한 뒤 «성당 종 치기 / 트리에 기도·봉헌초» → 트리를 마치면 «명동성당 내부 / 언덕 위 경당» 을 차례로 안내 ──
+  const treeIa = () => space?.interactables.find((i) => i.id === 'prayer-tree');
+  let plazaBell = false, plazaTree = false, plazaBellPending = false;
+  function flowPlaza() {
+    askHide(); askKind = null;
+    if (!treeIa()) { goDoor(); return; }   // 트리가 없는 성당(대흥동)은 예전 흐름 그대로
+    if ((plazaBell || flowBell) && plazaTree) { flowAfterTree(); return; }
+    quest = 'plaza'; setGuide(null);
+    const buttons: { label: string; on: () => void }[] = [];
+    if (!plazaBell && !flowBell && bellIa()) buttons.push({ label: '🔔 성당 종 치기', on: () => { plazaBellPending = true; guideWalk = true; goDoor(); } });
+    if (!plazaTree) buttons.push({ label: '🎄 트리에 기도·봉헌초 올리기', on: () => goTree() });
+    buttons.push({ label: '다음으로', on: () => flowAfterTree() });
+    askBar('성모님께 인사드렸습니다. 이제 성당 종을 울리거나, 앞마당의 큰 트리에 기도와 봉헌초를 올려 보세요. 하고 싶은 것을 누르면 함께 걸어갑니다.', buttons, () => { /* 닫으면 그대로 둘러본다 */ });
+  }
+  function goTree() {
+    const t = treeIa(); if (!t) { flowAfterTree(); return; }
+    quest = 'plaza'; guideWalk = true; setGuide(t.anchor, '큰 트리 — 기도와 봉헌초');
+    toast('큰 트리 앞으로 갑니다 — 움직이면 멈춥니다');
+    walkVia([t.anchor.clone().setY(player.pos.y)], () => { quest = 'tree'; setGuide(null); faceTo(t.anchor.clone().setX(t.anchor.x - 5.4)); void openTreeCard(); });
+  }
+  /** 트리에서 초나 기도 봉투를 마쳤다 → 다음 장소를 고른다 */
+  function treeDone() { if (quest !== 'tree') return; plazaTree = true; setTimeout(() => flowAfterTree(), 1600); }
+  function flowAfterTree() {
+    closeCard(); askHide(); setGuide(null); quest = 'plaza'; plazaBellPending = false;
+    askBar(plazaTree ? '기도를 마치셨습니다. 이제 어디로 가 볼까요? 성당 안을 둘러보거나, 언덕 위 작은 경당으로 갈 수 있어요.' : '이제 어디로 가 볼까요? 성당 안을 둘러보거나, 언덕 위 작은 경당으로 갈 수 있어요.', [
+      { label: '⛪ 명동성당 내부', on: () => { guideWalk = true; goDoor(); } },
+      { label: '⛰️ 언덕 위 경당', on: () => { toast('언덕 위 경당으로 이동합니다'); void loadSpace('chapel'); } },
+    ], () => { /* 닫으면 그대로 둘러본다 */ });
   }
   /** ③ 성당 정문 앞(문 밖 3 m)까지 길 따라 걸어간다 — 가까워지면 문이 저절로 열린다. 안으로는 이용자가 직접 들어간다 */
   function goDoor() {
     askHide(); askKind = null;
-    if (quest !== 'mary' && quest !== 'none') return;
+    if (quest !== 'mary' && quest !== 'none' && quest !== 'plaza') return;
     quest = 'door';
     const d = doorIa(); if (!d) { flowMenu(); return; }
     setGuide(d.anchor, '성당 문 — 문이 열립니다');
@@ -941,6 +970,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function doorArrive() {
     if (quest !== 'door') return;
     quest = 'inside'; setGuide(null);
+    if (plazaBellPending) { plazaBellPending = false; const b = bellIa(); if (b) { guideWalk = true; goInside(() => act({ ia: b, hit: { distance: 1 } as THREE.Intersection })); return; } }   // «성당 종 치기» 를 눌러 왔으면 문이 열리자 바로 종으로
     if (!askEl.hidden && bubbleKey.startsWith('holo:')) afterHoloClose = () => flowMenu(); else flowMenu();
   }
   /** ④ «종치기 · 성수 찍기 · 다음으로» — 누르면 길 따라 걸어가 그것을 하고, 끝나면 이 말풍선으로 돌아온다. 둘 다 끝났거나 «다음으로»면 ⑤로 */
@@ -1174,7 +1204,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
             },
             onClose: () => {
               bellGameClose = null; endRinging(); sound.holdMusic(false);
-              if (won) { flowBell = true; if (quest === 'inside') setTimeout(() => flowMenu(), 900); }
+              if (won) { flowBell = true; if (quest === 'inside') setTimeout(() => { if (treeIa() && !plazaBell && !plazaTree) { plazaBell = true; flowPlaza(); } else flowMenu(); }, 900); }
             },
           }, scored ? { scored: true, bonus: PTS.bell } : { scored: false, note: `※ 방금 포인트를 받았습니다. 지금은 소리만 납니다 — 성당 안을 둘러보고 ${Math.max(1, Math.ceil(wait / 60))}분쯤 뒤에 오세요 (남은 ${Math.floor(wait / 60)}분 ${wait % 60}초)` });
         };
@@ -1298,6 +1328,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (myEnv.length) acts.push({ label: `📖 내 기도 봉투 보기 (${myEnv.length})`, on: () => showMyEnvelope(0) });
     if (s.public_envelopes.length) acts.push({ label: `🤝 다른 순례자의 기도 읽기 (${s.public_envelopes.length})`, on: () => showPublicEnvelope(0) });
     acts.push({ label: '📤 공유하기', on: () => toast('공유 기능은 다음 단계에서 열립니다') });
+    if (quest === 'tree') acts.push({ label: '다음으로 (성당 안 · 언덕 위 경당)', on: () => { plazaTree = true; flowAfterTree(); } });
     openCard('기도 트리', '명동대성당 앞 기도 트리', meta, body, acts);
   }
   function pickTreeIntention() {
@@ -1305,7 +1336,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       label: t, on: async () => {
         closeCard(); sound.ting();
         const r = await treeLight(i, myName, treeSum?.mode ?? 'local');
-        if (r === 'ok') { toast('🕯️ 초를 올렸습니다. 트리에서 내 초가 더 밝게 보여요'); await refreshTree(); }
+        if (r === 'ok') { toast('🕯️ 초를 올렸습니다. 트리에서 내 초가 더 밝게 보여요'); await refreshTree(); treeDone(); }
         else if (r === 'limit_reached') toast('켜 둔 초가 3개예요. 하나가 꺼진 뒤에 다시 올릴 수 있어요');
         else toast('지금은 초를 올리지 못했어요. 잠시 뒤 다시 해 주세요');
       },
@@ -1338,7 +1369,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       const bad = screenPrayer(ta.value); if (bad) { err.textContent = bad; return; }
       ok.disabled = true;
       const r = await envelopeAdd(ta.value, myName, cb.checked, treeSum?.mode ?? 'local');
-      if (r === 'ok') { envEl.hidden = true; sound.ting(); toast('✉️ 기도 봉투를 트리에 걸었습니다. 크게 반짝이는 것이 내 봉투예요'); await refreshTree(); }
+      if (r === 'ok') { envEl.hidden = true; sound.ting(); toast('✉️ 기도 봉투를 트리에 걸었습니다. 크게 반짝이는 것이 내 봉투예요'); await refreshTree(); treeDone(); }
       else { ok.disabled = false; err.textContent = r === 'daily_limit' ? '하루에 5통까지 걸 수 있어요' : r === 'blocked' ? '이 내용은 걸 수 없어요(연락처·주소·고운 말)' : '지금은 걸지 못했어요. 잠시 뒤 다시 해 주세요'; }
     });
     envEl.append(paper); envEl.hidden = false; ta.focus();
