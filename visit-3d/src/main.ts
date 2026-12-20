@@ -23,6 +23,7 @@ import { Sound } from './audio.ts';
 import { Net } from './net.ts';
 import { createNightStars } from './stars.ts';
 import { createBarrier } from './barrier.ts';
+import { treeSummary, treeLight, treeExtend, remaining, type TreeSummary } from './tree.ts';
 import { createPrayerFloat, fakePrayers, demoBigColors } from './demo.ts';
 import { createPilgrimLights, SANCTUARY_LIGHTS } from './lights.ts';
 import { fetchSummary, lightCandle, isLoggedIn, guessCountry, flag, daysLeft, sharesMainSession, type CandleSummary } from './candles.ts';
@@ -521,7 +522,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     savedIds.clear(); saved = null;
     // 결계의 중심·크기는 공간이 정한다(명동: 성당 한가운데·반지름 60 m). 없으면 출발점 둘레 28 m
     if (space.barrier) barrier.setSite(space.barrier.center.clone(), space.barrier.r); else barrier.setSite(space.spawn.pos.clone().setY(space.spawn.pos.y), 28);
-    barrierLevel(); startDemo();
+    barrierLevel(); startDemo(); void refreshTree();
     void refreshSaved(id, true);
     if (space.entrance) entranceJoining = true;
     const online = await net.join(id, nick);
@@ -1196,7 +1197,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (ia.stand) goStand(ia, open); else open();   // 성모 동굴 봉헌함: 정면 자리로 걸어가 선 뒤 연다
         break;
       }
-      case 'info': if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
+      case 'info': if (ia.id === 'prayer-tree') { void openTreeCard(); break; } if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
       case 'art': openArtCard(ia); break;
       case 'seat': {
         const at = ia.seatAt?.(t.hit.instanceId ?? 0);
@@ -1274,6 +1275,41 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   $('cardClose').addEventListener('click', closeCard);
 
+  // ── 기도 트리(2026-12-20 사장님): 초를 올리면 트리에 불빛이 켜지고, 시간이 지날수록 줄어 7일 뒤 꺼진다. 다시 와서 살피면 시간이 늘어난다 ──
+  let treeSum: TreeSummary | null = null;
+  async function refreshTree() {
+    treeSum = await treeSummary();
+    space?.fx?.prayerTree?.setCandles(treeSum?.recent ?? []);
+  }
+  async function openTreeCard() {
+    await refreshTree();
+    const s = treeSum;
+    const mine = s?.mine ?? [];
+    const meta = !s ? '지금은 트리를 불러오지 못했어요(잠시 뒤 다시)' : `지금 타고 있는 초 ${s.total}개` + (mine.length ? ` · 내 초 ${mine.length}개` : '');
+    const body = '초를 올리면 트리에 불빛이 켜집니다. 초는 시간이 지날수록 줄어들어 7일 뒤에 꺼져요. 다시 오셔서 «내 초 살피기»를 누르면 시간이 늘어납니다(하루 한 번). ✉️ 기도 봉투는 곧 열립니다.';
+    const acts: { label: string; on: () => void; disabled?: boolean }[] = [
+      { label: '🕯️ 초 올리기', on: () => pickTreeIntention(), disabled: !s },
+    ];
+    if (mine.length) acts.push({ label: '🔎 내 초 살피기 · 시간 늘리기', on: () => void checkMyCandles() });
+    openCard('기도 트리', '명동대성당 앞 기도 트리', meta, body, acts);
+  }
+  function pickTreeIntention() {
+    openCard('기도 트리', '어떤 기도를 올릴까요?', '', '한 기기에서 켜 둘 수 있는 초는 3개까지입니다.', INTENTIONS.map((t, i) => ({
+      label: t, on: async () => {
+        closeCard(); sound.ting();
+        const r = await treeLight(i, myName);
+        if (r === 'ok') { toast('🕯️ 초를 올렸습니다. 트리에서 내 초가 더 밝게 보여요'); await refreshTree(); }
+        else if (r === 'limit_reached') toast('켜 둔 초가 3개예요. 하나가 꺼진 뒤에 다시 올릴 수 있어요');
+        else toast('지금은 초를 올리지 못했어요. 잠시 뒤 다시 해 주세요');
+      },
+    })));
+  }
+  async function checkMyCandles() {
+    const n = await treeExtend(); await refreshTree();
+    const mine = treeSum?.mine ?? [];
+    const lines = mine.map((c) => `🕯️ ${INTENTIONS[c.intention] ?? ''} — ${remaining(c.expires_at)}`).join('\n');
+    openCard('기도 트리', '내 초', n > 0 ? `오늘 ${n}개의 초 시간이 늘었어요` : '오늘은 이미 살피셨어요(하루 한 번 늘어납니다)', lines || '켜 둔 초가 없습니다.', []);
+  }
   function openCandleCard() {
     if (!space) return;
     const sp = space;

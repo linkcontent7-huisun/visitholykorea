@@ -10,6 +10,7 @@ import * as T from '../textures.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from '../kit.ts';
 import type { Mats } from '../materials.ts';
+import { buildPrayerTree } from './prayerTree.ts';
 import { wall, arcade, archBand, archPane, extrude, box, cyl, rect, shapeFrom, archPoints, type ArchHole, type V2 } from '../geo.ts';
 import { roseWindow, textPanel, stationRelief, lancetGlass, saintNiche, floralGlass } from '../textures.ts';
 import { clusterTex } from '../sitemap/trees.ts';
@@ -692,6 +693,9 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
   const portalPlane = kit.add(new THREE.PlaneGeometry(2.6, 3.3), portalMat, { pos: [gx, 1.68, gz], dynamic: true, shadow: false });
   const sign = new THREE.MeshStandardMaterial({ map: textPanel(['언덕 위 경당', '이곳으로 이동'], 512, 200), roughness: 0.8 });
   kit.add(box(2.2, 0.8, 0.06), sign, { pos: [gx, 4.4, gz + 0.36] });
+  // ── 기도 트리(2026-12-20 사장님): 성당 앞마당 왼쪽에 큰 트리. 초·기도가 모이는 자리 ──
+  const [tx, tz] = ([[-11, 20], [-12, 17], [-10, 24], [-13, 22], [-9, 26]] as [number, number][]).find(([x, z]) => free(x, z, 5.5)) ?? [-11, 20];
+  const prayerTree = buildPrayerTree(kit, reg, tx, placed ? placed.groundAt(tx, tz) : 0, tz);
   reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '언덕 위 경당으로', body: '작은 팔각 경당으로 이동합니다. 그곳에는 견본 어린이 그림이 걸려 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
 
   const zones: Zone[] = [
@@ -1150,7 +1154,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     introTitle: ['명동대성당', '종현 언덕 · 1898'],
     outdoorGroup: outdoor, shellGroup: shell ?? undefined, organPos, bellPos, floorY: F,
     interior: new THREE.Box3(v3(-AISLE_IN, -1, APSE_C - AMB_IN), v3(AISLE_IN, 30, XWALL)),
-    fx: { bellPull, fontDip, ropeGrab },
+    fx: { bellPull, fontDip, ropeGrab, prayerTree: prayerTree.fx },
     bellRinger,
     update(dt) {
       portalT.t += dt;
