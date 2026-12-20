@@ -25,6 +25,7 @@ const NearbyPage = lazy(() => import('@/pages/NearbyPage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const TermsPage = lazy(() => import('@/pages/TermsPage'));
+const VirtualTourListPage = lazy(() => import('@/pages/VirtualTourListPage'));
 const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const GuidePage = lazy(() => import('@/pages/GuidePage'));
 const ProgramApplyPage = lazy(() => import('@/pages/ProgramApplyPage'));
@@ -133,6 +134,7 @@ export const router = createBrowserRouter([
           { path: paths.regionPattern, element: withSuspense(<RegionLandingPage />) },
           { path: paths.nearby, element: withSuspense(<NearbyPage />) },
           { path: paths.faq, element: withSuspense(<FaqPage />) },
+          { path: paths.virtualTourList, element: withSuspense(<VirtualTourListPage />) },
           { path: paths.guide, element: withSuspense(<GuidePage />) },
           { path: paths.terms, element: withSuspense(<TermsPage />) },
           // 성지 상세도 상단바·하단 탭 안에서 뜬다 (2026-09-17 사장님 지시). 전엔 큰 사진 히어로를 위해

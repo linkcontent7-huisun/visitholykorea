@@ -56,7 +56,10 @@ export const paths = {
    * 3D 가상 순례 — 별도 Vercel 프로젝트(visitholykorea-visit)를 vercel.json rewrite 로 /visit/ 아래에 붙였다(2026-11-09).
    * SPA 라우트가 아니므로 `<Link>` 대신 `<a href>` 로 페이지 전체를 이동한다. `from` 은 어디서 들어왔는지(home·site).
    */
-  virtualTour: (space: string, from: 'home' | 'site') => `/visit/?space=${space}&from=${from}`,
+  virtualTour: (space: string, from: 'home' | 'site' | 'list') =>
+    `/visit/?space=${space}&from=${from}`,
+  /** 3D 순례 성지 목록 — 홈의 «3D 가상 순례» 단추가 여는 SPA 화면(2026-12-21) */
+  virtualTourList: '/virtual-tour',
   /**
    * 세례명 카드 한 장의 주소 — 공유로 받은 사람이 들어오는 곳(2026-11-11).
    * 언어를 주소에 넣는 이유: 메신저 미리보기(OG)는 주소마다 따로 구워 두기 때문이다(scripts/seo-prerender.ts).
