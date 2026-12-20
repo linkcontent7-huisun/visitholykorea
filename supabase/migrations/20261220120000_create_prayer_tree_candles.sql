@@ -16,7 +16,7 @@ create index if not exists prayer_tree_candles_tree_idx on public.prayer_tree_ca
 create index if not exists prayer_tree_candles_owner_idx on public.prayer_tree_candles (tree, owner_key);
 alter table public.prayer_tree_candles enable row level security;
 
--- 트리의 초 집계 + 최근 초(이름·지향·남은 시간) + 내 초
+-- 트리 요약: 초 집계 + 최근 초 + 내 초 + 기도 봉투(트리에 걸린 모양, 내 봉투 글, 공개한 다른 순례자 글)
 create or replace function public.tree_summary(p_tree text, p_key text)
 returns jsonb language sql security definer set search_path = public stable as $$
   select jsonb_build_object(
@@ -28,7 +28,19 @@ returns jsonb language sql security definer set search_path = public stable as $
     'mine', coalesce((select jsonb_agg(m) from (
         select id, intention, lit_at, expires_at, (last_extended_on is distinct from current_date) as can_extend
         from prayer_tree_candles where tree = p_tree and owner_key = p_key and expires_at > now()
-        order by lit_at desc) m), '[]'::jsonb));
+        order by lit_at desc) m), '[]'::jsonb),
+    'envelopes', coalesce((select jsonb_agg(e) from (
+        select id, display_name, (owner_key = p_key) as mine
+        from prayer_tree_envelopes where tree = p_tree and not hidden
+        order by created_at desc limit 200) e), '[]'::jsonb),
+    'my_envelopes', coalesce((select jsonb_agg(m) from (
+        select id, body, is_public, created_at
+        from prayer_tree_envelopes where tree = p_tree and owner_key = p_key and not hidden
+        order by created_at desc) m), '[]'::jsonb),
+    'public_envelopes', coalesce((select jsonb_agg(q) from (
+        select id, display_name, body, created_at
+        from prayer_tree_envelopes where tree = p_tree and is_public and not hidden and owner_key <> p_key
+        order by created_at desc limit 30) q), '[]'::jsonb));
 $$;
 
 -- 초 올리기: 한 기기당 켜져 있는 초 3개까지
@@ -56,6 +68,55 @@ begin
   return n;
 end $$;
 
+-- 기도 봉투: 편지지에 쓴 기도(200자)를 봉투에 넣어 트리에 건다. 기본은 비공개(트리에는 봉투 모양만, 본인만 읽음).
+-- 공개를 켠 글만 다른 순례자가 읽는다. 본인이 지울 수 있고, 공개 글은 신고가 3번 쌓이면 자동으로 숨긴다.
+create table if not exists public.prayer_tree_envelopes (
+  id uuid primary key default gen_random_uuid(),
+  tree text not null,
+  owner_key text not null,
+  display_name text not null check (char_length(display_name) between 1 and 12),
+  body text not null check (char_length(body) between 2 and 200),
+  is_public boolean not null default false,
+  hidden boolean not null default false,
+  reports int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists prayer_tree_envelopes_tree_idx on public.prayer_tree_envelopes (tree, created_at desc);
+alter table public.prayer_tree_envelopes enable row level security;
+
+create or replace function public.tree_envelope_add(p_tree text, p_key text, p_body text, p_name text, p_public boolean)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_body text := btrim(coalesce(p_body, ''));
+begin
+  if p_key is null or char_length(p_key) < 16 then raise exception 'bad_key'; end if;
+  if char_length(v_body) < 2 or char_length(v_body) > 200 then raise exception 'bad_length'; end if;
+  -- 연락처·주소·욕설 거르기(공개 여부와 무관하게 저장 자체를 막는다)
+  if v_body ~* '(https?:|www\.|\.com|\.kr|@)' or v_body ~ '\d{2,4}[-. ]?\d{3,4}[-. ]?\d{4}'
+     or v_body ~* '(시발|씨발|병신|개새끼|좆|지랄|fuck|shit)' then raise exception 'blocked_content'; end if;
+  if (select count(*) from prayer_tree_envelopes where tree = p_tree and owner_key = p_key and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'daily_limit';
+  end if;
+  insert into prayer_tree_envelopes (tree, owner_key, display_name, body, is_public)
+  values (p_tree, p_key, left(btrim(coalesce(nullif(p_name, ''), '순례자')), 12), v_body, coalesce(p_public, false)) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.tree_envelope_delete(p_tree text, p_key text, p_id uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  delete from prayer_tree_envelopes where id = p_id and tree = p_tree and owner_key = p_key;
+  get diagnostics n = row_count; return n;
+end $$;
+
+create or replace function public.tree_envelope_report(p_id uuid)
+returns void language sql security definer set search_path = public as $$
+  update prayer_tree_envelopes set reports = reports + 1, hidden = (reports + 1 >= 3) where id = p_id and is_public;
+$$;
+
 grant execute on function public.tree_summary(text, text) to anon, authenticated;
 grant execute on function public.tree_light(text, text, int, text) to anon, authenticated;
 grant execute on function public.tree_extend(text, text) to anon, authenticated;
+grant execute on function public.tree_envelope_add(text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.tree_envelope_delete(text, text, uuid) to anon, authenticated;
+grant execute on function public.tree_envelope_report(uuid) to anon, authenticated;

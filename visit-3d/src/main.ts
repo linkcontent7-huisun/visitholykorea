@@ -23,7 +23,7 @@ import { Sound } from './audio.ts';
 import { Net } from './net.ts';
 import { createNightStars } from './stars.ts';
 import { createBarrier } from './barrier.ts';
-import { treeSummary, treeLight, treeExtend, remaining, type TreeSummary } from './tree.ts';
+import { treeSummary, treeLight, treeExtend, remaining, screenPrayer, envelopeAdd, envelopeDelete, envelopeReport, type TreeSummary } from './tree.ts';
 import { createPrayerFloat, fakePrayers, demoBigColors } from './demo.ts';
 import { createPilgrimLights, SANCTUARY_LIGHTS } from './lights.ts';
 import { fetchSummary, lightCandle, isLoggedIn, guessCountry, flag, daysLeft, sharesMainSession, type CandleSummary } from './candles.ts';
@@ -298,6 +298,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // 기도의 결계 — 켠 초가 성전 둘레에 겹겹의 빛 고리로 쌓인다(그리기 2번)
   const barrier = createBarrier({ low: touch, pixelRatio: Math.min(PR_MAX, 1.25), viewH: () => viewHcache });
   scene.add(barrier.object);
+  barrier.object.visible = false;   // 2026-12-20 사장님: 성당을 에워싼 빛(결계)은 모두 없앤다. 코드는 남겨 두고 보이지만 않게(되살리려면 이 줄을 지운다)
   const barrierLevel = () => barrier.setLevel(params.has('demo') ? 100 : Math.max(saved?.total ?? 0, space ? space.candles.filter((c) => c.lit).length : 0));
   const flamePos = new THREE.Vector3();
   // ── 시험용 보기(?demo): 가짜 초 100개·가짜 기도 100개. 기기 안에서만 그리고 아무것도 저장·전송하지 않는다 ──
@@ -1197,7 +1198,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (ia.stand) goStand(ia, open); else open();   // 성모 동굴 봉헌함: 정면 자리로 걸어가 선 뒤 연다
         break;
       }
-      case 'info': if (ia.id === 'prayer-tree') { void openTreeCard(); break; } if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
+      case 'info': if (ia.id === 'prayer-tree') { void openTreeCard(); break; } if (ia.id.startsWith('tree-env-')) { showMyEnvelope(Number(ia.id.slice(9))); break; } if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
       case 'art': openArtCard(ia); break;
       case 'seat': {
         const at = ia.seatAt?.(t.hit.instanceId ?? 0);
@@ -1275,29 +1276,34 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   }
   $('cardClose').addEventListener('click', closeCard);
 
-  // ── 기도 트리(2026-12-20 사장님): 초를 올리면 트리에 불빛이 켜지고, 시간이 지날수록 줄어 7일 뒤 꺼진다. 다시 와서 살피면 시간이 늘어난다 ──
+  // ── 기도 트리(2026-12-20 사장님): 초를 올리면 트리에 불빛이 켜지고 7일에 걸쳐 줄어든다(살피면 늘어난다). 편지지에 기도를 써 봉투에 넣으면 트리에 걸린다 ──
   let treeSum: TreeSummary | null = null;
   async function refreshTree() {
     treeSum = await treeSummary();
-    space?.fx?.prayerTree?.setCandles(treeSum?.recent ?? []);
+    space?.fx?.prayerTree?.setCandles(treeSum.recent);
+    space?.fx?.prayerTree?.setEnvelopes(treeSum.envelopes);
   }
+  const LOCAL_NOTE = '※ 미리보기 중이라 지금은 이 기기에서만 보이는 임시 저장입니다.';
   async function openTreeCard() {
     await refreshTree();
-    const s = treeSum;
-    const mine = s?.mine ?? [];
-    const meta = !s ? '지금은 트리를 불러오지 못했어요(잠시 뒤 다시)' : `지금 타고 있는 초 ${s.total}개` + (mine.length ? ` · 내 초 ${mine.length}개` : '');
-    const body = '초를 올리면 트리에 불빛이 켜집니다. 초는 시간이 지날수록 줄어들어 7일 뒤에 꺼져요. 다시 오셔서 «내 초 살피기»를 누르면 시간이 늘어납니다(하루 한 번). ✉️ 기도 봉투는 곧 열립니다.';
+    const s = treeSum!, mine = s.mine, myEnv = s.my_envelopes;
+    const meta = `지금 타고 있는 초 ${s.total}개 · 걸린 기도 봉투 ${s.envelopes.length}개` + (mine.length || myEnv.length ? ` · 내 초 ${mine.length} · 내 봉투 ${myEnv.length}` : '');
+    const body = '초를 올리면 트리에 불빛이 켜집니다. 초는 시간이 지날수록 줄어들어 7일 뒤에 꺼져요. 다시 오셔서 «내 초 살피기»를 누르면 시간이 늘어납니다(하루 한 번). 편지지에 기도를 써서 봉투에 넣으면 트리에 걸리고, 내 봉투는 크게 반짝여 눌러 다시 읽을 수 있어요.' + (s.mode === 'local' ? '\n\n' + LOCAL_NOTE : '');
     const acts: { label: string; on: () => void; disabled?: boolean }[] = [
-      { label: '🕯️ 초 올리기', on: () => pickTreeIntention(), disabled: !s },
+      { label: '🕯️ 초 올리기', on: () => pickTreeIntention() },
+      { label: '✉️ 기도 봉투 걸기', on: () => openEnvelopeWriter() },
     ];
     if (mine.length) acts.push({ label: '🔎 내 초 살피기 · 시간 늘리기', on: () => void checkMyCandles() });
+    if (myEnv.length) acts.push({ label: `📖 내 기도 봉투 보기 (${myEnv.length})`, on: () => showMyEnvelope(0) });
+    if (s.public_envelopes.length) acts.push({ label: `🤝 다른 순례자의 기도 읽기 (${s.public_envelopes.length})`, on: () => showPublicEnvelope(0) });
+    acts.push({ label: '📤 공유하기', on: () => toast('공유 기능은 다음 단계에서 열립니다') });
     openCard('기도 트리', '명동대성당 앞 기도 트리', meta, body, acts);
   }
   function pickTreeIntention() {
     openCard('기도 트리', '어떤 기도를 올릴까요?', '', '한 기기에서 켜 둘 수 있는 초는 3개까지입니다.', INTENTIONS.map((t, i) => ({
       label: t, on: async () => {
         closeCard(); sound.ting();
-        const r = await treeLight(i, myName);
+        const r = await treeLight(i, myName, treeSum?.mode ?? 'local');
         if (r === 'ok') { toast('🕯️ 초를 올렸습니다. 트리에서 내 초가 더 밝게 보여요'); await refreshTree(); }
         else if (r === 'limit_reached') toast('켜 둔 초가 3개예요. 하나가 꺼진 뒤에 다시 올릴 수 있어요');
         else toast('지금은 초를 올리지 못했어요. 잠시 뒤 다시 해 주세요');
@@ -1305,10 +1311,50 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     })));
   }
   async function checkMyCandles() {
-    const n = await treeExtend(); await refreshTree();
-    const mine = treeSum?.mine ?? [];
-    const lines = mine.map((c) => `🕯️ ${INTENTIONS[c.intention] ?? ''} — ${remaining(c.expires_at)}`).join('\n');
+    const n = await treeExtend(treeSum?.mode ?? 'local'); await refreshTree();
+    const lines = (treeSum?.mine ?? []).map((c) => `🕯️ ${INTENTIONS[c.intention] ?? ''} — ${remaining(c.expires_at)}`).join('\n');
     openCard('기도 트리', '내 초', n > 0 ? `오늘 ${n}개의 초 시간이 늘었어요` : '오늘은 이미 살피셨어요(하루 한 번 늘어납니다)', lines || '켜 둔 초가 없습니다.', []);
+  }
+  // 편지지 — 기도를 쓰고 «봉투에 넣어 걸기»
+  const envEl = document.createElement('div'); envEl.id = 'envWrite'; envEl.hidden = true; $('hud').append(envEl);
+  function openEnvelopeWriter() {
+    closeCard();
+    envEl.replaceChildren();
+    const paper = document.createElement('div'); paper.className = 'env-paper';
+    const h = document.createElement('h3'); h.textContent = '✉️ 기도 편지'; paper.append(h);
+    const ta = document.createElement('textarea'); ta.maxLength = 200; ta.rows = 6; ta.placeholder = '마음속 기도를 적어 보세요 (200자까지)'; paper.append(ta);
+    const cnt = document.createElement('div'); cnt.className = 'env-cnt'; cnt.textContent = '0 / 200'; paper.append(cnt);
+    const lab = document.createElement('label'); lab.className = 'env-pub';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; lab.append(cb, ' 다른 순례자도 읽게 하기 (기본은 나만 읽어요)'); paper.append(lab);
+    const note = document.createElement('p'); note.className = 'env-note'; note.textContent = '전화번호·주소·링크는 적을 수 없어요. 봉투는 트리에 걸리고, 언제든 직접 지울 수 있어요.' + (treeSum?.mode === 'local' ? ' ' + LOCAL_NOTE : ''); paper.append(note);
+    const err = document.createElement('div'); err.className = 'env-err'; paper.append(err);
+    const row = document.createElement('div'); row.className = 'env-row';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'env-ok'; ok.textContent = '봉투에 넣어 걸기';
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = '닫기'; row.append(ok, no); paper.append(row);
+    ta.addEventListener('input', () => { cnt.textContent = `${ta.value.length} / 200`; err.textContent = ''; });
+    no.addEventListener('click', () => { envEl.hidden = true; });
+    ok.addEventListener('click', async () => {
+      const bad = screenPrayer(ta.value); if (bad) { err.textContent = bad; return; }
+      ok.disabled = true;
+      const r = await envelopeAdd(ta.value, myName, cb.checked, treeSum?.mode ?? 'local');
+      if (r === 'ok') { envEl.hidden = true; sound.ting(); toast('✉️ 기도 봉투를 트리에 걸었습니다. 크게 반짝이는 것이 내 봉투예요'); await refreshTree(); }
+      else { ok.disabled = false; err.textContent = r === 'daily_limit' ? '하루에 5통까지 걸 수 있어요' : r === 'blocked' ? '이 내용은 걸 수 없어요(연락처·주소·고운 말)' : '지금은 걸지 못했어요. 잠시 뒤 다시 해 주세요'; }
+    });
+    envEl.append(paper); envEl.hidden = false; ta.focus();
+  }
+  function showMyEnvelope(i: number) {
+    const list = treeSum?.my_envelopes ?? []; const e = list[i];
+    if (!e) { toast('봉투가 없습니다'); return; }
+    const acts: { label: string; on: () => void }[] = [];
+    if (list.length > 1) acts.push({ label: `다음 봉투 (${i + 1}/${list.length})`, on: () => showMyEnvelope((i + 1) % list.length) });
+    acts.push({ label: '🗑️ 이 봉투 지우기', on: async () => { await envelopeDelete(e.id, treeSum?.mode ?? 'local'); closeCard(); toast('봉투를 지웠습니다'); await refreshTree(); } });
+    openCard('내 기도 봉투', e.is_public ? '공개한 기도' : '나만 읽는 기도', new Date(e.created_at).toLocaleDateString('ko-KR') + ' 걸었어요', e.body, acts);
+  }
+  function showPublicEnvelope(i: number) {
+    const list = treeSum?.public_envelopes ?? []; const e = list[i];
+    if (!e) return;
+    const acts: { label: string; on: () => void }[] = [{ label: `다음 기도 (${i + 1}/${list.length})`, on: () => showPublicEnvelope((i + 1) % list.length) }, { label: '🚩 신고', on: async () => { await envelopeReport(e.id); closeCard(); toast('신고했습니다. 살펴볼게요'); } }];
+    openCard('다른 순례자의 기도', `${e.display_name} 님의 기도`, '', e.body, acts);
   }
   function openCandleCard() {
     if (!space) return;
@@ -1692,7 +1738,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       me.root.visible = !fp || !!camFix; myTagObj.visible = me.root.visible; // (말풍선은 화면 위 상자라 이름표를 가리지 않는다)
       animateAvatar(me, dt, mySpeed, t, !!player.sitting);
       for (let i = sparks.length - 1; i >= 0; i--) { const sp = sparks[i]; sp.age += dt; sp.m.scale.setScalar(1 + sp.age * 4); (sp.m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 * (1 - sp.age / 0.7)); if (sp.age > 0.7) { scene.remove(sp.m); sp.m.geometry.dispose(); (sp.m.material as THREE.Material).dispose(); sparks.splice(i, 1); } }
-      barrier.update(t);
+      if (barrier.object.visible) barrier.update(t);
       demoTick?.(t);
       nightStars.update(t, camera.position);
       lights.update(t, dt, lightsAt.set(player.pos.x, player.pos.y, player.pos.z), 1, lightsFwd.set(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw)));
