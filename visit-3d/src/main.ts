@@ -800,10 +800,21 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const prefSet = (k: string, v: boolean) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 무시 */ } };
   let ccOn = true, /* «자막» 단추는 없앰(사장님 2026-11-30) — 글은 늘 보인다 */ voiceOn = prefGet('vhk.say', false), bubbleKey = '', bubbleText = '';
   const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  function stopSpeech() { try { if (canSpeak) speechSynthesis.cancel(); } catch { /* 무시 */ } }
+  // 2026-12-20 사장님: 3D 안내 소리는 브라우저 기계음 대신 3D 전용 남자 목소리(Supertonic 3 «M1», 무료·미리 만든 파일). 파일이 없는 문장만 브라우저 목소리로 읽는다. 오디오 도슨트 목소리와는 따로다
+  let voiceAudio: HTMLAudioElement | null = null;
+  const speakHash = (t: string) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+  function stopSpeech() { try { if (voiceAudio) { voiceAudio.onerror = null; voiceAudio.pause(); voiceAudio = null; } if (canSpeak) speechSynthesis.cancel(); } catch { /* 무시 */ } }
   function speak(t: string) {
-    if (!canSpeak || !voiceOn) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\s*\n+\s*/g, ' ')); u.lang = 'ko-KR'; u.rate = 0.95; speechSynthesis.speak(u); } catch { /* 무시 */ }
+    const n = t.replace(/\s*\n+\s*/g, ' ').trim();
+    (window as unknown as { __speakLog?: string[] }).__speakLog?.push(n);
+    if (!voiceOn) return;
+    stopSpeech();
+    const fallback = () => { if (!canSpeak) return; try { const u = new SpeechSynthesisUtterance(n); u.lang = 'ko-KR'; u.rate = 0.95; speechSynthesis.speak(u); } catch { /* 무시 */ } };
+    try {
+      const a = new Audio(`${import.meta.env.BASE_URL}audio/guide/${speakHash(n)}.m4a`); voiceAudio = a;
+      a.onerror = () => { if (voiceAudio === a) { voiceAudio = null; fallback(); } };
+      void a.play().catch(() => { if (voiceAudio === a && a.error) { voiceAudio = null; fallback(); } });
+    } catch { fallback(); }
   }
   function renderBubbleText() {
     const p = askEl.querySelector('p'); if (!p) return;
@@ -823,7 +834,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const cc = document.createElement('button'); cc.type = 'button'; cc.className = 'ask-tog ask-cc'; cc.textContent = '자막'; cc.setAttribute('aria-label', '자막 켜기/끄기');
     cc.addEventListener('click', () => { ccOn = !ccOn; prefSet('vhk.cc', ccOn); renderBubbleText(); });
     void cc;   // «자막» 단추는 붙이지 않는다(사장님 2026-11-30: 눌러도 바뀌는 것이 없어 고장처럼 보임)
-    if (canSpeak) {
+    {
       const vo = document.createElement('button'); vo.type = 'button'; vo.className = 'ask-tog ask-vo'; vo.textContent = '🔊 소리'; vo.setAttribute('aria-label', '소리 켜기/끄기');
       vo.addEventListener('click', () => { voiceOn = !voiceOn; prefSet('vhk.say', voiceOn); if (voiceOn) speak(bubbleText); else stopSpeech(); renderBubbleText(); });
       head.append(vo);
