@@ -540,7 +540,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 });
   })();
   const basinMat = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.3, metalness: 0.05 }); // 물에 닳아 매끈해진 안쪽
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x6fb4dc, emissive: 0x1d5a88, emissiveIntensity: 0.55, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x7cc4ec, emissive: 0x2a82c0, emissiveIntensity: 1.1, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
   const FONT_DROP = 0.08; // 성수대를 8 cm 낮춘다(사장님 2026-11-29 — 손이 물에 닿게). 수면 높이 F+0.875 → F+0.795
   const fontParts = [
     kit.add(cyl(0.31, 0.35, 0.08, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.04, FZ], collide: true, dynamic: true }),         // 바닥 굽

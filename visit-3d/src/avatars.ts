@@ -233,8 +233,8 @@ const CROSS_KEYS: { u: number; lean: number; a: readonly [number, number, number
   { u: 0.468, lean: 0,     a: [2.30, 1.0, -1.70, 1.10] },
   { u: 0.516, lean: 0,     a: [0.22, 0, 0.42, 2.65] },  // 오른쪽 어깨
   { u: 0.580, lean: 0,     a: [0.22, 0, 0.42, 2.65] },
-  { u: 0.700, lean: 0,     a: [0.90, 0, -0.30, 2.00] }, // 아멘 — 두 손을 가슴 앞에 모은다(왼팔은 아래서 같이 모음)
-  { u: 0.860, lean: 0,     a: [0.90, 0, -0.30, 2.00] }, // 모은 채 잠깐 기도
+  { u: 0.700, lean: 0,     a: [1.00, 0, -1.20, 1.20] }, // 아멘 — 두 손을 가슴 앞에 모은다(왼팔은 아래서 같이 모음)
+  { u: 0.860, lean: 0,     a: [1.00, 0, -1.20, 1.20] }, // 모은 채 잠깐 기도
   { u: 1.000, lean: 0,     a: [0.00, 0, 0.08, 0.30] },  // 손을 내린다
 ];
 /** 줄을 잡은 자세: 두 팔을 앞 위로 뻗어(머리 높이 위, 몸 앞 0.4 m) 줄을 쥐고 위를 본다.
@@ -301,7 +301,7 @@ function applyGesture(rig: AvatarRig) {
     rig.body.rotation.x = mix(LEAN(k0), LEAN(k1));
     // 왼팔: 아멘에서 오른팔과 마주 모아 기도하고, 손을 내릴 때 같이 내린다
     const wP = smooth((u - 0.58) / 0.12) * (1 - smooth((u - 0.86) / 0.14));
-    if (wP > 0) { const l = rig.armL.rotation; l.set(l.x + (0.90 - l.x) * wP, l.y * (1 - wP), l.z + (0.30 - l.z) * wP); rig.elbowL.rotation.x += (2.00 - rig.elbowL.rotation.x) * wP; }
+    if (wP > 0) { const l = rig.armL.rotation; l.set(l.x + (1.00 - l.x) * wP, l.y * (1 - wP), l.z + (1.20 - l.z) * wP); rig.elbowL.rotation.x += (1.20 - rig.elbowL.rotation.x) * wP; }
     rig.head.rotation.x = 0.05 + (u > 0.07 && u < 0.18 ? 0.18 : 0) + 0.22 * wP; rig.head.rotation.y = 0; // 성수를 바라본다 · 아멘에서 고개를 숙인다
   }
 }
