@@ -691,12 +691,12 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
   kit.add(box(3.8, 0.5, 0.7), M.stone, { pos: [gx, 3.65, gz] });
   const portalMat = M.additive(0x9cc8ff, 0.55);
   const portalPlane = kit.add(new THREE.PlaneGeometry(2.6, 3.3), portalMat, { pos: [gx, 1.68, gz], dynamic: true, shadow: false });
-  const sign = new THREE.MeshStandardMaterial({ map: textPanel(['언덕 위 경당', '이곳으로 이동'], 512, 200), roughness: 0.8 });
+  const sign = new THREE.MeshStandardMaterial({ map: textPanel(['지하성당', '순교자 묘역'], 512, 200), roughness: 0.8 });
   kit.add(box(2.2, 0.8, 0.06), sign, { pos: [gx, 4.4, gz + 0.36] });
   // ── 기도 트리(2026-12-20 사장님): 성당 앞마당 왼쪽에 큰 트리. 초·기도가 모이는 자리 ──
   const [tx, tz] = ([[-5.8, 26], [-7, 24], [-8, 23], [-8.5, 26], [-9.5, 21], [-11, 20], [-10, 24]] as [number, number][]).find(([x, z]) => free(x, z, 5.5)) ?? [-11, 20];
   const prayerTree = buildPrayerTree(kit, reg, tx, placed ? placed.groundAt(tx, tz) : 0, tz);
-  reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '언덕 위 경당으로', body: '작은 팔각 경당으로 이동합니다. 그곳에는 견본 어린이 그림이 걸려 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
+  reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '지하성당으로', body: '제대 아래 지하성당(순교자 묘역)으로 내려갑니다. 순교 성인 다섯 분과 순교자 네 분의 유해가 모셔져 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
 
   const zones: Zone[] = [
     { name: '종탑 현관', box: new THREE.Box3(v3(-NAR_IN, -2, XWALL), v3(NAR_IN, 12, FRONT_IN + FRONT_T)), outdoor: 0.45 },

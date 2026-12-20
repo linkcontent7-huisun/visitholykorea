@@ -917,7 +917,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       { label: '다음으로', on: () => flowPlaza() },
     ], () => flowPlaza());
   }
-  // ── 2026-12-20 사장님: 성모님께 인사한 뒤 «성당 종 치기 / 트리에 기도·봉헌초» → 트리를 마치면 «명동성당 내부 / 언덕 위 경당» 을 차례로 안내 ──
+  // ── 2026-12-20 사장님: 성모님께 인사한 뒤 «성당 종 치기 / 트리에 기도·봉헌초» → 트리를 마치면 «명동성당 내부 / 지하성당» 을 차례로 안내 ──
   const treeIa = () => space?.interactables.find((i) => i.id === 'prayer-tree');
   let plazaBell = false, plazaTree = false, plazaBellPending = false;
   function flowPlaza() {
@@ -941,9 +941,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   function treeDone() { if (quest !== 'tree') return; plazaTree = true; setTimeout(() => flowAfterTree(), 1600); }
   function flowAfterTree() {
     closeCard(); askHide(); setGuide(null); quest = 'plaza'; plazaBellPending = false;
-    askBar(plazaTree ? '기도를 마치셨습니다. 이제 어디로 가 볼까요? 성당 안을 둘러보거나, 언덕 위 작은 경당으로 갈 수 있어요.' : '이제 어디로 가 볼까요? 성당 안을 둘러보거나, 언덕 위 작은 경당으로 갈 수 있어요.', [
+    askBar(plazaTree ? '기도를 마치셨습니다. 이제 어디로 가 볼까요? 성당 안을 둘러보거나, 제대 아래 지하성당(순교자 묘역)으로 내려갈 수 있어요.' : '이제 어디로 가 볼까요? 성당 안을 둘러보거나, 제대 아래 지하성당(순교자 묘역)으로 내려갈 수 있어요.', [
       { label: '⛪ 명동성당 내부', on: () => { guideWalk = true; goDoor(); } },
-      { label: '⛰️ 언덕 위 경당', on: () => { toast('언덕 위 경당으로 이동합니다'); void loadSpace('chapel'); } },
+      { label: '⛪ 지하성당(순교자 묘역)', on: () => { toast('지하성당으로 내려갑니다'); void loadSpace('chapel'); } },
     ], () => { /* 닫으면 그대로 둘러본다 */ });
   }
   /** ③ 성당 정문 앞(문 밖 3 m)까지 길 따라 걸어간다 — 가까워지면 문이 저절로 열린다. 안으로는 이용자가 직접 들어간다 */
@@ -1328,7 +1328,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (myEnv.length) acts.push({ label: `📖 내 기도 봉투 보기 (${myEnv.length})`, on: () => showMyEnvelope(0) });
     if (s.public_envelopes.length) acts.push({ label: `🤝 다른 순례자의 기도 읽기 (${s.public_envelopes.length})`, on: () => showPublicEnvelope(0) });
     acts.push({ label: '📤 공유하기', on: () => toast('공유 기능은 다음 단계에서 열립니다') });
-    if (quest === 'tree') acts.push({ label: '다음으로 (성당 안 · 언덕 위 경당)', on: () => { plazaTree = true; flowAfterTree(); } });
+    if (quest === 'tree') acts.push({ label: '다음으로 (성당 안 · 지하성당)', on: () => { plazaTree = true; flowAfterTree(); } });
     openCard('기도 트리', '명동대성당 앞 기도 트리', meta, body, acts);
   }
   function pickTreeIntention() {
