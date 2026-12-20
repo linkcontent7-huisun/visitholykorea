@@ -21,12 +21,19 @@ export interface PrayerTreeOpts {
   envelopes?: number;
   candles?: number;
   bulbs?: number;
+  /** 트리 전체 크기 배율(1 = 약 14.6 m). 명동은 입구 계단·종탑에 맞춰 0.68(약 10 m) */
+  scale?: number;
+  /** 꼭대기 별: 'gold' = 대흥동의 금빛 마름모(기본), 'silver' = 은빛 오각별 */
+  star?: 'gold' | 'silver';
+  /** 봉투를 흰색·크림·연노랑으로 섞는다(기본: 모두 크림) */
+  mixedEnvelopes?: boolean;
 }
 
 export function buildPrayerTree(kit: Kit, M: Mats, reg: Registry, at: THREE.Vector3, opts: PrayerTreeOpts = {}): void {
-  const { envelopes = 80, candles = 60, bulbs = 150 } = opts;
+  const { envelopes = 80, candles = 60, bulbs = 150, scale = 1, star: starKind = 'gold', mixedEnvelopes = false } = opts;
   const g = new THREE.Group();
   g.position.copy(at);
+  g.scale.setScalar(scale);
   g.userData.dynamic = true;
   kit.root.add(g);
 
@@ -56,9 +63,20 @@ export function buildPrayerTree(kit: Kit, M: Mats, reg: Registry, at: THREE.Vect
     kit.add(geo, i % 2 ? leafLight : leaf, { parent: g, pos: [0, t.y + t.h / 2, 0], shadow: false, dynamic: true });
   });
   // 꼭대기 별(빛나는 금색)
-  const starMat = new THREE.MeshBasicMaterial({ color: 0xffd45a, toneMapped: false });
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), starMat);
-  star.position.set(0, 14.1, 0); star.scale.set(1, 1.35, 0.5);
+  let star: THREE.Mesh;
+  if (starKind === 'silver') {
+    // 은빛 오각별(사진 ③ 계열 트리의 꼭대기 별) — 납작하게 눌러 만든 별 모양
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.34 : 0.85, a = Math.PI / 2 + (i * Math.PI) / 5; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+    geo.translate(0, 0, -0.09);
+    star = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9edf3, metalness: 0.85, roughness: 0.28, emissive: 0x8a93a3, emissiveIntensity: 0.55 }));
+    star.position.set(0, 14.55, 0);
+  } else {
+    star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: 0xffd45a, toneMapped: false }));
+    star.position.set(0, 14.1, 0); star.scale.set(1, 1.35, 0.5);
+  }
   g.add(star);
 
   // 장식이 달릴 자리: 가지 층 바깥 면에서 고른다
@@ -74,7 +92,7 @@ export function buildPrayerTree(kit: Kit, M: Mats, reg: Registry, at: THREE.Vect
   const dummy = new THREE.Object3D();
 
   // 기도 봉투 — 한지 빛 작은 봉투(원문은 보이지 않는다: 겉모양만)
-  const env = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.46, 0.05), new THREE.MeshStandardMaterial({ color: 0xf6edd8, roughness: 0.9, emissive: 0x5a4c34 }), envelopes);
+  const env = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.46, 0.05), new THREE.MeshStandardMaterial({ color: mixedEnvelopes ? 0xffffff : 0xf6edd8, roughness: 0.9, emissive: 0x5a4c34 }), envelopes);
   const seal = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5), new THREE.MeshBasicMaterial({ color: 0xa3262a, toneMapped: false, side: THREE.DoubleSide }), envelopes);
   for (let i = 0; i < envelopes; i++) {
     const s = spot(0.32);
@@ -93,6 +111,8 @@ export function buildPrayerTree(kit: Kit, M: Mats, reg: Registry, at: THREE.Vect
   // 작은 금빛 전구(크리스마스 느낌)
   const bulb = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: 0xfff1c2, toneMapped: false }), bulbs);
   for (let i = 0; i < bulbs; i++) { const s = spot(); dummy.position.copy(s.p); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); bulb.setMatrixAt(i, dummy.matrix); }
+  // 봉투 빛깔: 흰색·크림·연노랑(사진 ②·③의 쪽지)
+  if (mixedEnvelopes) { const cols = [0xf6edd8, 0xffffff, 0xf4e48a, 0xefe2bd]; const c = new THREE.Color(); for (let i = 0; i < envelopes; i++) env.setColorAt(i, c.setHex(cols[i % cols.length]!)); if (env.instanceColor) env.instanceColor.needsUpdate = true; }
   for (const im of [env, seal, can, halo, bulb]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = false; im.userData.noCollide = true; g.add(im); }
 
   // 안내(누르면 보이는 설명) — 줄기를 대상으로

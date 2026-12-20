@@ -14,6 +14,7 @@ import { wall, arcade, archBand, archPane, extrude, box, cyl, rect, shapeFrom, a
 import { roseWindow, textPanel, stationRelief, lancetGlass, saintNiche, floralGlass } from '../textures.ts';
 import { clusterTex } from '../sitemap/trees.ts';
 import { Registry, pews, candleStand, floorPlate, bellMesh } from './props.ts';
+import { buildPrayerTree } from './prayer-tree.ts';
 import { SPACES } from '../../shared/spaces.ts';
 import type { SpaceBuild, DoorRt, Zone, Station, WindowLight } from './types.ts';
 import { STATION_NAMES } from '../../shared/spaces.ts';
@@ -646,6 +647,14 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     bell.scale.setScalar(1.3);
     bell.position.set(0, 23, tz);
     kit.root.add(bell);
+  }
+
+  // ── 기도의 크리스마스 트리(사장님 2026-12-20) — 성당 입구(종탑 정면) 왼쪽 앞마당에 약 10 m 트리.
+  //    봉투(기도)·봉헌초 장식은 시범이다(실제 기도 아님, 안내 글에 밝힘). 가상 요소: 실제 성당 마당에 있는 것이 아니다.
+  {
+    const cand: [number, number][] = [[-10, 14], [-11, 13], [-9, 16], [-12, 15], [-10, 17]];
+    const spot = cand.find(([x, z]) => free(x, z, 3.2) && (!placed || placed.groundAt(x, z) >= -0.03));
+    if (spot) buildPrayerTree(kit, M, reg, v3(spot[0], placed ? placed.groundAt(spot[0], spot[1]) : 0, spot[1]), { scale: 0.68, star: 'silver', mixedEnvelopes: true });
   }
 
   // ── 바깥 소품(실내에서는 숨긴다) ─────────────────────────────
