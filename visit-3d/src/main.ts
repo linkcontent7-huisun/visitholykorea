@@ -39,6 +39,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 // visitholykorea.com/visit/ 아래(rewrite)에서는 같은 도메인 상대 주소, 3D 전용 주소(vercel.app 등)에서는 메인 도메인으로 보낸다
 const MAIN_ORIGIN = /(^|\.)visitholykorea\.com$/.test(location.hostname) ? '' : 'https://visitholykorea.com';
 const mainHref = (path: string) => MAIN_ORIGIN + path + '?lang=ko'; // 3D 는 한국어 화면 — 메인도 한국어로 시작
+$<HTMLAnchorElement>('btnEnd').href = mainHref('/');
 $<HTMLAnchorElement>('backEntry').href = mainHref(siteHref(isSpaceId(new URLSearchParams(location.search).get('space')) ? (new URLSearchParams(location.search).get('space') as SpaceId) : 'cathedral'));
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (touch) document.body.classList.add('touch');
@@ -381,7 +382,18 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // 입장 단추를 누르지 않고 들어오면(다시 온 사람) 브라우저가 소리를 막는다 — 첫 손짓(누름·키)에서 소리를 켠다
   const unlockSound = () => { sound.unlock(); removeEventListener('pointerdown', unlockSound, true); removeEventListener('keydown', unlockSound, true); removeEventListener('touchend', unlockSound, true); };
   addEventListener('pointerdown', unlockSound, true); addEventListener('keydown', unlockSound, true); addEventListener('touchend', unlockSound, true);
-  $('btnMe')?.addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('entry', '1'); location.href = u.toString(); });
+  // 2026-12-20 사장님: «내 모습» 단추는 없앴다. 별칭은 캐릭터 머리 위 이름을 눌러 바로 바꾼다(저장 뒤 다시 열어 새 이름으로 들어온다)
+  nickEl.title = '눌러서 별칭 바꾸기'; nickEl.style.pointerEvents = 'auto'; nickEl.style.cursor = 'pointer';
+  nickEl.textContent = myName + ' ✎';
+  nickEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nv = window.prompt('별칭을 바꿉니다 (최대 9자)', myName);
+    if (nv === null) return;
+    const name = cleanNick(nv).slice(0, 9);
+    if (!name || name === myName) return;
+    try { localStorage.setItem(KEY_NICK, name); localStorage.setItem(KEY_NICK_SELF, '1'); } catch { /* 무시 */ }
+    location.reload();
+  });
 
   let space: SpaceBuild | null = null;
   const sites = new Map<string, SiteData | null>(); // 구내 지도 파일 → 받은 것(공간마다)
@@ -510,6 +522,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (space.organPos) sound.setOrgan(space.root, space.organPos);
     $('spaceTitle').textContent = space.title;
     $<HTMLAnchorElement>('btnBack').href = mainHref(siteHref(id));
+    $<HTMLAnchorElement>('btnEnd').href = mainHref('/');
     $('attrib').textContent = space.attribution ? `${space.attribution} · 음악 «Carefree» Kevin MacLeod (incompetech.com) CC BY 4.0` : '';
     $('attrib').hidden = !space.attribution;
     // space 만 바꾸고 다른 쿼리(?from=site 등)와 해시는 그대로 둔다
@@ -1496,7 +1509,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     $('btnSound').setAttribute('aria-pressed', String(sound.enabled));
     $('btnSound').textContent = sound.enabled ? '소리 켬' : '소리 끔';
   });
-  $('btnSay').addEventListener('click', () => {
+  $('btnSay')?.addEventListener('click', () => {
     openCard('인사', '인사 건네기', net.online ? '가까이 있는 관람객 머리 위에 말풍선으로 보입니다' : '실시간 연결이 없어 나에게만 보입니다', '', GREETINGS.map((g, i) => ({
       label: g, on: () => { net.send('say', { idx: i }); toast(`나: ${g}`); closeCard(); },
     })));

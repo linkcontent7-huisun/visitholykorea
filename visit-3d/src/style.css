@@ -263,3 +263,6 @@ body:has(#askBar.bottom:not([hidden])) #toast { bottom: calc(210px + env(safe-ar
 #envWrite .env-row { display: flex; gap: 8px; margin-top: 8px; }
 #envWrite .env-row button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid #8a7648; background: #fff8e6; font-size: 15px; }
 #envWrite .env-row .env-ok { background: #b3262d; color: #fff; border-color: #b3262d; font-weight: 700; }
+
+/* 2026-12-20 사장님: 3D 성지순례 종료 단추 — 상단 메뉴에서 눈에 띄게 */
+.chip.exit { border-color: var(--gold); color: var(--gold); font-weight: 700; }
