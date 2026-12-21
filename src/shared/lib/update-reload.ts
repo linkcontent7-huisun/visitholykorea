@@ -13,6 +13,15 @@ declare global {
   }
 }
 
+/** index.html 이 새 판을 알릴 때 window 로 보내는 신호 — 안내 배너가 이걸 듣는다(2026-12-20) */
+export const UPDATE_READY_EVENT = 'vhk-update-ready';
+
+/** 안내 배너의 「지금 새로고침」 — 사용자가 직접 눌렀을 때만 쓴다 */
+export function reloadNow(win: Window = window): void {
+  win.vhkUpdateReady = false;
+  win.location.reload();
+}
+
 /** 새 판이 기다리고 있으면 새로고침하고 true. 아니면 false */
 export function reloadIfUpdateReady(win: Window = window): boolean {
   if (!win.vhkUpdateReady) return false;

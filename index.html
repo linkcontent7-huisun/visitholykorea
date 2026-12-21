@@ -86,6 +86,7 @@
           // 바로 새로고침하지 않는다 — 쓰던 기록·사진이 지워졌다(2026-11-22). 다음 화면 이동 때
           // src/shared/lib/update-reload.ts 가 새로고침한다.
           window.vhkUpdateReady = true;
+          try { window.dispatchEvent(new Event('vhk-update-ready')); } catch (e) {}
         });
       }
     </script>
