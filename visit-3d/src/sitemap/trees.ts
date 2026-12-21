@@ -377,7 +377,7 @@ function buildShape(sp: Species, seed: number, lowDetail: boolean) {
       if (level >= 1 && q.y < floorY) { q.y = floorY; d.y = Math.max(d.y, 0.05); d.normalize(); }
       // 가볍게(먼 나무 · 모바일): 잎에 가려 안 보이는 잔가지는 껍질을 그리지 않는다(잎 자리는 그대로).
       // 관목은 2단계부터, 큰 나무는 맨 끝 단계만 뺀다 — 2026-11-13 측정: 껍질이 삼각형의 절반 이상이었다
-      if (!(lowDetail && level >= (sp.startsWith('shrub') ? 2 : S.depth))) seg(p, q, ra, rb, level >= 2 ? (lowDetail ? 3 : 4) : radial);
+      if (!(lowDetail && sp.startsWith('shrub') && level >= 2)) seg(p, q, ra, rb, level >= 2 ? (lowDetail ? 3 : 4) : radial);
       p = q;
       // 잎이 달리는 높은 단계 가지에는 중간에도 잎을 단다
       if (level >= S.depth - 1 && i > 0 && r() < 0.3) tips.push({ p: p.clone(), d: d.clone(), s: 0.8 });
@@ -417,7 +417,7 @@ function buildShape(sp: Species, seed: number, lowDetail: boolean) {
   let maxD = 0.001;
   tips.forEach((t) => (maxD = Math.max(maxD, t.p.distanceTo(ctr))));
 
-  const per = lowDetail ? Math.max(1, Math.round(S.cards * 0.4)) : S.cards;
+  const per = lowDetail ? Math.max(1, Math.round(S.cards * 0.65)) : S.cards;
   const pos: number[] = [], nor: number[] = [], uvs: number[] = [], col: number[] = [];
   const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3();
   const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
