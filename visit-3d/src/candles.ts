@@ -26,7 +26,7 @@ export interface CandleSummary {
 export type LightResult = 'ok' | 'login_required' | 'daily_limit' | 'error';
 
 let client: SupabaseClient | null = null;
-function sb(): SupabaseClient | null {
+export function sb(): SupabaseClient | null {
   if (!URL_ || !KEY) return null;
   client ??= createClient(URL_, KEY, {
     auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },

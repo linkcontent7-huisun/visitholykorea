@@ -249,3 +249,22 @@ body.overview .badge { opacity: 0; pointer-events: none; transition: opacity .3s
 #stationMini { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); z-index: 40; width: min(92vw, 440px); box-sizing: border-box; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 214, 128, .55); background: rgba(24, 17, 6, .62); color: #ffe9b8; font-weight: 800; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
 /* 십자가의 길 글이 아래에 있으면 알림(토스트)은 그 위로 올린다 */
 body:has(#askBar.bottom:not([hidden])) #toast { bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
+
+/* 기도 트리 편지지(2026-12-20) */
+#envWrite { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); pointer-events: auto; padding: 14px; }
+#envWrite[hidden] { display: none; }
+#envWrite .env-paper { width: min(420px, 100%); background: #f6ecd2; color: #3a2e1a; border-radius: 10px; padding: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.5); background-image: repeating-linear-gradient(#f6ecd2 0 27px, #e3d6b4 27px 28px); }
+#envWrite h3 { margin: 0 0 8px; font-size: 18px; }
+#envWrite textarea { width: 100%; box-sizing: border-box; border: 1px solid #c9b78a; border-radius: 6px; padding: 8px; font-size: 16px; line-height: 28px; background: transparent; color: #3a2e1a; resize: none; }
+#envWrite .env-cnt { text-align: right; font-size: 12px; color: #7a6a48; }
+#envWrite .env-pub { display: block; margin: 8px 0; font-size: 14px; }
+#envWrite .env-note { font-size: 12px; color: #7a6a48; margin: 4px 0; }
+#envWrite .env-err { color: #b3262d; font-size: 13px; min-height: 18px; }
+#envWrite .env-row { display: flex; gap: 8px; margin-top: 8px; }
+#envWrite .env-row button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid #8a7648; background: #fff8e6; font-size: 15px; }
+#envWrite .env-row .env-ok { background: #b3262d; color: #fff; border-color: #b3262d; font-weight: 700; }
+
+/* 2026-12-20 사장님: 나가기를 눈에 띄게 */
+.chip.exit { background: #e9c46a; color: #2a2118; border-color: #e9c46a; font-weight: 700; }
+#outBtn { position: absolute; left: 12px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 150px)); z-index: 6; pointer-events: auto; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 700; border-radius: 999px; border: 2px solid #e9c46a; background: rgba(40, 30, 20, .82); color: #ffe9a8; }
+body.overview #outBtn { display: none; }

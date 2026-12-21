@@ -10,6 +10,7 @@ import * as T from '../textures.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from '../kit.ts';
 import type { Mats } from '../materials.ts';
+import { buildPrayerTree } from './prayerTree.ts';
 import { wall, arcade, archBand, archPane, extrude, box, cyl, rect, shapeFrom, archPoints, type ArchHole, type V2 } from '../geo.ts';
 import { roseWindow, textPanel, stationRelief, lancetGlass, saintNiche, floralGlass } from '../textures.ts';
 import { clusterTex } from '../sitemap/trees.ts';
@@ -539,7 +540,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 });
   })();
   const basinMat = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.3, metalness: 0.05 }); // 물에 닳아 매끈해진 안쪽
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9fb9c6, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.72 });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x7cc4ec, emissive: 0x2a82c0, emissiveIntensity: 1.1, roughness: 0.03, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
   const FONT_DROP = 0.08; // 성수대를 8 cm 낮춘다(사장님 2026-11-29 — 손이 물에 닿게). 수면 높이 F+0.875 → F+0.795
   const fontParts = [
     kit.add(cyl(0.31, 0.35, 0.08, 8), graniteMat, { pos: [FX, F - FONT_DROP + 0.04, FZ], collide: true, dynamic: true }),         // 바닥 굽
@@ -550,7 +551,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     kit.add(new THREE.CircleGeometry(0.2, 24), basinMat, { pos: [FX, F - FONT_DROP + 0.842, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }), // 바닥
   ];
   kit.add(new THREE.RingGeometry(0.25, 0.37, 24), graniteMat, { pos: [FX, F - FONT_DROP + 0.891, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false }); // 평평한 테두리
-  const water = kit.add(new THREE.CircleGeometry(0.245, 24), waterMat, { pos: [FX, F - FONT_DROP + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
+  const water = kit.add(new THREE.CircleGeometry(0.255, 24), waterMat, { pos: [FX, F - FONT_DROP + 0.875, FZ], rot: [-Math.PI / 2, 0, 0], dynamic: true, shadow: false });
   fontParts.push(water);
   // 물결: 손끝이 닿은 자리에서 번지는 얇은 고리(최대 셋)
   const ripples: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; t: number }[] = [];
@@ -690,9 +691,12 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
   kit.add(box(3.8, 0.5, 0.7), M.stone, { pos: [gx, 3.65, gz] });
   const portalMat = M.additive(0x9cc8ff, 0.55);
   const portalPlane = kit.add(new THREE.PlaneGeometry(2.6, 3.3), portalMat, { pos: [gx, 1.68, gz], dynamic: true, shadow: false });
-  const sign = new THREE.MeshStandardMaterial({ map: textPanel(['언덕 위 경당', '이곳으로 이동'], 512, 200), roughness: 0.8 });
+  const sign = new THREE.MeshStandardMaterial({ map: textPanel(['지하성당', '순교자 묘역'], 512, 200), roughness: 0.8 });
   kit.add(box(2.2, 0.8, 0.06), sign, { pos: [gx, 4.4, gz + 0.36] });
-  reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '언덕 위 경당으로', body: '작은 팔각 경당으로 이동합니다. 그곳에는 견본 어린이 그림이 걸려 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
+  // ── 기도 트리(2026-12-20 사장님): 성당 앞마당 왼쪽에 큰 트리. 초·기도가 모이는 자리 ──
+  const [tx, tz] = ([[-4.8, 15], [-4.8, 17.5], [-6.5, 16], [-5.8, 26], [-7, 24], [-8, 23], [-8.5, 26], [-9.5, 21], [-11, 20], [-10, 24]] as [number, number][]).find(([x, z]) => free(x, z, 5.5)) ?? [-11, 20];
+  const prayerTree = buildPrayerTree(kit, reg, tx, placed ? placed.groundAt(tx, tz) : 0, tz);
+  reg.add(portalPlane, { kind: 'portal', id: 'to-chapel', title: '지하성당으로', body: '제대 아래 지하성당(순교자 묘역)으로 내려갑니다. 순교 성인 다섯 분과 순교자 네 분의 유해가 모셔져 있습니다.', target: 'chapel', anchor: v3(gx, 1.6, gz) });
 
   const zones: Zone[] = [
     { name: '종탑 현관', box: new THREE.Box3(v3(-NAR_IN, -2, XWALL), v3(NAR_IN, 12, FRONT_IN + FRONT_T)), outdoor: 0.45 },
@@ -1145,12 +1149,12 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     introFrom,
     // 2026-12-05 대흥동 3D 틀(A1·A2): 전에는 main.ts 가 id === 'cathedral' 로 켜고 숫자를 박아 두던 것 — 값은 그대로 옮겼다
     flow: true,
-    overview: { center: new THREE.Vector3(0.5, 0, 11), height: 118 },
+    overview: { center: new THREE.Vector3(0.5, 0, 0), height: 330 },
     barrier: { center: new THREE.Vector3(0.5, 0, 11), r: 60 },
     introTitle: ['명동대성당', '종현 언덕 · 1898'],
     outdoorGroup: outdoor, shellGroup: shell ?? undefined, organPos, bellPos, floorY: F,
     interior: new THREE.Box3(v3(-AISLE_IN, -1, APSE_C - AMB_IN), v3(AISLE_IN, 30, XWALL)),
-    fx: { bellPull, fontDip, ropeGrab },
+    fx: { bellPull, fontDip, ropeGrab, prayerTree: prayerTree.fx },
     bellRinger,
     update(dt) {
       portalT.t += dt;

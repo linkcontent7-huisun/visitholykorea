@@ -26,11 +26,11 @@ export const SPACES: Record<SpaceId, SpaceMeta> = {
     siteId: '4b4199cf-2236-4842-8996-38ee9d36e542',
   },
   chapel: {
-    title: '언덕 위 경당',
+    title: '명동대성당 지하성당',
     doors: [],
     candles: ids('k', 8),
     bells: [],
-    arts: ids('b', 10),
+    arts: [],
     capacity: 30,
   },
   // 2026-12-05 대흥동성당(대전) — 종·성수대 없음(사장님 결정), 초는 제대 앞 6 + 성모상 앞 6
