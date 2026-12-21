@@ -10,7 +10,10 @@
 const KEY = 'vhk.backMemory';
 const MAX = 30;
 
-type Mem = Record<string, { q?: string; s?: number; v?: Record<string, string | null>; a?: number }>;
+type Mem = Record<
+  string,
+  { q?: string; s?: number; v?: Record<string, string | null>; a?: number }
+>;
 
 function read(): Mem {
   try {
