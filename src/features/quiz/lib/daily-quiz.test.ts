@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { LANGUAGES } from '@/shared/i18n/dictionary';
-import { HOLY_QUIZZES, type QuizText } from '../data/holy-quiz';
+import { CLASSIC_QUIZZES, HOLY_QUIZZES, LEARN_QUIZZES, type QuizText } from '../data/holy-quiz';
 import { claimTodaysPopup, dayKey, quizIndexOfDay } from './daily-quiz';
 
 describe('holy quiz data', () => {
-  it('문항 100개, 보기 4개, 정답 위치가 범위 안, id 중복 없음', () => {
-    expect(HOLY_QUIZZES).toHaveLength(100);
-    expect(new Set(HOLY_QUIZZES.map((q) => q.id)).size).toBe(100);
+  it('기존 100문항 + 배움 문항, 보기 4개, 정답 위치가 범위 안, id 중복 없음', () => {
+    expect(CLASSIC_QUIZZES).toHaveLength(100);
+    expect(HOLY_QUIZZES.length).toBe(CLASSIC_QUIZZES.length + LEARN_QUIZZES.length);
+    expect(new Set(HOLY_QUIZZES.map((q) => q.id)).size).toBe(HOLY_QUIZZES.length);
     for (const q of HOLY_QUIZZES) {
       expect(q.choices).toHaveLength(4);
       expect(q.answer).toBeGreaterThanOrEqual(0);
@@ -49,15 +50,15 @@ describe('holy quiz data', () => {
 describe('quizIndexOfDay', () => {
   it('같은 날은 같은 판, 다음 날은 3칸 뒤, 100일이면 한 바퀴', () => {
     const d = new Date(2026, 9, 29);
-    const i = quizIndexOfDay(d);
-    expect(quizIndexOfDay(new Date(2026, 9, 29, 23, 59))).toBe(i);
-    expect(quizIndexOfDay(new Date(2026, 9, 30))).toBe((i + 3) % 100);
-    expect(quizIndexOfDay(new Date(2026, 9, 29 + 100))).toBe(i); // 10/29 + 100일
+    const i = quizIndexOfDay(d, 100);
+    expect(quizIndexOfDay(new Date(2026, 9, 29, 23, 59), 100)).toBe(i);
+    expect(quizIndexOfDay(new Date(2026, 9, 30), 100)).toBe((i + 3) % 100);
+    expect(quizIndexOfDay(new Date(2026, 9, 29 + 100), 100)).toBe(i); // 10/29 + 100일
   });
 
   it('100일 동안 100문항이 모두 한 번씩 나온다', () => {
     const seen = new Set<number>();
-    for (let k = 0; k < 100; k++) seen.add(quizIndexOfDay(new Date(2026, 9, 29 + k)));
+    for (let k = 0; k < 100; k++) seen.add(quizIndexOfDay(new Date(2026, 9, 29 + k), 100));
     expect(seen.size).toBe(100);
   });
 });

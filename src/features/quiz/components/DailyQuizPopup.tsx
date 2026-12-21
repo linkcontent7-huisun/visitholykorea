@@ -1,11 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Lightbulb, X } from 'lucide-react';
-import { useState } from 'react';
+import { ExternalLink, Lightbulb, Share2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useModalFocus } from '@/shared/hooks/use-modal-focus';
 import { fillPlaceholders, type TranslationKey } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { HOLY_QUIZZES, pickText, type HolyQuiz } from '../data/holy-quiz';
-import { QUIZ_SET_SIZE } from '../lib/daily-quiz';
+import { HOLY_QUIZZES, pickText, type HolyQuiz, type QuizLevel } from '../data/holy-quiz';
+import {
+  QUIZ_SET_SIZE,
+  loadSeen,
+  markSeen,
+  nextLevel,
+  pickQuiz,
+  rankIndex,
+} from '../lib/daily-quiz';
+import { quizCardUrl } from '../lib/quiz-card-link';
 
 interface DailyQuizPopupProps {
   isOpen: boolean;
@@ -16,7 +24,12 @@ interface DailyQuizPopupProps {
 }
 
 /**
- * 「오늘의 성지순례 퀴즈」 — 표지 → 3문제 → 결과 카드 (2026-11-01 개편).
+ * 「오늘의 성지순례 퀴즈」 — 표지 → 5문제(적응형 난이도) → 결과 카드.
+ *
+ * 2026-12-21: 표지의 4단계 설명 글을 없애고, 퀴즈는 늘 1단계(새내기) 문제부터 낸다. 힌트 없이 맞히면 한 단계씩 어려워진다.
+ * 표지에는 «퀴즈 시작하기»·«다음에 할게요»와, 그 아래 «퀴즈 카드 공유하기»(받은 사람이 비지트홀리코리아로 들어오게 하는 홍보 수단)만 둔다.
+ *
+ * 2026-11-01 개편 기록:
  *
  * 사장님 지적: 문제부터 불쑥 나오고 한 문제로 끝나 「왜 눌러야 하는지」도 「끝난 맛」도 없었다.
  * cpbc 「모두의 세례명」처럼 **표지 한 장**으로 무엇을 하는지 먼저 알려 주고,
@@ -78,6 +91,12 @@ export function DailyQuizPopup({
 
 type Phase = 'cover' | 'play' | 'result';
 
+interface RoundResult {
+  right: number;
+  /** 힌트 없이 맞힌 가장 높은 단계(없으면 0) — 결과 칭호를 정한다 */
+  peak: number;
+}
+
 function QuizBody({
   quizzes,
   startIndex,
@@ -88,24 +107,21 @@ function QuizBody({
   onClose: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>('cover');
-  /** 지금 판의 첫 문항 — 「3개 더 풀기」를 누르면 3칸 뒤로 */
-  const [setStart, setSetStart] = useState(startIndex);
-  const [right, setRight] = useState(0);
+  /** 몇 번째 판인가 — 「더 풀기」를 누르면 올라가 씨앗이 달라진다 */
+  const [round, setRound] = useState(0);
+  const [result, setResult] = useState<RoundResult>({ right: 0, peak: 0 });
 
   if (phase === 'cover') {
     return <Cover onStart={() => setPhase('play')} onClose={onClose} />;
   }
   if (phase === 'play') {
-    const set = Array.from(
-      { length: Math.min(QUIZ_SET_SIZE, quizzes.length) },
-      (_, k) => quizzes[(setStart + k) % quizzes.length],
-    ).filter((q): q is HolyQuiz => Boolean(q));
     return (
       <Play
-        key={setStart}
-        set={set}
-        onDone={(n) => {
-          setRight(n);
+        key={round}
+        quizzes={quizzes}
+        seed={`${startIndex}|${round}`}
+        onDone={(r) => {
+          setResult(r);
           setPhase('result');
         }}
       />
@@ -113,10 +129,10 @@ function QuizBody({
   }
   return (
     <Result
-      right={right}
+      result={result}
       total={QUIZ_SET_SIZE}
       onMore={() => {
-        setSetStart((s) => (s + QUIZ_SET_SIZE) % quizzes.length);
+        setRound((n) => n + 1);
         setPhase('play');
       }}
       onClose={onClose}
@@ -138,25 +154,33 @@ function CardHead({ kicker, title }: { kicker: string; title: string }) {
   );
 }
 
+/** 휴대폰은 기본 공유 창(카톡 포함), 안 되는 브라우저는 링크 복사로. 공유 주소는 받은 사람이 사이트로 들어오는 카드 쪽이다. */
+function useShareQuizCard() {
+  const { language, t } = useSettings();
+  const [copied, setCopied] = useState(false);
+  const share = async (rank?: number) => {
+    const url = quizCardUrl(window.location.origin, language, rank);
+    const text = t('quizShareCardText');
+    try {
+      if (navigator.share) return await navigator.share({ title: t('quizPopupTitle'), text, url });
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setCopied(true);
+    } catch {
+      // 공유 창을 닫은 경우 — 아무것도 하지 않는다
+    }
+  };
+  return { share, copied };
+}
+
 function Cover({ onStart, onClose }: { onStart: () => void; onClose: () => void }) {
   const { t } = useSettings();
+  const { share, copied } = useShareQuizCard();
   return (
     <div className="px-6 pb-6 pt-10">
       <CardHead kicker={t('quizCoverKicker')} title={t('quizPopupTitle')} />
       <p className="mt-5 whitespace-pre-line text-center text-base leading-relaxed text-app-text">
         {t('quizCoverLead')}
       </p>
-      {/* 결과로 받을 순례 단계 미리 보기 — 「무엇을 얻는지」가 보여야 누른다 */}
-      <ul className="mt-6 grid grid-cols-2 gap-2 text-center text-sm font-bold text-[#1f2f55]">
-        {(['quizRank0', 'quizRank1', 'quizRank2', 'quizRank3'] as const).map((key, i) => (
-          <li key={key} className="rounded-lg bg-[#e6eaf3] px-2 py-2.5">
-            <span className="block text-[#c0703a]" aria-hidden>
-              {'★'.repeat(i) || '☆'}
-            </span>
-            {t(key)}
-          </li>
-        ))}
-      </ul>
       <button
         type="button"
         onClick={onStart}
@@ -173,33 +197,100 @@ function Cover({ onStart, onClose }: { onStart: () => void; onClose: () => void 
       >
         {t('quizLater')}
       </button>
+      <button
+        type="button"
+        onClick={() => void share()}
+        id="quiz-share-card"
+        className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#1f2f55] bg-white px-4 text-base font-bold text-[#1f2f55]"
+      >
+        <Share2 size={18} aria-hidden />
+        {t('quizShareCard')}
+      </button>
+      {copied && (
+        <p className="mt-2 text-center text-sm font-bold text-[#1f2f55]" role="status">
+          {t('quizCopied')}
+        </p>
+      )}
     </div>
   );
 }
 
-function Play({ set, onDone }: { set: HolyQuiz[]; onDone: (right: number) => void }) {
+/** 풀이 아래 «출처» — 사실을 확인한 공식 누리집 쪽으로 가는 링크 */
+function Sources({ quiz }: { quiz: HolyQuiz }) {
   const { language, t } = useSettings();
+  if (!quiz.sources?.length) return null;
+  return (
+    <p className="text-sm leading-relaxed text-app-text-muted">
+      <span className="font-bold">{t('quizSourceLabel')}</span>{' '}
+      {quiz.sources.map((src, i) => (
+        <span key={src.url}>
+          {i > 0 && ' · '}
+          <a
+            href={src.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 break-all underline underline-offset-2"
+          >
+            {language === 'ko' ? src.name.replace(/^[^·]*· /, '') : new URL(src.url).host}
+            <ExternalLink size={12} aria-hidden />
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Play({
+  quizzes,
+  seed,
+  onDone,
+}: {
+  quizzes: HolyQuiz[];
+  seed: string;
+  onDone: (result: RoundResult) => void;
+}) {
+  const { language, t } = useSettings();
+  /** 이 기기에서 이미 풀어 본 문제 — 안 푼 문제를 먼저 낸다(판이 시작될 때 한 번 읽는다) */
+  const seen = useMemo(() => loadSeen(), []);
   const [step, setStep] = useState(0);
+  const [level, setLevel] = useState<QuizLevel>(1);
+  const [usedIds, setUsedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [picked, setPicked] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
   const [right, setRight] = useState(0);
+  const [peak, setPeak] = useState(0);
+  /** 이번 문제 풀이에서 힌트를 열고 답했는가 */
+  const [hintUsed, setHintUsed] = useState(false);
 
-  const quiz = set[step];
+  const quiz = useMemo(
+    () => pickQuiz({ quizzes, level, usedIds, seenIds: seen, seed: `${seed}|${step}` }),
+    [quizzes, level, usedIds, seen, seed, step],
+  );
   if (!quiz) return null;
   const answered = picked !== null;
   const correct = picked === quiz.answer;
   const answerChoice = quiz.choices[quiz.answer];
-  const isLast = step + 1 >= set.length;
+  const total = Math.min(QUIZ_SET_SIZE, quizzes.length);
+  const isLast = step + 1 >= total;
 
   const choose = (i: number) => {
     setPicked(i);
-    if (i === quiz.answer) setRight((n) => n + 1);
+    setHintUsed(hintOpen);
+    markSeen(quiz.id);
+    if (i === quiz.answer) {
+      setRight((n) => n + 1);
+      if (!hintOpen) setPeak((p) => Math.max(p, quiz.level ?? level));
+    }
   };
   const next = () => {
-    if (isLast) return onDone(right);
+    const finalPeak = peak;
+    if (isLast) return onDone({ right, peak: finalPeak });
+    setLevel(nextLevel(level, correct, hintUsed));
+    setUsedIds(new Set([...usedIds, quiz.id]));
     setStep((s) => s + 1);
     setPicked(null);
     setHintOpen(false);
+    setHintUsed(false);
   };
 
   return (
@@ -207,13 +298,13 @@ function Play({ set, onDone }: { set: HolyQuiz[]; onDone: (right: number) => voi
       {/* 진행 점 — 몇 개 남았는지 보여야 끝까지 푼다 */}
       <div className="flex items-center gap-3 pr-12">
         <p className="text-sm font-bold text-[#5b6b4e]">
-          {fillPlaceholders(t('quizStepOf'), { n: step + 1, total: set.length })}
+          {fillPlaceholders(t('quizStepOf'), { n: step + 1, total })}
         </p>
         <div className="flex gap-1.5" aria-hidden>
-          {set.map((q, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span
-              key={q.id}
-              className={`h-2 w-8 rounded-full ${i <= step ? 'bg-[#c0703a]' : 'bg-[#d9d6cc]'}`}
+              key={i}
+              className={`h-2 w-6 rounded-full ${i <= step ? 'bg-[#c0703a]' : 'bg-[#d9d6cc]'}`}
             />
           ))}
         </div>
@@ -288,6 +379,7 @@ function Play({ set, onDone }: { set: HolyQuiz[]; onDone: (right: number) => voi
           <p className="rounded-lg bg-white p-3 text-base leading-relaxed text-app-text">
             {pickText(quiz.explanation, language)}
           </p>
+          <Sources quiz={quiz} />
           <button
             type="button"
             onClick={next}
@@ -305,32 +397,21 @@ function Play({ set, onDone }: { set: HolyQuiz[]; onDone: (right: number) => voi
 const RANK_KEYS: TranslationKey[] = ['quizRank0', 'quizRank1', 'quizRank2', 'quizRank3'];
 
 function Result({
-  right,
+  result,
   total,
   onMore,
   onClose,
 }: {
-  right: number;
+  result: RoundResult;
   total: number;
   onMore: () => void;
   onClose: () => void;
 }) {
   const { t } = useSettings();
-  const [copied, setCopied] = useState(false);
-  const rank = t(RANK_KEYS[Math.min(right, RANK_KEYS.length - 1)] ?? 'quizRank0');
-
-  /** 휴대폰은 기본 공유 창(카톡 포함), 안 되는 브라우저는 링크 복사로 */
-  const share = async () => {
-    const text = fillPlaceholders(t('quizShareText'), { rank });
-    const url = window.location.origin;
-    try {
-      if (navigator.share) return await navigator.share({ text, url });
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopied(true);
-    } catch {
-      // 공유 창을 닫은 경우 — 아무것도 하지 않는다
-    }
-  };
+  const { share, copied } = useShareQuizCard();
+  const rankNo = rankIndex(result.peak);
+  const rank = t(RANK_KEYS[rankNo] ?? 'quizRank0');
+  const { right } = result;
 
   return (
     <div className="px-6 pb-6 pt-10">
@@ -349,10 +430,11 @@ function Result({
       </button>
       <button
         type="button"
-        onClick={() => void share()}
-        className="mt-2 min-h-12 w-full rounded-xl border-[1.5px] border-[#1f2f55] bg-white px-4 text-base font-bold text-[#1f2f55]"
+        onClick={() => void share(rankNo)}
+        className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#1f2f55] bg-white px-4 text-base font-bold text-[#1f2f55]"
       >
-        {t('quizShare')}
+        <Share2 size={18} aria-hidden />
+        {t('quizShareCard')}
       </button>
       {copied && (
         <p className="mt-2 text-center text-sm font-bold text-[#1f2f55]" role="status">
