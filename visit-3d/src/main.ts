@@ -1907,7 +1907,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       // 실내 고른 빛은 낮게 — 그늘이 살아야 창으로 드는 햇살 빛줄기가 보인다(조명 복원 2026-11-09)
       hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.7 * nightLevel); // v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
       hemi.color.copy(HEMI_IN_SKY).lerp(HEMI_OUT_SKY, outdoor); hemi.groundColor.copy(HEMI_IN_GND).lerp(HEMI_OUT_GND, outdoor);
-      scene.environmentIntensity = ENV_K * (0.08 + 0.92 * outdoor * (0.35 + 0.65 * sunStrength));
+      scene.environmentIntensity = ENV_K * (0.08 + 0.92 * outdoor * (0.35 + 0.65 * sunStrength) + 0.42 * (1 - outdoor)); // 2026-12-21 사장님: 실내를 좀 더 밝게 — 실내 반사광 0.008 → 0.05(바깥 값은 그대로)
       // 그림자 상자를 내 자리로(2 m 격자에 맞춰 움직여 그림자 가장자리가 떨리지 않게)
       sun.target.position.set(Math.round(player.pos.x / 2) * 2, Math.round(player.pos.y / 2) * 2, Math.round(player.pos.z / 2) * 2);
       sun.position.copy(sun.target.position).addScaledVector(sunDir, 150);
