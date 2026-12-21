@@ -301,7 +301,7 @@ function applyGesture(rig: AvatarRig) {
 }
 
 /** 지금 쓰는 캐릭터 — v3(2026-11-13)부터 한지 인형(hanji.ts). 이전 v2 는 아래 buildAvatarV2 로 남겨 둔다(태그 v3-15-순례자캐릭터) */
-export function buildAvatar(def: AvatarDef): AvatarRig { return buildHanji(def); }
+export function buildAvatar(def: AvatarDef, tier?: number): AvatarRig { return buildHanji(def, tier); }
 
 /** v2 순례자 · 천사(2026-11-09 ~ 11-12). 되돌리려면 위 buildAvatar 가 이것을 부르게 한다 */
 export function buildAvatarV2(def: AvatarDef): AvatarRig {
