@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { recallView, rememberView } from '@/shared/lib/back-memory';
 import { ChevronRight, Footprints } from 'lucide-react';
 import { paths } from '@/app/routes/paths';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
@@ -42,9 +43,15 @@ export default function RoutesPage() {
   const { data: routesRaw = [], isLoading } = usePilgrimageRoutes();
   const routes = useLocalizedRoutes(routesRaw);
   const { data: linePaths = {} } = useRoutePaths(routesRaw);
-  const [view, setView] = useState<'list' | 'map'>('list');
+  const location = useLocation();
+  // 상세를 보고 뒤로 오면 «지도/목록 탭·고른 교구»가 그대로여야 한다 — 기록 칸(location.key)마다 기억
+  const saved = recallView(location.key);
+  const [view, setView] = useState<'list' | 'map'>(saved?.view === 'map' ? 'map' : 'list');
   const wide = useWideScreen();
-  const [diocese, setDiocese] = useState<string | null>(null);
+  const [diocese, setDiocese] = useState<string | null>(saved?.diocese ?? null);
+  useEffect(() => {
+    rememberView(location.key, { view, diocese });
+  }, [location.key, view, diocese]);
   const shown = diocese ? routes.filter((r) => r.diocese === diocese) : routes;
   const hasMap = routes.some((r) => r.mapLat != null && r.mapLng != null);
 
