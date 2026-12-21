@@ -367,6 +367,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const youRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd678, transparent: true, opacity: 0.95, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   youRing.renderOrder = 9; youRing.visible = false; scene.add(youRing);
   let bodyYaw = 0, mySpeed = 0;
+  const saveResume = () => { try { if (space && !spaceLoading && introDone && !intro) localStorage.setItem('vhk.resume', JSON.stringify({ id: space.id, x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: bodyYaw, t: Date.now() })); } catch { /* 무시 */ } };
+  $('btnEnd').addEventListener('click', saveResume); addEventListener('pagehide', saveResume);
+  let walkDirX = 0, walkDirZ = 0, walkDirOn = false;   // 눌러서 걷는 중의 부드러운 진행 방향
   let faceGoal: number | null = null, faceCam = false;   // 십자가의 길: 처 앞에 멈추면 몸(과 화면)이 그림 쪽으로 부드럽게 돈다(걷기 시작하면 해제)
   const lastPos = new THREE.Vector3();
   let moveTarget: THREE.Vector3 | null = null, moveStuck = 0;
@@ -498,6 +501,13 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     }
     // 같은 자리에 겹쳐 서지 않게 출발점을 조금씩 흩는다
     player.place(space.spawn.pos.clone().add(new THREE.Vector3(space.entrance ? 0 : (Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 2)), space.spawn.yaw);   // 입구 시작(대흥동)은 계단 정면 x=0 에서 시작 — 실시간 방에 들어간 경우만 아래에서 좌우로 흩는다(사장님 2026-12-18)
+    // 2026-12-20 사장님: «나가기»로 밖에 다녀오면 멈췄던 자리에서 이어간다(이름·캐릭터는 기기에 이미 남아 있다). 24시간 안, 같은 공간만
+    try {
+      const rs = JSON.parse(localStorage.getItem('vhk.resume') ?? 'null');
+      if (rs && rs.id === space.id && Date.now() - rs.t < 864e5 && !params.has('nointro')) {
+        player.place(new THREE.Vector3(rs.x, rs.y, rs.z), rs.yaw); introDone = true; guideTried = true;
+      }
+    } catch { /* 저장소 없음 */ }
     player.pitch = -0.28; // 3인칭은 어깨 너머로 조금 내려다본다(앞 덤불에 가리지 않게)
     bodyYaw = space.spawn.yaw;
     space.windows.forEach((w, i) => {
@@ -806,10 +816,21 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const prefSet = (k: string, v: boolean) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 무시 */ } };
   let ccOn = true, /* «자막» 단추는 없앰(사장님 2026-11-30) — 글은 늘 보인다 */ voiceOn = prefGet('vhk.say', false), bubbleKey = '', bubbleText = '';
   const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  function stopSpeech() { try { if (canSpeak) speechSynthesis.cancel(); } catch { /* 무시 */ } }
+  // 2026-12-20 사장님: 3D 안내 소리는 브라우저 기계음 대신 3D 전용 남자 목소리(Supertonic 3 «M1», 무료·미리 만든 파일). 파일이 없는 문장만 브라우저 목소리로 읽는다. 오디오 도슨트 목소리와는 따로다
+  let voiceAudio: HTMLAudioElement | null = null;
+  const speakHash = (t: string) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+  function stopSpeech() { try { if (voiceAudio) { voiceAudio.onerror = null; voiceAudio.pause(); voiceAudio = null; } if (canSpeak) speechSynthesis.cancel(); } catch { /* 무시 */ } }
   function speak(t: string) {
-    if (!canSpeak || !voiceOn) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/\s*\n+\s*/g, ' ')); u.lang = 'ko-KR'; u.rate = 0.95; speechSynthesis.speak(u); } catch { /* 무시 */ }
+    const n = t.replace(/\s*\n+\s*/g, ' ').trim();
+    (window as unknown as { __speakLog?: string[] }).__speakLog?.push(n);
+    if (!voiceOn) return;
+    stopSpeech();
+    const fallback = () => { if (!canSpeak) return; try { const u = new SpeechSynthesisUtterance(n); u.lang = 'ko-KR'; u.rate = 0.95; speechSynthesis.speak(u); } catch { /* 무시 */ } };
+    try {
+      const a = new Audio(`${import.meta.env.BASE_URL}audio/guide/${speakHash(n)}.m4a`); voiceAudio = a;
+      a.onerror = () => { if (voiceAudio === a) { voiceAudio = null; fallback(); } };
+      void a.play().catch(() => { if (voiceAudio === a && a.error) { voiceAudio = null; fallback(); } });
+    } catch { fallback(); }
   }
   function renderBubbleText() {
     const p = askEl.querySelector('p'); if (!p) return;
@@ -829,7 +850,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const cc = document.createElement('button'); cc.type = 'button'; cc.className = 'ask-tog ask-cc'; cc.textContent = '자막'; cc.setAttribute('aria-label', '자막 켜기/끄기');
     cc.addEventListener('click', () => { ccOn = !ccOn; prefSet('vhk.cc', ccOn); renderBubbleText(); });
     void cc;   // «자막» 단추는 붙이지 않는다(사장님 2026-11-30: 눌러도 바뀌는 것이 없어 고장처럼 보임)
-    if (canSpeak) {
+    {
       const vo = document.createElement('button'); vo.type = 'button'; vo.className = 'ask-tog ask-vo'; vo.textContent = '🔊 소리'; vo.setAttribute('aria-label', '소리 켜기/끄기');
       vo.addEventListener('click', () => { voiceOn = !voiceOn; prefSet('vhk.say', voiceOn); if (voiceOn) speak(bubbleText); else stopSpeech(); renderBubbleText(); });
       head.append(vo);
@@ -1036,7 +1057,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     askHide(); setGuide(null); quest = 'tour';
     tourBack = { pos: player.pos.clone(), yaw: player.yaw };
     if (space) for (const d of space.doors) d.open = true;
-    tour = { i: 0, timer: 0 }; $('btnTour').textContent = '투어 멈춤';
+    tour = { i: 0, timer: 0 }; $('btnTour').textContent = '🧭 투어 멈춤';
     toast('성당을 한 바퀴 둘러봅니다 — 화면을 누르면 멈춥니다');
     tourStep();
   }
@@ -1514,12 +1535,34 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       label: g, on: () => { net.send('say', { idx: i }); toast(`나: ${g}`); closeCard(); },
     })));
   });
+  // 2026-12-20 사장님: 성당 안팎 여기저기로 옮겨 다닌다 — 안내 흐름을 멈추고 그 자리에 바로 선다
+  function jumpTo(x: number, y: number, z: number, yaw: number) {
+    closeCard(); stopTour(); moveTarget = null; moveWps = []; arrive = null; pendingAct = null; marker.visible = false; guideWalk = false; faceGoal = null;
+    quest = 'none'; setGuide(null); askHide(); askKind = null; guideTried = true;
+    player.place(new THREE.Vector3(x, y, z), yaw); bodyYaw = yaw; player.yaw = yaw; camDist = Math.min(camDist, CAM_CHASE_MAX);
+  }
+  function spots(): { label: string; on: () => void }[] {
+    if (!space || space.id !== 'cathedral') return [];
+    const fy = space.floorY, ia = (id: string) => space!.interactables.find((i) => i.id === id);
+    const out: { label: string; on: () => void }[] = [];
+    const sp = space.spawn; out.push({ label: '🌳 성당 밖 — 계단 위 마당', on: () => jumpTo(sp.pos.x, sp.pos.y, sp.pos.z, sp.yaw) });
+    const d = ia('front'); if (d) out.push({ label: '⛪ 성당 정문 앞', on: () => jumpTo(d.anchor.x, fy, d.anchor.z + 6, 0) });
+    const m = ia('mary'); if (m?.stand) { const st = m.stand; out.push({ label: '🕊️ 성모상 앞', on: () => { jumpTo(st.pos.x, fy, st.pos.z, Math.atan2(-(st.look.x - st.pos.x), -(st.look.z - st.pos.z))); } }); }
+    const f = ia('font'); if (f) out.push({ label: '💧 성당 안 — 성수대 앞', on: () => jumpTo(f.anchor.x + 0.9, fy, f.anchor.z + 0.9, Math.PI / 4) });
+    const a = ia('altar'); if (a) out.push({ label: '✝️ 성당 안 — 제대 앞', on: () => jumpTo(a.anchor.x, fy, a.anchor.z + 5, 0) });
+    return out;
+  }
   $('btnSpace').addEventListener('click', () => {
-    openCard('공간 이동', '어디로 갈까요?', '', '공간마다 따로 실시간 방이 열립니다.', (Object.keys(SPACES) as SpaceId[]).map((id) => ({
-      label: SPACES[id].title + (space?.id === id ? ' (지금 여기)' : ''), disabled: space?.id === id,
+    const acts = [...spots(), ...(Object.keys(SPACES) as SpaceId[]).map((id) => ({
+      label: '🗺️ ' + SPACES[id].title + (space?.id === id ? ' (지금 여기)' : ''), disabled: space?.id === id,
       on: () => { closeCard(); void loadSpace(id); },
-    })));
+    }))];
+    openCard('장소 이동', '어디로 갈까요?', '', '성당 안팎 지점으로 바로 가거나, 다른 공간으로 옮길 수 있어요. 공간마다 따로 실시간 방이 열립니다.', acts.map((x) => ({ ...x, on: () => { x.on(); } })) as never);
   });
+  // 성당 안에 있으면 «밖으로 나가기» 단추를 늘 보여 준다
+  const outBtn = document.createElement('button'); outBtn.id = 'outBtn'; outBtn.hidden = true; outBtn.textContent = '🚪 성당 밖으로'; $('hud').append(outBtn);
+  outBtn.addEventListener('click', () => { const sp = space; if (sp) jumpTo(sp.spawn.pos.x, sp.spawn.pos.y, sp.spawn.pos.z, sp.spawn.yaw); });
+  setInterval(() => { outBtn.hidden = !(space?.interior && space.id === 'cathedral' && space.interior.containsPoint(player.pos.clone().setY(space.floorY + 0.5)) && !intro); }, 400);
 
   // ── 안내 투어 ──
   let tour: { i: number; timer: number } | null = null;
@@ -1529,7 +1572,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     tour = null;
     player.cancelGlide();
     $('caption').hidden = true;
-    $('btnTour').textContent = '안내 투어';
+    $('btnTour').textContent = '🧭 안내 투어';
     tourFinished();
   }
   function tourStep() {
@@ -1548,7 +1591,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     // 닫힌 문은 투어가 지나가도록 연다
     if (space) for (const d of space.doors) d.open = true;
     tour = { i: 0, timer: 0 };
-    $('btnTour').textContent = '투어 멈춤';
+    $('btnTour').textContent = '🧭 투어 멈춤';
     tourStep();
   });
 
@@ -1711,7 +1754,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       if (moveTarget && len <= 0.2) {
         const dx = moveTarget.x - player.pos.x, dz = moveTarget.z - player.pos.z, dist = Math.hypot(dx, dz);
         const last = moveWps.length === 0;
-        const reach = !last ? 0.4 : pendingAct ? 2.0 : arrive ? 0.3 : 0.35;
+        const reach = !last ? 0.7 : pendingAct ? 2.0 : arrive ? 0.3 : 0.35;
         if (dist < reach && !last) { moveTarget = moveWps.shift()!; moveStuck = 0; }
         else if (dist < reach) {
           moveTarget = null; marker.visible = false;
@@ -1719,7 +1762,12 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
           else if (arrive) { const f = arrive; arrive = null; f(); }
         } else {
           const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
-          mv.z = (dx * fx + dz * fz) / dist; mv.x = (dx * rx + dz * rz) / dist;
+          // 2026-12-20 사장님: 모퉁이에서 «휙휙» 꺾였다 → 가려는 방향(월드)을 천천히 이어 바꾼다(걷다 서면 처음부터)
+          let tx = dx / dist, tz = dz / dist;
+          if (!last && dist < 1.6 && moveWps[0]) { const nx = moveWps[0].x - player.pos.x, nz = moveWps[0].z - player.pos.z, nd = Math.hypot(nx, nz) || 1, w = 1 - dist / 1.6; tx += (nx / nd - tx) * w * 0.7; tz += (nz / nd - tz) * w * 0.7; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; }
+          if (!walkDirOn || mySpeed < 0.3) { walkDirX = tx; walkDirZ = tz; walkDirOn = true; }
+          else { const k = 1 - Math.exp(-4.5 * dt); walkDirX += (tx - walkDirX) * k; walkDirZ += (tz - walkDirZ) * k; const wl = Math.hypot(walkDirX, walkDirZ) || 1; walkDirX /= wl; walkDirZ /= wl; }
+          mv.z = walkDirX * fx + walkDirZ * fz; mv.x = walkDirX * rx + walkDirZ * rz;
           mv.run = dist > 12 && !(guideWalk && space.entrance);   // 입구 시작(대흥동)의 안내 걷기는 달리지 않고 한 속도로(사장님 2026-12-18)
           len = 1;
           if (guideWalk) {
@@ -1735,6 +1783,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         }
       }
       if (!moveTarget && !arrive) guideWalk = false;
+      if (!moveTarget) walkDirOn = false;
       // 휴대폰 달리기(2026-11-22): 조이스틱을 끝까지 민 채 1초가 지나면 달린다. 덜 밀거나 떼면 걷기로
       if (joy.length() > 0.95) joyFull += dt; else joyFull = 0;
       if (joyFull > 1) mv.run = true;

@@ -264,5 +264,7 @@ body:has(#askBar.bottom:not([hidden])) #toast { bottom: calc(210px + env(safe-ar
 #envWrite .env-row button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid #8a7648; background: #fff8e6; font-size: 15px; }
 #envWrite .env-row .env-ok { background: #b3262d; color: #fff; border-color: #b3262d; font-weight: 700; }
 
-/* 2026-12-20 사장님: 3D 성지순례 종료 단추 — 상단 메뉴에서 눈에 띄게 */
-.chip.exit { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+/* 2026-12-20 사장님: 나가기를 눈에 띄게 */
+.chip.exit { background: #e9c46a; color: #2a2118; border-color: #e9c46a; font-weight: 700; }
+#outBtn { position: absolute; left: 12px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 150px)); z-index: 6; pointer-events: auto; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 700; border-radius: 999px; border: 2px solid #e9c46a; background: rgba(40, 30, 20, .82); color: #ffe9a8; }
+body.overview #outBtn { display: none; }
