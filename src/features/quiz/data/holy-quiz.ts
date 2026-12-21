@@ -1,6 +1,9 @@
 import type { Language } from '@/shared/i18n/dictionary';
 import { EXTRA_QUIZZES } from './holy-quiz-extra';
 import { FUN_QUIZZES } from './holy-quiz-fun';
+import { LEARN_A } from './holy-quiz-learn-a';
+import { LEARN_B } from './holy-quiz-learn-b';
+import { LEVEL_OF, SOURCES_OF } from './holy-quiz-levels';
 
 /** 6개 언어(ko·en·es·fr·pt·it) 모두 필수 — 하나라도 빠지면 형 검사에서 막힌다(2026-12-11). */
 export type QuizText = Record<Language, string>;
@@ -8,8 +11,21 @@ export type QuizText = Record<Language, string>;
 /** 정답 위치 — 보기는 늘 4개다. */
 export type AnswerIndex = 0 | 1 | 2 | 3;
 
+/** 난이도 1~4 — 1 새내기 · 2 순례자 · 3 길벗 · 4 이야기꾼. 적응형 퀴즈가 이 값으로 문제를 고른다. */
+export type QuizLevel = 1 | 2 | 3 | 4;
+
+/** 사실을 확인한 근거 쪽 — 공식 누리집 주소(화면에는 풀이 아래 「출처」로 보인다). */
+export interface QuizSource {
+  name: string;
+  url: string;
+}
+
 export interface HolyQuiz {
   id: string;
+  /** 난이도(1~4). 모든 문항에 있다 — 기존 100문항은 아래 LEVEL_OF 로 붙인다. */
+  level?: QuizLevel;
+  /** 사실 확인에 쓴 공식 출처. 새로 만든 문항은 반드시 있고, 기존 문항은 확인한 것부터 채운다. */
+  sources?: QuizSource[];
   question: QuizText;
   choices: QuizText[];
   /** 정답 위치(0부터) */
@@ -595,5 +611,17 @@ const CORE_QUIZZES: HolyQuiz[] = [
   },
 ];
 
-/** 전체 100문항. 순서가 곧 날짜별 순환 순서다. */
-export const HOLY_QUIZZES: HolyQuiz[] = [...CORE_QUIZZES, ...EXTRA_QUIZZES, ...FUN_QUIZZES];
+/** 기존 100문항에 난이도와(확인된 것은) 출처를 붙인다. */
+function withMeta(quiz: HolyQuiz): HolyQuiz {
+  const sources = SOURCES_OF[quiz.id];
+  return { ...quiz, level: LEVEL_OF[quiz.id], ...(sources ? { sources } : {}) };
+}
+
+/** 기존 100문항 — 순서가 곧 옛 날짜별 순환 순서였다. */
+export const CLASSIC_QUIZZES: HolyQuiz[] = [...CORE_QUIZZES, ...EXTRA_QUIZZES, ...FUN_QUIZZES].map(withMeta);
+
+/** 공식 출처로 새로 만든 «배움» 문항 — 모두 난이도와 출처가 있다. */
+export const LEARN_QUIZZES: HolyQuiz[] = [...LEARN_A, ...LEARN_B];
+
+/** 전체 문항(적응형 퀴즈의 문제 은행). */
+export const HOLY_QUIZZES: HolyQuiz[] = [...CLASSIC_QUIZZES, ...LEARN_QUIZZES];
