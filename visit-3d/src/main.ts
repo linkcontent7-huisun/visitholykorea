@@ -229,7 +229,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   let bloom: UnrealBloomPass | null = null;
   let gtao: GTAOPass | null = null;
   if (high) {
-    composer = new EffectComposer(renderer);
+    // 가장자리 계단 현상 줄이기(2026-12-21 자문): 후처리 도화지에 멀티샘플 4 를 준다(켜 둔 화질이 높음일 때만 이 경로)
+    const aaTarget = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, aaTarget);
     composer.addPass(new RenderPass(scene, camera));
     // 구석 그늘(앰비언트 오클루전) — 기둥 밑·신자석 사이·벽 모서리에 빛이 덜 드는 자연스러운 그늘(높은 화질에서만)
     gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
