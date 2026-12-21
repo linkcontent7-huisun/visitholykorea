@@ -3,12 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
   cardMeta,
   faqMeta,
+  homeBodyHtml,
+  llmsTxt,
+  loginMeta,
+  organizationJsonLd,
   regionMeta,
   renderPage,
   robotsTxt,
   routeMeta,
   siteMeta,
   sitemapXml,
+  toolPageMeta,
   type SeoSite,
 } from '../scripts/lib/seo-pages';
 
@@ -153,5 +158,55 @@ describe('카드·지역·자주 묻는 질문 쪽 (2026-11-21 지시서 3호)',
     expect(meta.bodyHtml).toContain('<h2>서비스 이용</h2>');
     expect(meta.jsonLd['@type']).toBe('FAQPage');
     expect((meta.jsonLd.mainEntity as unknown[]).length).toBeGreaterThan(4);
+  });
+});
+
+describe('기능 화면 4곳·첫 화면·로그인·llms.txt·sitemap (2026-12-20 검색 노출 점검)', () => {
+  const routes = [{ slug: 'a-course', title: '가 코스' }];
+  const kinds = ['search', 'routes', 'nearby', 'compass'] as const;
+
+  it('기능 화면 4곳은 제목·설명·canonical 이 서로 다르고 첫 화면과도 다르다', () => {
+    const titles = kinds.map((k) => toolPageMeta(k, routes).title);
+    expect(new Set(titles).size).toBe(4);
+    for (const k of kinds) {
+      const html = renderPage(template, toolPageMeta(k, routes));
+      expect(html).toContain(`<link rel="canonical" href="https://visitholykorea.com/${k}" />`);
+      expect(html).not.toContain('<title>성지순례 - 한국 천주교 성지 200여 곳');
+      expect(html).toContain('<h1>');
+    }
+    expect(renderPage(template, toolPageMeta('routes', routes))).toContain('/routes/a-course');
+  });
+
+  it('첫 화면 본문에 소개·지역·코스 링크가 있고, Organization 에는 이름·로고가 있다', () => {
+    const body = homeBodyHtml(routes);
+    expect(body).toContain('<h1>');
+    expect(body).toContain(`href="/region/${encodeURIComponent('충남')}"`);
+    expect(body).toContain('href="/routes/a-course"');
+    const org = organizationJsonLd();
+    expect(org['@type']).toBe('Organization');
+    expect(org.logo).toBe('https://visitholykorea.com/logo.png');
+  });
+
+  it('로그인 첫 HTML 은 noindex 이고 canonical 이 없다', () => {
+    const html = renderPage(template, loginMeta());
+    expect(html).toContain('<meta name="robots" content="noindex" />');
+    expect(html).not.toContain('rel="canonical" href="https://visitholykorea.com/login"');
+  });
+
+  it('성지 페이지에는 noindex 가 없다', () => {
+    expect(renderPage(template, siteMeta(site))).not.toContain('noindex');
+  });
+
+  it('sitemap 은 lastmod 를 달 수 있고, 안 주면 달지 않는다', () => {
+    expect(sitemapXml(['/a'], '2026-12-20')).toContain('<lastmod>2026-12-20</lastmod>');
+    expect(sitemapXml(['/a'])).not.toContain('lastmod');
+  });
+
+  it('llms.txt 에 대표 주소·성지 수·sitemap 이 있다', () => {
+    const t = llmsTxt({ siteCount: 213, routes });
+    expect(t).toContain('# 비지트홀리코리아');
+    expect(t).toContain('213곳');
+    expect(t).toContain('https://visitholykorea.com/sitemap.xml');
+    expect(t).toContain('/routes/a-course');
   });
 });
