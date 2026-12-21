@@ -137,7 +137,7 @@ if (returning) {
 // ── 본체 ──────────────────────────────────────────────────────
 function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const myName = decodeNick(nick).name; // 화면에 보이는 이름(별명 끝의 캐릭터 번호를 뺀 것)
-  const renderer = new THREE.WebGLRenderer({ antialias: high, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = false; // 입장 빠르게(2026-11-24): 그리기 하나마다 셰이더 결과를 동기로 기다리지 않는다(three 공식 권장 — 오류 검사만 끈다)
   const PR_MAX = Math.min(window.devicePixelRatio || 1, high ? 2 : 1);
   renderer.setPixelRatio(Math.min(PR_MAX, 1.25)); // 처음은 1.25 — 아래 자동 화질이 기기에 맞춰 올리거나 내린다
