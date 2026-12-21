@@ -24,20 +24,22 @@ function envelopeTexture(): THREE.CanvasTexture {
 
 /** x, z: 트리 자리, y0: 그 자리 땅 높이 */
 export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, z: number): { fx: PrayerTreeFx; anchor: THREE.Vector3 } {
-  const greens = [0x16401f, 0x1d4a2c, 0x225234].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
+  // ── 2026-12-21 사장님: «레고 같은 트리 → 실사 느낌». 참고 사진(묘사): 가지가 바깥으로 뻗은 짙은 전나무 · 빨강/금/초록/구릿빛 반짝이는 공 · 촘촘한 작은 색 전구 ·
+  //   손글씨·손그림 카드를 비닐에 담아 끈으로 매단 것 · 빨간 체크 트리 치마 · 눈사람·선물 상자. 사진 자체는 쓰지 않고 새로 그렸다. 인스턴싱으로 가볍게(그리기 호출 수 개).
+  const rnd = (() => { let sd = 20261221; return () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }; })();
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
-  const goldM = new THREE.MeshStandardMaterial({ color: 0xe0b44a, metalness: 0.7, roughness: 0.3, emissive: 0x5a3f0a, emissiveIntensity: 0.5 });
-  const silverM = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 0.8, roughness: 0.25, emissive: 0x2a3036, emissiveIntensity: 0.4 });
   const redM = new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: 0.55, emissive: 0x3a0508, emissiveIntensity: 0.4, side: THREE.DoubleSide });
+  const coreM = new THREE.MeshStandardMaterial({ color: 0x0f2d17, roughness: 1 });
   kit.add(new THREE.CylinderGeometry(0.5, 0.8, 2.4, 12), bark, { pos: [x, y0 + 1.2, z], collide: true });
-  // 층: [아래 높이, 높이, 반지름] — 아래로 갈수록 넓고 가지가 늘어진 모양
+  // 층: [아래 높이, 높이, 바깥 반지름] — 가지 끝이 닿는 윤곽. 안쪽 어두운 몸통은 0.72 배로 줄여 가지 사이 빈틈이 하늘로 비치지 않게 한다
   const tiers: [number, number, number][] = [[1.3, 4.0, 4.4], [3.0, 3.8, 3.7], [4.6, 3.5, 3.0], [6.1, 3.2, 2.4], [7.5, 2.9, 1.8], [8.8, 2.6, 1.2], [9.9, 2.4, 0.7]];
   let base: THREE.Mesh | null = null;
   tiers.forEach(([yb, h, r], i) => {
-    const m = kit.add(new THREE.ConeGeometry(r, h, 22), greens[i % 3], { pos: [x, y0 + yb + h / 2, z], collide: i === 0, dynamic: i === 0 });   // 맨 아래 층만 몸체(그 아래로 걸어 들어가 뚫고 지나가지 않게)
+    const m = kit.add(new THREE.ConeGeometry(r * 0.72, h, 18), coreM, { pos: [x, y0 + yb + h / 2, z], dynamic: i === 0 });
     if (i === 0) base = m;
-    if (i > 0) kit.add(new THREE.TorusGeometry(r * 0.96, 0.16, 6, 28).rotateX(Math.PI / 2), greens[(i + 1) % 3], { pos: [x, y0 + yb + 0.12, z] });   // 층 끝에 늘어진 가지 띠
   });
+  // 맨 아래는 눈에 안 보이는 충돌 몸체 — 그 아래로 걸어 들어가 뚫고 지나가지 않게(가지 끝보다 조금 안쪽)
+  kit.add(new THREE.ConeGeometry(4.0, 4.0, 14), coreM, { pos: [x, y0 + 3.3, z], colliderOnly: true });
   const radiusAt = (h: number) => { for (const [yb, th, r] of tiers) if (h >= yb && h <= yb + th) return r * (1 - (h - yb) / th) + 0.15; return 0.2; };
   const POS = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3(), M4 = new THREE.Matrix4(), E = new THREE.Euler();
   const place = (im: THREE.InstancedMesh, i: number, h: number, a: number, off: number, s = 1, tilt = 0) => {
@@ -47,6 +49,25 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
     im.setMatrixAt(i, M4.compose(POS, Q, SC));
   };
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => { const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; kit.root.add(im); return im; };
+  const tint = (im: THREE.InstancedMesh, i: number, c: THREE.Color) => im.setColorAt(i, c);
+  const C = new THREE.Color();
+
+  // 가지: 바깥·아래로 늘어진 길쭉한 뾰족 다발 960개(층마다 둥글게 돌려가며) — 바늘잎 결 텍스처 + 개체마다 초록 농담, 위쪽 가지 끝은 눈 묻은 듯 옅게
+  const needle = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d')!;
+    g.fillStyle = '#1d4a2c'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 700; i++) { g.strokeStyle = `hsl(${120 + rnd() * 25},${35 + rnd() * 25}%,${12 + rnd() * 20}%)`; g.lineWidth = 1 + rnd(); const px = rnd() * 128, py = rnd() * 128, an = -0.6 + rnd() * 1.2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(an) * 14, py + Math.sin(an) * 14 + 6); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  const branchGeo = new THREE.ConeGeometry(0.34, 1, 6, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);   // +X 로 뻗는 뾰족한 가지
+  const branchM = new THREE.MeshStandardMaterial({ map: needle, roughness: 1, flatShading: true, side: THREE.DoubleSide });
+  const NB = 960, branches = inst(branchGeo, branchM, NB);
+  for (let i = 0; i < NB; i++) {
+    const h = 1.5 + rnd() * 9.6, R = radiusAt(h), len = R * (0.55 + rnd() * 0.5) + 0.5, a = rnd() * Math.PI * 2;
+    POS.set(x + Math.cos(a) * R * 0.28, y0 + h + (rnd() - 0.5) * 0.6, z + Math.sin(a) * R * 0.28);
+    Q.setFromEuler(E.set(0, -a, -(0.25 + rnd() * 0.55), 'YZX')); SC.set(len, 0.8 + rnd() * 0.7, 0.8 + rnd() * 0.7);
+    branches.setMatrixAt(i, M4.compose(POS, Q, SC));
+    const lt = 0.55 + rnd() * 0.6; C.setRGB(0.5 * lt, 0.95 * lt, 0.55 * lt); if (h > 8.5 && rnd() < 0.45) C.lerp(new THREE.Color(0xe8f0f0), 0.55); tint(branches, i, C);
+  }
+  branches.instanceMatrix.needsUpdate = true; if (branches.instanceColor) branches.instanceColor.needsUpdate = true;
 
   // 꼭대기: 금색 별(빛무리 포함) + 큰 빨간 리본(별 바로 아래)
   const topY = y0 + TREE_H;
@@ -61,16 +82,42 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   }
   bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), redM)); kit.root.add(bow);
 
-  // 전구 줄 두 가닥(따뜻한 노란 불빛) · 노란 종이 잎 · 금·은 공 · 흰 기도 카드
-  const bulbs = inst(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false }), 420);
-  for (let i = 0; i < 420; i++) { const h = 1.5 + ((i % 210) / 210) * 9.6, a = (i < 210 ? 0 : 2.4) + (i % 210) * 0.55; place(bulbs, i, h, a, 0.08); }
-  const leaves = inst(new THREE.CircleGeometry(0.34, 10), new THREE.MeshStandardMaterial({ color: 0xf2c63c, roughness: 0.7, emissive: 0x6b4d00, emissiveIntensity: 0.35, side: THREE.DoubleSide }), 110);
-  for (let i = 0; i < 110; i++) place(leaves, i, 1.5 + ((i * 0.618) % 1) * 9, i * 2.4 + 0.7, 0.16, 0.8 + (i % 4) * 0.12, 0.3);
-  const goldB = inst(new THREE.SphereGeometry(0.3, 12, 10), goldM, 110), silverB = inst(new THREE.SphereGeometry(0.3, 12, 10), silverM, 110);
-  for (let i = 0; i < 110; i++) { place(goldB, i, 1.7 + ((i * 0.618) % 1) * 9.2, i * 2.4, 0.14); place(silverB, i, 1.7 + ((i * 0.618 + 0.31) % 1) * 9.2, i * 2.4 + 1.2, 0.14); }
-  const cardsM = inst(new THREE.CircleGeometry(0.28, 14), new THREE.MeshStandardMaterial({ color: 0xfff7e8, roughness: 0.8, emissive: 0x403a30, emissiveIntensity: 0.3, side: THREE.DoubleSide }), 70);
-  for (let i = 0; i < 70; i++) place(cardsM, i, 1.8 + ((i * 0.7548) % 1) * 8.6, i * 2.2 + 2.0, 0.28, 1, 0.1);
-  for (const im of [bulbs, leaves, goldB, silverB, cardsM]) im.instanceMatrix.needsUpdate = true;
+  // 눈 묻은 화환(꼭대기 아래) — 흰 고리
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.17, 8, 20), new THREE.MeshStandardMaterial({ color: 0xeef3f3, roughness: 1 }));
+  wreath.position.set(x, topY - 0.9, z); wreath.rotation.x = Math.PI / 2; kit.root.add(wreath);
+
+  // 공: 빨강·금·초록·구릿빛·은, 크기 섞임 300개(가지 끝 쪽에 매달림). 전구: 작은 점빛 600개(빨강·파랑·보라·초록·노랑)
+  const ballCols = [0xc1121f, 0xe0b44a, 0x1f7a3a, 0xb56a3a, 0xdfe6ee];
+  const balls = inst(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.25, emissive: 0x1a1208, emissiveIntensity: 0.5 }), 300);
+  for (let i = 0; i < 300; i++) { const h = 1.7 + rnd() * 9, R = radiusAt(h), r = R * (0.45 + rnd() * 0.5), a = rnd() * 6.283, s = 0.5 + rnd() * 0.75;
+    POS.set(x + Math.cos(a) * r, y0 + h, z + Math.sin(a) * r); Q.identity(); SC.setScalar(s); balls.setMatrixAt(i, M4.compose(POS, Q, SC)); tint(balls, i, C.setHex(ballCols[i % 5])); }
+  const lightCols = [0xff3b30, 0x3b82ff, 0xa855f7, 0x2ecc71, 0xffd24a];
+  const bulbs = inst(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 600);
+  for (let i = 0; i < 600; i++) { const h = 1.5 + rnd() * 9.5, R = radiusAt(h), r = R * (0.3 + rnd() * 0.68), a = rnd() * 6.283;
+    POS.set(x + Math.cos(a) * r, y0 + h, z + Math.sin(a) * r); Q.identity(); SC.setScalar(1); bulbs.setMatrixAt(i, M4.compose(POS, Q, SC)); tint(bulbs, i, C.setHex(lightCols[i % 5])); }
+  // 손글씨·손그림 카드(비닐에 담김): 140장, 가지 끝에 끈으로 살짝 기울어 매달림. 카드 그림은 캔버스로 새로 그린다(색연필 낙서·하트·별)
+  const cardTex = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const g = c.getContext('2d')!;
+    g.fillStyle = '#fbf6e8'; g.fillRect(0, 0, 96, 128);
+    g.strokeStyle = '#6b5b45'; g.lineWidth = 1.2; for (let l = 0; l < 6; l++) { g.beginPath(); g.moveTo(10, 62 + l * 10); for (let k = 0; k < 7; k++) g.lineTo(10 + k * 12, 62 + l * 10 + (k % 2 ? 2.5 : -2.5)); g.stroke(); }
+    g.fillStyle = '#e05a6a'; g.beginPath(); g.moveTo(48, 44); g.bezierCurveTo(20, 20, 30, 8, 48, 24); g.bezierCurveTo(66, 8, 76, 20, 48, 44); g.fill();
+    g.fillStyle = '#f2c63c'; g.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 4 : 9; g.lineTo(78 + Math.cos(k * 0.628 - 1.57) * rr, 18 + Math.sin(k * 0.628 - 1.57) * rr); } g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const NC = 140, cards = inst(new THREE.PlaneGeometry(0.36, 0.48), new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.6, side: THREE.DoubleSide, emissive: 0x2a251c, emissiveIntensity: 0.35 }), NC);
+  const sleeves = inst(new THREE.PlaneGeometry(0.42, 0.55), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }), NC);
+  const pastel = [0xffffff, 0xffe3e8, 0xe3f1ff, 0xfff3c9, 0xe5ffe3];
+  for (let i = 0; i < NC; i++) { const h = 1.8 + rnd() * 8.6, R = radiusAt(h), r = R * (0.62 + rnd() * 0.36) + 0.12, a = rnd() * 6.283;
+    POS.set(x + Math.cos(a) * r, y0 + h, z + Math.sin(a) * r); Q.setFromEuler(E.set((rnd() - 0.5) * 0.3, Math.PI / 2 - a, (rnd() - 0.5) * 0.5, 'YXZ')); SC.setScalar(0.9 + rnd() * 0.35);
+    cards.setMatrixAt(i, M4.compose(POS, Q, SC)); sleeves.setMatrixAt(i, M4.compose(POS, Q, SC)); tint(cards, i, C.setHex(pastel[i % 5])); }
+  for (const im of [balls, bulbs, cards, sleeves]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  // 빨간 체크 트리 치마 + 눈사람
+  const skirtTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#a8141c'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t; })();
+  kit.add(new THREE.CircleGeometry(3.4, 28), new THREE.MeshStandardMaterial({ map: skirtTex, roughness: 0.9 }), { pos: [x, y0 + 0.04, z], rot: [-Math.PI / 2, 0, 0], shadow: false, noCollide: true });   // 땅에 납작한 천 — 걸림 없음(트리 몸체 충돌이 따로 막는다)
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7f7, roughness: 0.9 });
+  const sx = x + 2.6, sz = z + 2.2;
+  kit.add(new THREE.SphereGeometry(0.5, 12, 10), snowM, { pos: [sx, y0 + 0.5, sz] }); kit.add(new THREE.SphereGeometry(0.36, 12, 10), snowM, { pos: [sx, y0 + 1.2, sz] }); kit.add(new THREE.SphereGeometry(0.26, 12, 10), snowM, { pos: [sx, y0 + 1.72, sz] });
+  kit.add(new THREE.ConeGeometry(0.05, 0.3, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8741a }), { pos: [sx, y0 + 1.72, sz + 0.3] });
+  kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }), { pos: [sx, y0 + 2.05, sz] });
   // 트리 밑 선물 상자
   const giftCols = [0xb3262d, 0x2f6f4e, 0xe0b44a, 0x3b5b9c];
   giftCols.forEach((c, i) => { const a = i * 1.55 + 0.4, g = kit.add(new THREE.BoxGeometry(0.8, 0.6, 0.8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }), { pos: [x + Math.cos(a) * 3.0, y0 + 0.3, z + Math.sin(a) * 3.0], rot: [0, a, 0] }); void g; });
