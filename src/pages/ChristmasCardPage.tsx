@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
 import { useSearchParams } from 'react-router-dom';
 import {
   cardUrl,
@@ -13,31 +14,17 @@ import {
  * 별을 누르면 트리 꼭대기에 별이 오르고 전구가 켜진다. 이름은 주소의 n 값에서만 읽고 저장하지 않는다.
  * 그림은 전부 직접 그린 SVG 이고, 다른 사이트의 그림·문구를 쓰지 않았다.
  */
-const BULBS: [number, number, string][] = [
-  [200, 150, '#ff6b5e'],
-  [168, 190, '#ffd35e'],
-  [232, 196, '#7bd6ff'],
-  [140, 236, '#ffd35e'],
-  [200, 240, '#ff6b5e'],
-  [262, 238, '#7bd6ff'],
-  [112, 292, '#7bd6ff'],
-  [168, 296, '#ff6b5e'],
-  [232, 292, '#ffd35e'],
-  [288, 296, '#ff6b5e'],
-  [92, 348, '#ffd35e'],
-  [150, 352, '#7bd6ff'],
-  [210, 350, '#ffd35e'],
-  [268, 350, '#7bd6ff'],
-  [316, 346, '#ff6b5e'],
-];
-
 export default function ChristmasCardPage() {
   const [params] = useSearchParams();
   const name = useMemo(() => cleanName(params.get('n')), [params]);
   const received = useMemo(() => cleanPrayer(params.get('p')), [params]);
-  const [lit, setLit] = useState(false);
-  const litNow = lit || !!received;
-  const [opened, setOpened] = useState(false);
+  const full = !!received;
+  const { t, start, skip, end } = useShow(full);
+  const started = t >= 0;
+  const lit = t >= T_LIGHT;
+  const opened = full && t >= T_LIGHT + 900;
+  const finished = t >= end;
+  const [replyName, setReplyName] = useState('');
   const [boxed, setBoxed] = useState(false);
   const [prayer, setPrayer] = useState('');
   const [draft, setDraft] = useState('');
@@ -80,7 +67,6 @@ export default function ChristmasCardPage() {
       setNotice(go('copy'));
     }
   };
-
   return (
     <main className="xmas">
       <style>{CSS}</style>
@@ -99,96 +85,57 @@ export default function ChristmasCardPage() {
       <p className="eyebrow">VISIT HOLY KOREA · 성탄</p>
       <h1>
         {received
-          ? `${name} 님이 선물을 보냈어요`
+          ? started
+            ? `${name} 님의 기도 선물`
+            : `${name} 님의 기도 선물이 도착했어요`
           : lit
             ? '기도를 적어 선물상자에 담아요'
-            : '별을 눌러 보세요'}
+            : '트리 아래 별빛을 눌러 보세요'}
       </h1>
-      <svg viewBox="0 0 400 470" role="img" aria-label="명동대성당 앞 성탄 트리" className="scene">
-        <g fill="#0f1b3a">
-          <path
-            d="M20 440V250l22-40 22 40v60h28v-80l30-60 30 60v80h30V150l16-40 16 40v290z"
-            opacity=".0"
-          />
-        </g>
-        <g fill="#16264f" opacity=".95">
-          <path d="M0 440V300h34l16-70 16 70h30V250l26-80 26 80v50h24V190l12-90 12 90v110h22l14-50 14 50h40v140z" />
-          <rect x="262" y="130" width="14" height="170" />
-          <path d="M255 130l14-46 14 46z" />
-          <rect x="236" y="190" width="10" height="110" />
-          <path d="M231 190l10-34 10 34z" />
-        </g>
-        <path d="M0 440h400v30H0z" fill="#cfdbf0" />
-        <rect x="190" y="396" width="20" height="44" fill="#6b4a2e" />
-        <g fill="#14532d">
-          <path d="M200 112l62 118h-34l76 100h-52l66 80H82l66-80H96l76-100h-34z" />
-        </g>
-        <g fill="#1d7a43">
-          <path d="M200 132l46 92h-26l62 84H118l62-84h-26z" opacity=".55" />
-        </g>
-        {BULBS.map(([x, y, c], i) => (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r="6"
-            fill={litNow ? c : '#37503f'}
-            className={litNow ? 'bulb on' : 'bulb'}
-            style={{ animationDelay: `${(i % 5) * 0.3}s` }}
-          />
-        ))}
-        <g
-          className={litNow ? 'star up' : 'star'}
-          onClick={() => setLit(true)}
-          role="button"
-          aria-label="별 켜기"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') setLit(true);
-          }}
-        >
-          <circle
-            cx="200"
-            cy={litNow ? 100 : 40}
-            r="34"
-            fill="#ffd35e"
-            opacity={litNow ? 0.28 : 0.18}
-            className="halo"
-          />
-          <path
-            transform={`translate(200 ${litNow ? 100 : 40})`}
-            d="M0-22l6.6 14.4 15.6 1.8-11.6 10.6 3.2 15.6L0 12 -13.8 20.4l3.2-15.6L-22-7.8l15.6-1.8z"
-            fill="#ffe27a"
-            stroke="#fff3b0"
-            strokeWidth="2"
-          />
-        </g>
-      </svg>
+      <ChristmasStage t={t} full={full} name={name} hasGift={full} onStar={start} />
+      {started && !finished && (
+        <button type="button" className="skip ghost" onClick={skip}>
+          건너뛰기
+        </button>
+      )}
 
       {received ? (
-        <section className="send">
-          <button
-            type="button"
-            className="giftbtn"
-            onClick={() => setOpened(true)}
-            aria-expanded={opened}
-          >
-            <Gift open={opened} />
-            {!opened && <span>선물상자를 열어 보세요</span>}
-          </button>
-          {opened && (
+        finished ? (
+          <section className="send">
             <p className="blessing">
               <b>{name}</b> 님이 보낸 기도
               <br />“{received}”
             </p>
-          )}
-          <a className="ghost linkbtn" href="/christmas?from=reply">
-            나도 기도 보내기
-          </a>
-        </section>
+            <p className="notice">메리 크리스마스! 평화와 빛이 함께하기를 빕니다.</p>
+            <label htmlFor="rn">내 이름으로 보내기</label>
+            <input
+              id="rn"
+              value={replyName}
+              maxLength={9}
+              placeholder="이름(9자까지)"
+              onChange={(e) => setReplyName(e.target.value)}
+            />
+            <a
+              className="ghost linkbtn"
+              href={`/christmas?from=reply${cleanName(replyName) !== DEFAULT_NAME ? `&n=${encodeURIComponent(cleanName(replyName))}` : ''}`}
+            >
+              나도 기도 보내기
+            </a>
+          </section>
+        ) : (
+          <section className="send">
+            {!started && <p className="hint">선물은 별빛을 누르면 열려요</p>}
+            {opened && (
+              <p className="blessing">
+                <b>{name}</b> 님이 보낸 기도
+                <br />“{received}”
+              </p>
+            )}
+          </section>
+        )
       ) : (
         <section className="send">
-          {!lit && <p className="hint">트리 위에 떠 있는 별을 먼저 눌러 주세요</p>}
+          {!lit && <p className="hint">트리 아래 별빛을 먼저 눌러 주세요</p>}
           <label htmlFor="pr">트리에 기도 적기</label>
           <textarea
             id="pr"
@@ -280,6 +227,7 @@ const CSS = `
 .xmas .scene{width:calc(100% + 32px);max-width:460px;height:auto;margin:4px -16px 0}
 .xmas .star{cursor:pointer;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .xmas .star path{filter:drop-shadow(0 0 8px #ffe27a)}
+.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3}
 .xmas .halo{animation:pulse 2.4s ease-in-out infinite}
 .xmas .bulb.on{animation:tw 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px currentColor)}
 .xmas .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
@@ -303,5 +251,6 @@ const CSS = `
 @keyframes fall{to{transform:translateY(110vh) translateX(18px)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes pulse{0%,100%{opacity:.18}50%{opacity:.42}}
-@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on,.xmas .halo{animation:none}}
+@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on,.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3}
+.xmas .halo{animation:none}}
 `;
