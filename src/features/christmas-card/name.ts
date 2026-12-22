@@ -53,8 +53,8 @@ export function cleanPrayer(raw: string | null | undefined): string {
   return BLOCK.some((w) => flat.includes(w)) ? '' : t;
 }
 
-export function cardUrl(name: string, from: string, prayer = ''): string {
-  const u = new URL('/christmas', window.location.origin);
+export function cardUrl(name: string, from: string, prayer = '', path = '/christmas'): string {
+  const u = new URL(path, window.location.origin);
   if (name && name !== DEFAULT_NAME) u.searchParams.set('n', name);
   const p = cleanPrayer(prayer);
   if (p) u.searchParams.set('p', p);

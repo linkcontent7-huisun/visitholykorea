@@ -46,9 +46,10 @@ export default function ChristmasCardPage() {
 
   const go = (from: string) => {
     const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
-    return cardUrl(n || (mine ? name : ''), from, prayer);
+    // 보내는 링크는 미리보기(og)를 띄우는 /api/christmas-card 로 — 열면 곧바로 /christmas 로 옮겨 간다
+    return cardUrl(n || (mine ? name : ''), from, prayer, '/api/christmas-card');
   };
-  const msg = `${draft.trim() || '순례자'} 님이 기도를 선물상자에 담아 보냈어요 🎁`;
+  const msg = '성탄 기도 선물을 보냈어요 🎁\n선물상자를 눌러 보세요 👇';
 
   const share = async () => {
     const url = go('copy');
