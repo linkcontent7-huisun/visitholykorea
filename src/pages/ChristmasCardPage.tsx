@@ -227,7 +227,7 @@ const CSS = `
 .xmas .scene{width:calc(100% + 32px);max-width:460px;height:auto;margin:4px -16px 0}
 .xmas .star{cursor:pointer;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .xmas .star path{filter:drop-shadow(0 0 8px #ffe27a)}
-.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3}
+.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
 .xmas .halo{animation:pulse 2.4s ease-in-out infinite}
 .xmas .bulb.on{animation:tw 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px currentColor)}
 .xmas .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
@@ -251,6 +251,6 @@ const CSS = `
 @keyframes fall{to{transform:translateY(110vh) translateX(18px)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes pulse{0%,100%{opacity:.18}50%{opacity:.42}}
-@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on,.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3}
+@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on,.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
 .xmas .halo{animation:none}}
 `;
