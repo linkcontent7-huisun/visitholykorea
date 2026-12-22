@@ -36,6 +36,7 @@ import { OFFICIAL_LINKS } from '@/shared/config/official-links';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { localizeDomainValue, localizeRegionName } from '@/shared/i18n/domain-labels';
 import { useSettings } from '@/shared/i18n/use-settings';
+import { ChristmasBanner } from '@/features/christmas-card/ChristmasBanner';
 import type { HolySite } from '@/shared/types/domain';
 
 /**
@@ -193,6 +194,8 @@ export default function HomePage() {
 
       {/* 1. 히어로 — 모바일·PC 모두 100vw 로 가장자리까지, 헤더 바로 아래(2026-09-17) */}
       <HeroCarousel slides={heroSlides} overlay={<HeroSearchBar />} />
+
+      {language === 'ko' && <ChristmasBanner />}
 
       {/* 간편 로그인 실패 안내 — 실패 이유 코드(kakao_token 등)는 이용자에게 뜻이 없어 문장만 보여 주고,
           고칠 수 없으면 이메일로 알려 달라고 한다. 닫으면 주소에서도 지운다. */}
