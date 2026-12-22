@@ -5,11 +5,33 @@
 export const DEFAULT_NAME = '순례자';
 const MAX = 9;
 // 완전한 목록이 아니라 가장 흔한 것만 거르는 최소 장치다. 걸리면 이름 대신 기본값을 쓴다.
-const BLOCK = ['시발', '씨발', '병신', '좆', '개새', '지랄', '섹스', '야동', '카지노', '바카라', '토토', '대출', 'http', 'www', '.com', '카톡', '텔레'];
+const BLOCK = [
+  '시발',
+  '씨발',
+  '병신',
+  '좆',
+  '개새',
+  '지랄',
+  '섹스',
+  '야동',
+  '카지노',
+  '바카라',
+  '토토',
+  '대출',
+  'http',
+  'www',
+  '.com',
+  '카톡',
+  '텔레',
+];
 
 export function cleanName(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_NAME;
-  const t = raw.replace(/[<>"'`&\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX);
+  const t = raw
+    .replace(/[<>"'`&\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX);
   if (!t) return DEFAULT_NAME;
   const flat = t.toLowerCase().replace(/[\s._-]/g, '');
   return BLOCK.some((w) => flat.includes(w)) ? DEFAULT_NAME : t;
