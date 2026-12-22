@@ -62,10 +62,7 @@ export function useShow(full: boolean) {
   );
   const start = useCallback(() => {
     if (t >= 0) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setT(end);
-      return;
-    }
+    // «움직임 줄이기»(절전·애니메이션 끔) 폰도 연출을 보여 준다 — 눌러야 시작하고 건너뛰기가 있다. (2026-12-23 폰에서 바로 끝 화면으로 건너뛰던 문제)
     t0.current = performance.now();
     raf.current = requestAnimationFrame(tick);
   }, [t, end, tick]);

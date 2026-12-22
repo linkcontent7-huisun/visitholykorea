@@ -1631,6 +1631,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     const touches = new Map<number, { x: number; y: number }>();
     let pinch = 0;
     canvas.addEventListener('pointerdown', (e) => {
+      // 새 손가락이 «첫 번째 손가락»이면 지금 눌린 손가락은 없다 — 떼는 신호를 놓쳐 남은 손가락 기록을 지운다.
+      // (안 지우면 한 손가락만 눌러도 «두 손가락 모으기»로 읽혀 눌러 움직일수록 항공뷰로 멀어졌다: 2026-12-23 사장님 폰)
+      if (e.isPrimary) { touches.clear(); pinch = 0; tp = null; }
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); tp = null; return; }
       if (!tp) tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
@@ -1643,6 +1646,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     });
     const lift = (e: PointerEvent) => touches.delete(e.pointerId);
     canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+    // 화면에서 모든 손가락이 떨어지면(브라우저 제스처·알림창 등으로 pointerup 을 놓쳐도) 기록을 비운다
+    const clearAll = (e: TouchEvent) => { if (e.touches.length === 0) { touches.clear(); pinch = 0; } };
+    window.addEventListener('touchend', clearAll, { passive: true }); window.addEventListener('touchcancel', clearAll, { passive: true });
     canvas.addEventListener('pointermove', (e) => {
       if (!tp || e.pointerId !== tp.id) return;
       const dx = e.clientX - tp.x, dy = e.clientY - tp.y;
