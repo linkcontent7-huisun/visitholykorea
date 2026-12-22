@@ -4,7 +4,7 @@
  */
 import { ImageResponse } from '@vercel/og';
 import type { ReactElement } from 'react';
-import { cleanName, DEFAULT_NAME } from '../src/features/christmas-card/name.ts';
+import { cleanName, DEFAULT_NAME } from './_lib/christmas-name.js';
 
 type Node = { type: string; props: Record<string, unknown> };
 const el = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({

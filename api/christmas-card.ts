@@ -5,7 +5,7 @@
  * 기도 내용은 미리보기에 절대 싣지 않는다 — 링크를 연 사람만 선물상자를 열어 본다. 이름도 걸러진 값만 쓴다.
  * 사람이 열면 곧바로 `/christmas?...`(앱 화면)로 옮겨 간다. 데이터베이스는 읽지 않는다.
  */
-import { cleanName, cleanPrayer, DEFAULT_NAME } from '../src/features/christmas-card/name.ts';
+import { cleanName, cleanPrayer, DEFAULT_NAME } from './_lib/christmas-name.js';
 
 const SITE = 'https://www.visitholykorea.com';
 const esc = (s: string) =>
