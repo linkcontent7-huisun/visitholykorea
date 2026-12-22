@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { cardUrl, cleanName, DEFAULT_NAME } from '@/features/christmas-card/name';
+import {
+  cardUrl,
+  cleanName,
+  cleanPrayer,
+  DEFAULT_NAME,
+  PRAYER_MAX,
+} from '@/features/christmas-card/name';
 
 /**
  * 성탄 카드 한 장 (`/christmas`) — 3D 를 부르지 않는 가벼운 화면(2026-12-22).
@@ -28,16 +34,21 @@ const BULBS: [number, number, string][] = [
 export default function ChristmasCardPage() {
   const [params] = useSearchParams();
   const name = useMemo(() => cleanName(params.get('n')), [params]);
+  const received = useMemo(() => cleanPrayer(params.get('p')), [params]);
   const [lit, setLit] = useState(false);
+  const litNow = lit || !!received;
+  const [opened, setOpened] = useState(false);
+  const [boxed, setBoxed] = useState(false);
+  const [prayer, setPrayer] = useState('');
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const mine = name !== DEFAULT_NAME;
 
   const go = (from: string) => {
     const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
-    return cardUrl(n || (mine ? name : ''), from);
+    return cardUrl(n || (mine ? name : ''), from, prayer);
   };
-  const msg = `주님의 평화가 함께하기를 ✨ 명동대성당 앞 트리에 별을 켜 보세요`;
+  const msg = `${draft.trim() || '순례자'} 님이 기도를 선물상자에 담아 보냈어요 🎁`;
 
   const share = async () => {
     const url = go('copy');
@@ -85,7 +96,13 @@ export default function ChristmasCardPage() {
         ))}
       </div>
       <p className="eyebrow">VISIT HOLY KOREA · 성탄</p>
-      <h1>{lit ? `${name} 님이 보낸 성탄 인사` : '별을 눌러 보세요'}</h1>
+      <h1>
+        {received
+          ? `${name} 님이 선물을 보냈어요`
+          : lit
+            ? '기도를 적어 선물상자에 담아요'
+            : '별을 눌러 보세요'}
+      </h1>
       <svg viewBox="0 0 400 470" role="img" aria-label="명동대성당 앞 성탄 트리" className="scene">
         <g fill="#0f1b3a">
           <path
@@ -114,13 +131,13 @@ export default function ChristmasCardPage() {
             cx={x}
             cy={y}
             r="6"
-            fill={lit ? c : '#37503f'}
-            className={lit ? 'bulb on' : 'bulb'}
+            fill={litNow ? c : '#37503f'}
+            className={litNow ? 'bulb on' : 'bulb'}
             style={{ animationDelay: `${(i % 5) * 0.3}s` }}
           />
         ))}
         <g
-          className={lit ? 'star up' : 'star'}
+          className={litNow ? 'star up' : 'star'}
           onClick={() => setLit(true)}
           role="button"
           aria-label="별 켜기"
@@ -131,14 +148,14 @@ export default function ChristmasCardPage() {
         >
           <circle
             cx="200"
-            cy={lit ? 100 : 40}
+            cy={litNow ? 100 : 40}
             r="34"
             fill="#ffd35e"
-            opacity={lit ? 0.28 : 0.18}
+            opacity={litNow ? 0.28 : 0.18}
             className="halo"
           />
           <path
-            transform={`translate(200 ${lit ? 100 : 40})`}
+            transform={`translate(200 ${litNow ? 100 : 40})`}
             d="M0-22l6.6 14.4 15.6 1.8-11.6 10.6 3.2 15.6L0 12 -13.8 20.4l3.2-15.6L-22-7.8l15.6-1.8z"
             fill="#ffe27a"
             stroke="#fff3b0"
@@ -147,53 +164,111 @@ export default function ChristmasCardPage() {
         </g>
       </svg>
 
-      {lit ? (
-        <p className="blessing">
-          주님의 평화가 함께하기를
-          <br />
-          <b>{name}</b> 드림
-        </p>
-      ) : (
-        <p className="hint">트리 위에 떠 있는 별을 눌러 주세요</p>
-      )}
-
-      <section className="send">
-        <label htmlFor="nm">내 이름으로 보내기</label>
-        <input
-          id="nm"
-          value={draft}
-          maxLength={9}
-          placeholder="이름(9자까지)"
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <div className="row">
-          <button onClick={share}>공유하기</button>
-          <button onClick={copy} className="ghost">
-            링크 복사
-          </button>
-          <a
-            className="ghost"
-            href={`https://band.us/plugin/share?body=${encodeURIComponent(msg)}&route=${encodeURIComponent(go('band'))}`}
-            target="_blank"
-            rel="noreferrer"
+      {received ? (
+        <section className="send">
+          <button
+            type="button"
+            className="giftbtn"
+            onClick={() => setOpened(true)}
+            aria-expanded={opened}
           >
-            밴드
+            <Gift open={opened} />
+            {!opened && <span>선물상자를 열어 보세요</span>}
+          </button>
+          {opened && (
+            <p className="blessing">
+              <b>{name}</b> 님이 보낸 기도
+              <br />“{received}”
+            </p>
+          )}
+          <a className="ghost linkbtn" href="/christmas?from=reply">
+            나도 기도 보내기
           </a>
-        </div>
-        {notice && (
-          <p className="notice" role="status">
-            {notice}
+        </section>
+      ) : (
+        <section className="send">
+          {!lit && <p className="hint">트리 위에 떠 있는 별을 먼저 눌러 주세요</p>}
+          <label htmlFor="pr">트리에 기도 적기</label>
+          <textarea
+            id="pr"
+            value={prayer}
+            maxLength={PRAYER_MAX}
+            rows={3}
+            placeholder="예: 우리 가족이 건강하게 한 해를 마치게 해 주세요"
+            onChange={(e) => {
+              setPrayer(e.target.value);
+              setBoxed(false);
+            }}
+          />
+          <p className="notice">
+            {prayer.length}/{PRAYER_MAX}자 · 링크를 가진 누구나 이 기도 내용을 볼 수 있습니다.
           </p>
-        )}
-      </section>
+          <label htmlFor="nm">보내는 사람 이름</label>
+          <input
+            id="nm"
+            value={draft}
+            maxLength={9}
+            placeholder="이름(9자까지)"
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button type="button" disabled={!cleanPrayer(prayer)} onClick={() => setBoxed(true)}>
+            🎁 선물상자에 담기
+          </button>
+          {boxed && (
+            <>
+              <Gift open={false} />
+              <div className="row">
+                <button onClick={share}>보내기</button>
+                <button onClick={copy} className="ghost">
+                  링크 복사
+                </button>
+                <a
+                  className="ghost"
+                  href={`https://band.us/plugin/share?body=${encodeURIComponent(msg)}&route=${encodeURIComponent(go('band'))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  밴드
+                </a>
+              </div>
+            </>
+          )}
+          {notice && (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          )}
+        </section>
+      )}
 
       <a className="enter" href="/visit/?from=christmas">
         명동대성당 3D로 들어가 초 켜기
       </a>
       <p className="foot">
-        3D는 처음 열 때 시간이 조금 걸립니다. 이름은 이 링크에만 담기고 서버에 저장되지 않습니다.
+        3D는 처음 열 때 시간이 조금 걸립니다. 이름과 기도는 이 링크에만 담기고 서버에 저장되지
+        않습니다.
       </p>
     </main>
+  );
+}
+
+function Gift({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 120 110" className="gift" role="img" aria-label="선물상자">
+      <rect x="18" y="48" width="84" height="56" rx="4" fill="#b3202f" />
+      <rect x="54" y="48" width="12" height="56" fill="#ffd35e" />
+      <g
+        style={{
+          transform: open ? 'translateY(-16px) rotate(-8deg)' : 'none',
+          transformOrigin: '60px 44px',
+          transition: 'transform .6s',
+        }}
+      >
+        <rect x="12" y="34" width="96" height="16" rx="4" fill="#cf2a3b" />
+        <rect x="54" y="34" width="12" height="16" fill="#ffd35e" />
+        <path d="M60 34c-18-18-34-2-18 0zM60 34c18-18 34-2 18 0z" fill="#ffd35e" />
+      </g>
+    </svg>
   );
 }
 
@@ -207,6 +282,11 @@ const CSS = `
 .xmas .halo{animation:pulse 2.4s ease-in-out infinite}
 .xmas .bulb.on{animation:tw 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px currentColor)}
 .xmas .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+.xmas textarea{border-radius:10px;border:1px solid #3a4c82;background:#0d1836;color:#fff;padding:10px 14px;font-size:16px;font-family:inherit;resize:none}
+.xmas .gift{width:120px;height:110px;align-self:center}
+.xmas .giftbtn{flex-direction:column;height:auto!important;background:transparent!important;color:#ffd35e!important;gap:4px}
+.xmas .linkbtn{height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.xmas button:disabled{opacity:.45}
 .xmas .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px}
 .xmas .blessing b{color:#ffd35e}
 .xmas .hint{color:#b9c4e0;font-size:15px;margin:8px 0}

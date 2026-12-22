@@ -37,9 +37,27 @@ export function cleanName(raw: string | null | undefined): string {
   return BLOCK.some((w) => flat.includes(w)) ? DEFAULT_NAME : t;
 }
 
-export function cardUrl(name: string, from: string): string {
+/** 기도 글: 80자까지. 주소에만 담기므로(서버 저장 없음) 짧게 둔다. 욕설·광고 낌새가 있으면 비운다. */
+export const PRAYER_MAX = 80;
+export function cleanPrayer(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const noCtl = Array.from(raw)
+    .filter((c) => c.charCodeAt(0) >= 32)
+    .join('');
+  const t = noCtl
+    .replace(/[<>`\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PRAYER_MAX);
+  const flat = t.toLowerCase().replace(/[\s._-]/g, '');
+  return BLOCK.some((w) => flat.includes(w)) ? '' : t;
+}
+
+export function cardUrl(name: string, from: string, prayer = ''): string {
   const u = new URL('/christmas', window.location.origin);
   if (name && name !== DEFAULT_NAME) u.searchParams.set('n', name);
+  const p = cleanPrayer(prayer);
+  if (p) u.searchParams.set('p', p);
   u.searchParams.set('from', from);
   return u.toString();
 }

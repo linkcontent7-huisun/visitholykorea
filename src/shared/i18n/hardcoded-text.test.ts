@@ -25,6 +25,7 @@ const EXCLUDED_FILES = [
   /^src\/features\/shrine-news\//,
   // 성탄 카드(/christmas) — 오늘 인스타용으로 한국어만 먼저 냈다(2026-12-22). 6개 언어 사전화는 성탄 뒤 과제
   /^src\/pages\/ChristmasCardPage\.tsx$/,
+  /^src\/features\/christmas-card\//, // 홈 배너도 한국어 화면에서만 보인다
 ];
 
 /** 화면 글자처럼 보이지만 일부러 둔 것. `파일|글자` 로 적는다. */
