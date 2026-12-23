@@ -251,6 +251,6 @@ const CSS = `
 @keyframes fall{to{transform:translateY(110vh) translateX(18px)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes pulse{0%,100%{opacity:.18}50%{opacity:.42}}
-@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on,.xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
+@media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on{animation:none}
 .xmas .halo{animation:none}}
 `;
