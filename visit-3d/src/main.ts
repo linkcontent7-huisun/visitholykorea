@@ -12,7 +12,7 @@ import { WIND, NEAR_FADE } from './sitemap/trees.ts';
 import { lightBeam, glassPool } from './textures.ts';
 import { simplifyOutdoor } from './simplify.ts';
 import { initialName, isSelfName, KEY_NICK, KEY_NICK_SELF, randomPilgrimName } from './pilgrim-name.ts';
-import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar, animateAvatar } from './avatars.ts';
+import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar, animateAvatar, disposeAvatar } from './avatars.ts';
 import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
@@ -29,6 +29,7 @@ import { createPilgrimLights, SANCTUARY_LIGHTS } from './lights.ts';
 import { fetchSummary, lightCandle, isLoggedIn, guessCountry, flag, daysLeft, sharesMainSession, type CandleSummary } from './candles.ts';
 import { startBellGame } from './rites.ts';
 import { Points, PTS } from './points.ts';
+import { HanbokLife, isHanbokId, HANBOK_NAMES } from './hanbok.ts';
 import { Nav } from './nav.ts';
 import { STATION_SCENES, STATION_VERSICLE, RELIEF_ART_NOTE } from './prayers.ts';
 import { startGesture, crossProgress, CROSS_BEATS } from './avatars.ts';
@@ -290,7 +291,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const sound = new Sound();
 
   // ── 내 캐릭터 · 3인칭 카메라(로블록스식) ──
-  const me = buildAvatar(avatarOf(myAvatar));
+  const hanbok = isHanbokId(myAvatar) ? new HanbokLife() : null;   // 한복 단계(엄마·아빠·여자아이만) — hanbok.ts
+  const me = buildAvatar(avatarOf(myAvatar), hanbok?.tier);
   scene.add(me.root);
   let viewHcache = innerHeight; addEventListener('resize', () => { viewHcache = innerHeight; }); // 화면 높이는 매 프레임 읽지 않는다(읽을 때마다 화면 배치를 다시 계산하게 만든다)
   // 순례자의 빛 — 점 한 묶음(그리기 1번). 움직임은 전부 셰이더가 한다
@@ -342,8 +344,19 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const chip = document.createElement('div'); chip.id = 'pointsChip'; document.body.append(chip);
   const showPoints = () => { ptsEl.textContent = `⭐ ${points.total}`; chip.textContent = `⭐ ${points.total} 포인트`; };
   showPoints();
+  /** 한복 단계가 오르면 내 몸을 새 한복으로 바꿔 입는다(위치·동작 상태는 그대로 이어받음) */
+  const wearTier = (tier: number) => {
+    const next = buildAvatar(avatarOf(myAvatar), tier), old = me.root;
+    next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale); next.root.visible = old.visible;
+    Object.assign(next, { phase: me.phase, idle: me.idle, gesture: me.gesture, pray: me.pray, prayW: me.prayW, holdRope: me.holdRope, pullAmt: me.pullAmt });
+    scene.remove(old); myTagObj.removeFromParent(); next.root.add(myTagObj); scene.add(next.root);
+    disposeAvatar(me); Object.assign(me, next);
+    const names = HANBOK_NAMES[myAvatar];
+    toast(`👘 새 한복 ${tier + 1}단계! ${names ? names[tier] + ' 장식이 달렸어요' : ''}${tier === 5 && myAvatar === 'dad' ? ' (십자가 패는 순례 정서를 위한 연출입니다)' : ''}`);
+  };
   points.onChange = (_t, gained) => {
     showPoints();
+    if (hanbok) { const up = hanbok.add(gained); if (up >= 0) wearTier(up); }
     ptsEl.classList.remove('bump'); void ptsEl.offsetWidth; ptsEl.classList.add('bump');
     const pop = document.createElement('div'); pop.className = 'pts-pop'; pop.textContent = `+${gained}`; myTag.append(pop); setTimeout(() => pop.remove(), 1700);
   };
