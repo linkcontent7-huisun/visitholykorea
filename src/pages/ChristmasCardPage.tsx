@@ -231,13 +231,17 @@ export default function ChristmasCardPage() {
         </section>
       )}
 
-      <a className="enter" href="/visit/?from=christmas">
-        명동대성당 3D로 들어가 초 켜기
-      </a>
-      <p className="foot">
-        3D는 처음 열 때 시간이 조금 걸립니다. 보낸 이름과 기도는 링크로 열어 볼 수 있도록 서버에
-        30일 동안만 보관됩니다.
-      </p>
+      {(!received || finished) && (
+        <>
+          <a className="enter" href="/visit/?from=christmas">
+            명동대성당 3D로 들어가 초 켜기
+          </a>
+          <p className="foot">
+            3D는 처음 열 때 시간이 조금 걸립니다. 보낸 이름과 기도는 링크로 열어 볼 수 있도록 서버에
+            30일 동안만 보관됩니다.
+          </p>
+        </>
+      )}
     </main>
   );
 }
@@ -263,10 +267,10 @@ function Gift({ open }: { open: boolean }) {
 }
 
 const CSS = `
-.xmas{min-height:100dvh;background:linear-gradient(#08122b,#14234d 62%,#1b2f63);color:#f4f1e8;display:flex;flex-direction:column;align-items:center;padding:20px 16px 36px;position:relative;overflow:hidden;font-family:inherit}
+.xmas{min-height:100dvh;background:linear-gradient(#08122b,#14234d 62%,#1b2f63);color:#f4f1e8;display:flex;flex-direction:column;align-items:center;padding:12px 16px 28px;position:relative;overflow:hidden;font-family:inherit}
 .xmas .eyebrow{font-size:12px;letter-spacing:.14em;color:#e8c86a;margin:6px 0 0}
-.xmas h1{font-size:22px;margin:8px 0 4px;text-align:center;line-height:1.3}
-.xmas .scene{width:calc(100% + 32px);max-width:460px;height:auto;margin:4px -16px 0}
+.xmas h1{font-size:22px;margin:4px 0 2px;text-align:center;line-height:1.3}
+.xmas .scene{width:calc(100% + 32px);max-width:460px;height:auto;max-height:calc(100dvh - 120px);margin:0 -16px 0}
 .xmas .star{cursor:pointer;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .xmas .star path{filter:drop-shadow(0 0 8px #ffe27a)}
 .xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
@@ -292,9 +296,9 @@ const CSS = `
 .xmas .enter{margin-top:20px;width:min(100%,380px);height:52px;border-radius:12px;background:#9b1c2c;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .xmas .foot{font-size:12px;color:#8e9bbd;text-align:center;margin-top:10px;max-width:340px;line-height:1.5}
 @keyframes fall{to{transform:translateY(110vh) translateX(18px)}}
-@keyframes bob{0%,100%{transform:translate(200px,338px)}50%{transform:translate(200px,328px)}}
+@keyframes bob{0%,100%{transform:translate(200px,330px)}50%{transform:translate(200px,320px)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
-@keyframes pulse{0%,100%{opacity:.18}50%{opacity:.42}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on{animation:none}
 .xmas .halo{animation:none}
 .xmas .tapcue{animation:none}}

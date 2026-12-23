@@ -175,7 +175,7 @@ export default function ChristmasStage({
 
         {/* 선물상자: 이름표가 붙어 있다 */}
         {full && hasGift && (
-          <g transform="translate(222 396)">
+          <g transform="translate(268 396)">
             {pillar > 0 && (
               <rect
                 x="6"
@@ -199,7 +199,7 @@ export default function ChristmasStage({
         )}
 
         {/* 보낸 사람 이름표: 어두운 바탕에 큰 흰 글씨 */}
-        {full && hasGift && (
+        {full && hasGift && t < SC0 && (
           <g transform="translate(200 34)">
             <rect
               x="-112"
@@ -232,11 +232,28 @@ export default function ChristmasStage({
 
         {/* 눌러 보세요 안내: 별 바로 위에서 위아래로 움직이는 금빛 말풍선 */}
         {!started && (
-          <g className="tapcue" transform="translate(200 338)">
-            <rect x="-118" y="-26" width="236" height="46" rx="23" fill="#ffd35e" />
-            <path d="M-10 20h20l-10 14z" fill="#ffd35e" />
-            <text x="0" y="5" textAnchor="middle" fontSize="19" fontWeight="800" fill="#1a1a2e">
-              ✨ 별빛을 눌러 보세요
+          <g
+            className="tapcue"
+            transform="translate(200 330)"
+            onClick={onStar}
+            style={{ cursor: 'pointer' }}
+          >
+            <rect
+              x="-150"
+              y="-34"
+              width="300"
+              height="64"
+              rx="32"
+              fill="#ffd35e"
+              stroke="#fff3b0"
+              strokeWidth="3"
+            />
+            <path d="M-12 30h24l-12 16z" fill="#ffd35e" />
+            <text x="0" y="-5" textAnchor="middle" fontSize="23" fontWeight="800" fill="#1a1a2e">
+              👆 별을 눌러 보세요
+            </text>
+            <text x="0" y="19" textAnchor="middle" fontSize="16" fontWeight="700" fill="#4a2c0a">
+              기도 선물이 열려요
             </text>
           </g>
         )}
@@ -255,13 +272,13 @@ export default function ChristmasStage({
           <circle
             cx={starX}
             cy={starY}
-            r={started ? 34 : 40}
+            r={started ? 34 : 58}
             fill="#ffd35e"
-            opacity={started ? 0.3 : 0.2}
+            opacity={started ? 0.3 : 0.5}
             className={started ? undefined : 'halo'}
           />
           <path
-            transform={`translate(${starX.toFixed(1)} ${starY.toFixed(1)}) rotate(${(climbU * 360).toFixed(0)})`}
+            transform={`translate(${starX.toFixed(1)} ${starY.toFixed(1)}) rotate(${(climbU * 360).toFixed(0)}) scale(${started ? 1 : 1.7})`}
             d="M0-22l6.6 14.4 15.6 1.8-11.6 10.6 3.2 15.6L0 12 -13.8 20.4l3.2-15.6L-22-7.8l15.6-1.8z"
             fill="#ffe27a"
             stroke="#fff3b0"
@@ -302,7 +319,7 @@ function Scroll({ t, prayer }: { t: number; prayer: string }) {
   const PH = 280;
   const H = lerp(0, PH, un);
   const W = lerp(150, 300, un);
-  const cx = lerp(248, 200, travel);
+  const cx = lerp(293, 200, travel);
   const cy = lerp(435, 235, travel) - Math.sin(Math.PI * travel) * 46;
   const sc = lerp(0.3, 1, travel);
   const rot = lerp(-28, 0, travel);
