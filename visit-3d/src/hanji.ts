@@ -58,7 +58,7 @@ const LOOKS: Record<string, Look> = {
   priest:   { robe: true, hat: 'cap', top: 0x232327, belt: 0x232327, ribbon: 0x232327, collar: 'roman', hold: 'book' },
   gungnyeo: { robe: false, hat: 'hwagwan', top: 0x2fa070, skirt: 0xc8202a, ribbon: 0xe0b040, nori: 0xe0a030, hold: '' },             // 녹원삼 + 다홍 치마 + 화관(궁중 여인)
   official: { robe: true, hat: 'samo', top: 0x2c5fb8, belt: 0xe0b040, ribbon: 0xc8202a, hold: '' },                                 // 청색 단령 + 금띠 + 사모(관리)
-  jangot:   { robe: false, hat: 'daenggi', top: 0x2fae68, skirt: 0xe0507a, ribbon: 0xf2efe8, hold: '' },                             // 초록 장옷을 머리부터 쓰고 분홍 치마
+  jangot:   { robe: false, hat: 'daenggi', top: 0x2fae68, skirt: 0xe0507a, ribbon: 0xf2efe8, hold: '' },                             // 초록 저고리 + 분홍 치마, 댕기머리 처녀
   scholar:  { robe: true, hat: 'jeongjagwan', top: 0xa9c8f2, belt: 0x3a2f8a, ribbon: 0x3a2f8a, hold: '' },                          // 연청 도포 + 정자관(선비)
   pilgrim:  { robe: true, hat: 'satgat', top: 0x3fa89c, belt: 0xd9344c, ribbon: 0xd9344c, bundle: true, hold: 'staff' },
 };
@@ -72,7 +72,7 @@ export const HANBOK_LOOKS: Record<string, Look[]> = {
     T({ robe: false, hat: 'jjok', top: 0x8cc9b8, skirt: 0x2f4a8a, ribbon: 0xd8445a }),                                              // 2 + 쪽머리 · 비녀
     T({ robe: false, hat: 'jjok', top: 0xf3a5b8, skirt: 0xc8203a, ribbon: 0x2f4a8a, nori: 0xe0a030 }),                              // 3 + 노리개
     T({ robe: false, hat: 'jjok', top: 0xffc21a, skirt: 0xc8203a, ribbon: 0x2f4a8a, nori: 0xe0a030, pouch: 0xd9344c }),               // 4 + 복주머니
-    T({ robe: false, hat: 'jangot', top: 0xa5d36a, skirt: 0x7b2f6b, ribbon: 0x2f4a8a, nori: 0xe0a030, pouch: 0xd9344c, vest: 0x2f4a8a }), // 5 + 장옷 · 배자
+    T({ robe: false, hat: 'jjok', top: 0xa5d36a, skirt: 0x7b2f6b, ribbon: 0x2f4a8a, nori: 0xe0a030, pouch: 0xd9344c, vest: 0x2f4a8a }), // 5 + 배자
     T({ robe: false, hat: 'hwagwan', top: 0x2fa070, skirt: 0xc8202a, ribbon: 0xe0b040, nori: 0xe0a030, nori2: 0x4fa88f, pouch: 0xd9344c }), // 6 + 화관 · 겹 노리개
   ],
   dad: [
