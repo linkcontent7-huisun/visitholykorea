@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
+import { createGift, fetchGift } from '@/features/christmas-card/gift.repository';
 import { useSearchParams } from 'react-router-dom';
 import {
   shortCardUrl,
@@ -16,8 +17,25 @@ import {
  */
 export default function ChristmasCardPage() {
   const [params] = useSearchParams();
-  const name = useMemo(() => cleanName(params.get('n')), [params]);
-  const received = useMemo(() => cleanPrayer(params.get('p')), [params]);
+  // 짧은 링크(/g/코드 → ?g=코드)는 서버에서 30일 보관분을 읽고, 예전·/c/ 링크는 주소에서 읽는다
+  const code = params.get('g');
+  const [gift, setGift] = useState<{ name: string; prayer: string } | null | undefined>(
+    code ? undefined : null,
+  );
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    void fetchGift(code).then((g) => {
+      if (alive) setGift(g);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code]);
+  const name = useMemo(() => cleanName(gift ? gift.name : params.get('n')), [params, gift]);
+  const received = useMemo(() => cleanPrayer(gift ? gift.prayer : params.get('p')), [params, gift]);
+  const loadingGift = !!code && gift === undefined;
+  const missingGift = !!code && gift === null;
   const full = !!received;
   const { t, start, skip, end } = useShow(full);
   const started = t >= 0;
@@ -31,11 +49,22 @@ export default function ChristmasCardPage() {
   const [notice, setNotice] = useState('');
   const mine = name !== DEFAULT_NAME;
 
-  // 보내는 링크는 짧은 주소(/c/코드). 열면 미리보기(og)를 띄운 뒤 곧바로 /christmas 로 옮겨 간다
+  // 보내는 링크: 서버에 담기면 /g/코드(8자), 안 되면 주소에 담는 /c/코드. 열면 미리보기(og)를 띄운 뒤 /christmas 로 옮겨 간다
+  const [link, setLink] = useState('');
+  const [making, setMaking] = useState(false);
+  const makeLink = async () => {
+    const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
+    const nm = n || (mine ? name : '');
+    const clean = cleanPrayer(prayer);
+    setMaking(true);
+    const c = await createGift(nm, clean);
+    setLink(c ? `${window.location.origin}/g/${c}` : shortCardUrl(nm, clean));
+    setMaking(false);
+    setBoxed(true);
+  };
   const go = (from: string) => {
     void from;
-    const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
-    return shortCardUrl(n || (mine ? name : ''), prayer);
+    return link;
   };
   const msg = '성탄 기도 선물을 보냈어요 🎁\n선물상자를 눌러 보세요 👇';
 
@@ -100,6 +129,12 @@ export default function ChristmasCardPage() {
         </button>
       )}
 
+      {loadingGift && <p className="hint">선물을 불러오는 중이에요…</p>}
+      {missingGift && (
+        <p className="hint">
+          이 선물은 보관 기간(30일)이 지났거나 찾을 수 없어요. 아래에서 새 기도를 보낼 수 있어요.
+        </p>
+      )}
       {received ? (
         finished ? (
           <section className="send">
@@ -150,7 +185,8 @@ export default function ChristmasCardPage() {
             }}
           />
           <p className="notice">
-            {prayer.length}/{PRAYER_MAX}자 · 링크를 가진 누구나 이 기도 내용을 볼 수 있습니다.
+            {prayer.length}/{PRAYER_MAX}자 · 링크를 가진 누구나 이 기도 내용을 볼 수 있고, 서버에
+            30일만 보관됩니다.
           </p>
           <label htmlFor="nm">보내는 사람 이름</label>
           <input
@@ -158,9 +194,16 @@ export default function ChristmasCardPage() {
             value={draft}
             maxLength={9}
             placeholder="이름(9자까지)"
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setBoxed(false);
+            }}
           />
-          <button type="button" disabled={!cleanPrayer(prayer)} onClick={() => setBoxed(true)}>
+          <button
+            type="button"
+            disabled={!cleanPrayer(prayer) || making}
+            onClick={() => void makeLink()}
+          >
             🎁 선물상자에 담기
           </button>
           {boxed && (
@@ -194,8 +237,8 @@ export default function ChristmasCardPage() {
         명동대성당 3D로 들어가 초 켜기
       </a>
       <p className="foot">
-        3D는 처음 열 때 시간이 조금 걸립니다. 이름과 기도는 이 링크에만 담기고 서버에 저장되지
-        않습니다.
+        3D는 처음 열 때 시간이 조금 걸립니다. 보낸 이름과 기도는 링크로 열어 볼 수 있도록 서버에
+        30일 동안만 보관됩니다.
       </p>
     </main>
   );
