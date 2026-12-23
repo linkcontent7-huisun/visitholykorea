@@ -90,7 +90,23 @@
         });
       }
     </script>
-  </head>
+      <!--
+      오래된 안드로이드 «System WebView»(카톡·인앱 브라우저)용 최소 보강 (2026-12-23).
+      앱 번들에 Object.hasOwn(크롬 93+) 3곳·structuredClone(크롬 98+) 1곳이 들어 있다(2026-12-23 운영 번들 실측).
+      없는 브라우저에서 시작하다 멈출 수 있다(가설 — 받는 분 폰으로 확정 못 함). 있으면 아무 일도 하지 않는다.
+      구형 브라우저가 읽어야 하므로 화살표 함수·const 를 쓰지 않는다.
+    -->
+    <script>
+      (function () {
+        if (!Object.hasOwn) {
+          Object.hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+        }
+        if (typeof window.structuredClone !== 'function') {
+          window.structuredClone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+        }
+      })();
+    </script>
+</head>
   <body>
     <div id="root"></div>
 
