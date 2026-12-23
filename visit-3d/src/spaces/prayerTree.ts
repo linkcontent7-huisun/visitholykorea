@@ -54,7 +54,7 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
     g.fillStyle = '#1d4a2c'; g.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 700; i++) { g.strokeStyle = `hsl(${120 + rnd() * 25},${35 + rnd() * 25}%,${12 + rnd() * 20}%)`; g.lineWidth = 1 + rnd(); const px = rnd() * 128, py = rnd() * 128, an = -0.6 + rnd() * 1.2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(an) * 14, py + Math.sin(an) * 14 + 6); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const branchGeo = new THREE.ConeGeometry(0.3, 1, 6, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);   // +X 로 뻗는 뾰족한 가지
+  const branchGeo = new THREE.CylinderGeometry(0.1, 0.36, 1, 8, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);   // +X 로 뻗는 가지 — 끝이 뭉툭해 가시처럼 삐죽하지 않다(2026-12-23 폰: «가지 끝이 가시»)
   const branchM = new THREE.MeshStandardMaterial({ map: needle, roughness: 1, flatShading: true, side: THREE.DoubleSide });
   const NB = 960, branches = inst(branchGeo, branchM, NB);
   for (let i = 0; i < NB; i++) {
@@ -138,7 +138,7 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   const myMesh: THREE.Mesh[] = [];
   const myIa: import('./types.ts').Interactable[] = [];
   const myMat = new THREE.MeshStandardMaterial({ map: envTex, roughness: 0.6, emissive: 0xffd36b, emissiveIntensity: 0.9, side: THREE.DoubleSide });
-  const myAt = (i: number) => { const a = Math.PI / 2 + (i - 2.5) * 0.5, h = 2.6 + (i % 3) * 1.1, r = radiusAt(h) + 0.55; return { p: new THREE.Vector3(x + Math.cos(a) * r, y0 + h, z + Math.sin(a) * r), a }; };
+  const myAt = (i: number) => { const a = Math.PI / 2 + (i - 2.5) * 0.5, h = 2.6 + (i % 3) * 1.1, r = radiusAt(h) + 0.1; return { p: new THREE.Vector3(x + Math.cos(a) * r, y0 + h, z + Math.sin(a) * r), a }; };
   for (let i = 0; i < MY_ENV_SLOTS; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.66), myMat), { p, a } = myAt(i);
     m.position.copy(p); m.rotation.y = Math.PI / 2 - a; m.scale.setScalar(0); m.userData.dynamic = true; kit.root.add(m); myMesh.push(m);
@@ -158,7 +158,7 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
     },
     setEnvelopes(list) {
       const mine = list.filter((e) => e.mine).slice(0, MY_ENV_SLOTS), others = list.filter((e) => !e.mine).slice(0, ENV_MAX);
-      myMesh.forEach((m, i) => { m.scale.setScalar(i < mine.length ? 1.4 : 0); m.userData.envId = mine[i]?.id ?? null; myIa[i].badge = i < mine.length ? '✉️ 내 기도 봉투' : undefined; });
+      myMesh.forEach((m, i) => { m.scale.setScalar(i < mine.length ? 1.05 : 0); m.userData.envId = mine[i]?.id ?? null; myIa[i].badge = i < mine.length ? '✉️ 내 기도 봉투' : undefined; });
       envs.count = others.length;
       for (let i = 0; i < others.length; i++) { const h = 1.6 + ((i * 0.6180339) % 1) * 8.4, a = i * 2.399963 + 0.3; place(envs, i, h, a, 0.32, 1, (i % 5 - 2) * 0.06); }
       envs.instanceMatrix.needsUpdate = true;

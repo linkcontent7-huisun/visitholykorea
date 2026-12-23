@@ -10,7 +10,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const T_CLIMB = 2400;
 export const T_LIGHT = 5600;
 export const T_GIFT = 8000;
-export const T_END = 11500;
+export const T_END = 12600;
+// 선물상자에서 두루마리가 나와(SC0) 앞으로 다가오고(SC1) 펼쳐진다(SC2). 글은 펼쳐지는 동안 떠오른다.
+const SC0 = T_LIGHT + 700;
+const SC1 = SC0 + 1500;
+const SC2 = SC1 + 2000;
 
 const BULBS: [number, number, string][] = [
   [200, 150, '#ff6b5e'],
@@ -80,6 +84,8 @@ interface StageProps {
   name: string;
   hasGift: boolean;
   onStar: () => void;
+  /** 받는 카드: 두루마리에 쓰일 기도 */
+  prayer?: string;
 }
 
 /** 별이 트리를 돌아 오르는 길 (u: 0~1) */
@@ -90,7 +96,14 @@ function starAt(u: number): [number, number] {
   return [200 + r * Math.sin(a), 418 - 318 * k];
 }
 
-export default function ChristmasStage({ t, full, name, hasGift, onStar }: StageProps) {
+export default function ChristmasStage({
+  t,
+  full,
+  name,
+  hasGift,
+  onStar,
+  prayer = '',
+}: StageProps) {
   const started = t >= 0;
   const climbU = started ? Math.min(1, t / T_CLIMB) : 0;
   const [sx, sy] = started ? starAt(climbU) : [200, 418];
@@ -99,7 +112,7 @@ export default function ChristmasStage({ t, full, name, hasGift, onStar }: Stage
 
   // 카메라: 켜지는 동안 천천히 다가오며 살짝 돌고, 선물 뒤에는 물러난다
   const zoomIn = started ? ease(t / T_LIGHT) * 0.12 : 0;
-  const pull = full ? ease((t - T_GIFT) / (T_END - T_GIFT)) : 0;
+  const pull = 0; // 두루마리 글이 잘 읽히도록 카메라는 물러나지 않는다
   const scale = 1 + zoomIn - pull * 0.4;
   const sway = started ? Math.sin(Math.min(t, T_GIFT) / 1500) * 1.6 * (1 - pull) : 0;
   const camY = 235 - pull * -30;
@@ -164,7 +177,14 @@ export default function ChristmasStage({ t, full, name, hasGift, onStar }: Stage
         {full && hasGift && (
           <g transform="translate(222 396)">
             {pillar > 0 && (
-              <rect x="6" y="-380" width="30" height="400" fill="url(#xpillar)" opacity={pillar} />
+              <rect
+                x="6"
+                y="-300"
+                width="30"
+                height="320"
+                fill="url(#xpillar)"
+                opacity={pillar * 0.8}
+              />
             )}
             <rect x="0" y="12" width="42" height="32" rx="3" fill="#b3202f" />
             <rect x="18" y="12" width="6" height="32" fill="#ffd35e" />
@@ -175,8 +195,25 @@ export default function ChristmasStage({ t, full, name, hasGift, onStar }: Stage
               <rect x="-3" y="2" width="48" height="11" rx="3" fill="#cf2a3b" />
               <rect x="18" y="2" width="6" height="11" fill="#ffd35e" />
             </g>
-            <text x="21" y="64" textAnchor="middle" fontSize="11" fill="#ffe9a8">
-              보낸 사람 {name}
+          </g>
+        )}
+
+        {/* 보낸 사람 이름표: 어두운 바탕에 큰 흰 글씨 */}
+        {full && hasGift && (
+          <g transform="translate(200 34)">
+            <rect
+              x="-112"
+              y="-17"
+              width="224"
+              height="34"
+              rx="17"
+              fill="#0d1836"
+              stroke="#e8c86a"
+              strokeWidth="1.5"
+            />
+            <text x="0" y="6" textAnchor="middle" fontSize="18" fontWeight="700" fill="#fff">
+              <tspan fill="#ffd35e">보낸 사람 </tspan>
+              {name}
             </text>
           </g>
         )}
@@ -192,6 +229,17 @@ export default function ChristmasStage({ t, full, name, hasGift, onStar }: Stage
             opacity={0.7 - i * 0.03}
           />
         ))}
+
+        {/* 눌러 보세요 안내: 별 바로 위에서 위아래로 움직이는 금빛 말풍선 */}
+        {!started && (
+          <g className="tapcue" transform="translate(200 338)">
+            <rect x="-118" y="-26" width="236" height="46" rx="23" fill="#ffd35e" />
+            <path d="M-10 20h20l-10 14z" fill="#ffd35e" />
+            <text x="0" y="5" textAnchor="middle" fontSize="19" fontWeight="800" fill="#1a1a2e">
+              ✨ 별빛을 눌러 보세요
+            </text>
+          </g>
+        )}
 
         {/* 별 */}
         <g
@@ -240,6 +288,111 @@ export default function ChristmasStage({ t, full, name, hasGift, onStar }: Stage
             );
           })}
       </g>
+      {full && hasGift && prayer && t >= SC0 && <Scroll t={t} prayer={prayer} />}
     </svg>
+  );
+}
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/** 선물상자에서 나온 파피루스 두루마리 — 앞으로 다가오며 펼쳐지고 기도 글이 나온다 */
+function Scroll({ t, prayer }: { t: number; prayer: string }) {
+  const travel = ease((t - SC0) / (SC1 - SC0));
+  const un = ease((t - SC1) / (SC2 - SC1));
+  const PH = 280;
+  const H = lerp(0, PH, un);
+  const W = lerp(150, 300, un);
+  const cx = lerp(248, 200, travel);
+  const cy = lerp(435, 235, travel) - Math.sin(Math.PI * travel) * 46;
+  const sc = lerp(0.3, 1, travel);
+  const rot = lerp(-28, 0, travel);
+  const text = ease((t - SC1 - 500) / 1100);
+  const size = prayer.length > 50 ? 17 : prayer.length > 28 ? 19 : 22;
+  const roll = (y: number, key: string) => (
+    <g key={key} transform={`translate(0 ${y})`}>
+      <rect
+        x={-W / 2}
+        y="-13"
+        width={W}
+        height="26"
+        rx="13"
+        fill="url(#xpap)"
+        stroke="#9a7440"
+        strokeWidth="1.5"
+      />
+      <ellipse
+        cx={-W / 2 + 3}
+        cy="0"
+        rx="6"
+        ry="13"
+        fill="#d9b878"
+        stroke="#9a7440"
+        strokeWidth="1.5"
+      />
+      <ellipse cx={-W / 2 + 3} cy="0" rx="2" ry="6" fill="none" stroke="#9a7440" strokeWidth="1" />
+      <ellipse
+        cx={W / 2 - 3}
+        cy="0"
+        rx="6"
+        ry="13"
+        fill="#d9b878"
+        stroke="#9a7440"
+        strokeWidth="1.5"
+      />
+    </g>
+  );
+  return (
+    <g>
+      <rect x="0" y="0" width="400" height="470" fill="#08122b" opacity={un * 0.5} />
+      <g
+        transform={`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(3)})`}
+      >
+        <defs>
+          <linearGradient id="xpap" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f6e6b8" />
+            <stop offset=".5" stopColor="#e9d193" />
+            <stop offset="1" stopColor="#c9a566" />
+          </linearGradient>
+        </defs>
+        <circle r={110 * un + 30} fill="#ffe9a8" opacity={0.1 + 0.05 * un} />
+        {H > 2 && (
+          <rect
+            x={-W / 2 + 10}
+            y={-H / 2}
+            width={W - 20}
+            height={H}
+            fill="#f3e2b0"
+            stroke="#c9a566"
+            strokeWidth="1"
+          />
+        )}
+        {roll(-H / 2, 'top')}
+        {H > 2 && roll(H / 2, 'bottom')}
+        {H > 60 && (
+          <foreignObject x={-W / 2 + 26} y={-H / 2 + 16} width={W - 52} height={H - 32}>
+            <div
+              style={{
+                height: PH - 32,
+                marginTop: -(PH - H) / 2,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                opacity: text,
+                color: '#3b2410',
+                fontFamily: "'Gowun Batang','Nanum Myeongjo',serif",
+                fontWeight: 700,
+                fontSize: size,
+                lineHeight: 1.7,
+                wordBreak: 'keep-all',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {prayer}
+            </div>
+          </foreignObject>
+        )}
+      </g>
+    </g>
   );
 }

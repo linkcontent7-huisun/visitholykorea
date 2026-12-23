@@ -40,7 +40,6 @@ export default function ChristmasCardPage() {
   const { t, start, skip, end } = useShow(full);
   const started = t >= 0;
   const lit = t >= T_LIGHT;
-  const opened = full && t >= T_LIGHT + 900;
   const finished = t >= end;
   const [replyName, setReplyName] = useState('');
   const [boxed, setBoxed] = useState(false);
@@ -122,7 +121,14 @@ export default function ChristmasCardPage() {
             ? '기도를 적어 선물상자에 담아요'
             : '트리 아래 별빛을 눌러 보세요'}
       </h1>
-      <ChristmasStage t={t} full={full} name={name} hasGift={full} onStar={start} />
+      <ChristmasStage
+        t={t}
+        full={full}
+        name={name}
+        hasGift={full}
+        onStar={start}
+        prayer={received}
+      />
       {started && !finished && (
         <button type="button" className="skip ghost" onClick={skip}>
           건너뛰기
@@ -159,15 +165,7 @@ export default function ChristmasCardPage() {
             </a>
           </section>
         ) : (
-          <section className="send">
-            {!started && <p className="hint">선물은 별빛을 누르면 열려요</p>}
-            {opened && (
-              <p className="blessing">
-                <b>{name}</b> 님이 보낸 기도
-                <br />“{received}”
-              </p>
-            )}
-          </section>
+          <section className="send"></section>
         )
       ) : (
         <section className="send">
@@ -272,6 +270,7 @@ const CSS = `
 .xmas .star{cursor:pointer;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .xmas .star path{filter:drop-shadow(0 0 8px #ffe27a)}
 .xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
+.xmas .tapcue{animation:bob 1.3s ease-in-out infinite}
 .xmas .halo{animation:pulse 2.4s ease-in-out infinite}
 .xmas .bulb.on{animation:tw 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px currentColor)}
 .xmas .snow i{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
@@ -293,8 +292,10 @@ const CSS = `
 .xmas .enter{margin-top:20px;width:min(100%,380px);height:52px;border-radius:12px;background:#9b1c2c;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .xmas .foot{font-size:12px;color:#8e9bbd;text-align:center;margin-top:10px;max-width:340px;line-height:1.5}
 @keyframes fall{to{transform:translateY(110vh) translateX(18px)}}
+@keyframes bob{0%,100%{transform:translate(200px,338px)}50%{transform:translate(200px,328px)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes pulse{0%,100%{opacity:.18}50%{opacity:.42}}
 @media (prefers-reduced-motion:reduce){.xmas .snow i,.xmas .bulb.on{animation:none}
-.xmas .halo{animation:none}}
+.xmas .halo{animation:none}
+.xmas .tapcue{animation:none}}
 `;
