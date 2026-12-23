@@ -501,7 +501,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       });
       const wrap = document.createElement('div'); wrap.append(el); // CSS2D 가 바깥 상자의 transform 을 쓰므로 흔들림은 안쪽에
       const o = new CSS2DObject(wrap);
-      o.position.copy(ia.anchor).add(new THREE.Vector3(0, ia.kind === 'door' ? 1.6 : 0.9, 0));
+      o.position.copy(ia.anchor).add(new THREE.Vector3(0, ia.kind === 'door' ? 1.6 : ia.id === 'prayer-tree' ? 2.3 : 0.9, 0));   // 기도 트리 단추는 서 있는 순례자의 이름표·별 배지보다 위에 둔다(겹쳐 글자를 가렸다)
       scene.add(o);
       badges.push({ o, el, ia });
     }
@@ -1667,7 +1667,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       const dx = e.clientX - tp.x, dy = e.clientY - tp.y;
       tp.moved += Math.abs(dx) + Math.abs(dy);
       tp.x = e.clientX; tp.y = e.clientY;
-      userLookT = performance.now(); player.look(dx * 0.006, dy * 0.006);
+      userLookT = performance.now(); player.look(dx * 0.006, 0);   // 한 손가락 끌기는 좌우로 돌리기만 — 위아래로 끌어도 카메라 높이·기울기는 그대로(2026-12-23 폰: 위로 끌면 계속 항공뷰로)
     });
     const end = (e: PointerEvent) => {
       if (!tp || e.pointerId !== tp.id) return;
