@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { recallAppScroll, rememberAppScroll } from '@/shared/lib/back-memory';
 
 /**
  * 앱 전체의 스크롤 상자.
@@ -24,10 +25,37 @@ export function ScrollShell({ children }: { children: ReactNode }) {
     const el = ref.current;
     if (!el) return;
     const key = location.key;
-    el.scrollTop = navigationType === 'POP' ? (positions.get(key) ?? 0) : 0;
-    // 화면을 떠날 때의 위치를 남긴다 — 정리 함수는 다음 화면이 그려지기 전에 돈다
+    const target = navigationType === 'POP' ? (positions.get(key) ?? recallAppScroll(key) ?? 0) : 0;
+    el.scrollTop = target;
+    // 목록이 서버에서 늦게 채워지면 첫 시도에서는 아직 그 높이까지 못 간다 — 높이가 생길 때까지 잠깐 다시 맞춘다
+    let tries = 0;
+    let raf = 0;
+    const retry = () => {
+      if (target <= 0 || Math.abs(el.scrollTop - target) < 2 || tries++ > 40) return;
+      el.scrollTop = target;
+      raf = window.setTimeout(retry, 50);
+    };
+    if (target > 0) raf = window.setTimeout(retry, 50);
+    // 화면을 떠날 때 읽으면 이미 새 화면으로 바뀌어 0 일 수 있다 — 스크롤하는 동안 계속 적어 둔다
+    let last = target;
+    let lastHeight = el.scrollHeight;
+    let timer = 0;
+    const onScroll = () => {
+      // 다음 화면을 불러오는 동안 내용이 짧아져 브라우저가 위치를 끌어올린 것은 사용자가 한 스크롤이 아니다 — 적지 않는다
+      if (el.scrollHeight < lastHeight && el.scrollTop < last) return;
+      lastHeight = el.scrollHeight;
+      last = el.scrollTop;
+      positions.set(key, last);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => rememberAppScroll(key, last), 150);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      positions.set(key, el.scrollTop);
+      window.clearTimeout(raf);
+      window.clearTimeout(timer);
+      el.removeEventListener('scroll', onScroll);
+      positions.set(key, last);
+      rememberAppScroll(key, last);
     };
   }, [location.key, navigationType]);
 

@@ -96,7 +96,7 @@ export interface SpaceBuild {
   /** 화면에 늘 보여야 하는 자료 출처(OSM ODbL 등) */
   attribution?: string;
   /** v3-6 놀이 효과 — 종 줄 당기기(힘 0~1) · 성수에 손을 담글 때 물결 */
-  fx?: { bellPull?(strength: number): void; fontDip?(): void; ropeGrab?(hand: THREE.Vector3 | null): void };
+  fx?: { prayerTree?: { setCandles(list: import('../tree.ts').TreeCandle[]): void; setEnvelopes(list: import('../tree.ts').TreeEnvelope[]): void }; bellPull?(strength: number): void; fontDip?(): void; ropeGrab?(hand: THREE.Vector3 | null): void };
   /** v3-7 종지기 자리 — 놀이 때 캐릭터가 서는 곳·바라보는 방향과 옆에서 보는 카메라 */
   bellRinger?: { pos: THREE.Vector3; yaw: number; camPos: THREE.Vector3; camTarget: THREE.Vector3 };
   /** 순례 안내 흐름(3초 뒤 성모상 → 문 → 종·성수 → 십자가의 길/제대 초 → 밖으로·새 빛, 스킬 6-3 #2)을 켠다. 없으면 자유롭게 걷기만 */

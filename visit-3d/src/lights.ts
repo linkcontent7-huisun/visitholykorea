@@ -12,7 +12,7 @@ import * as THREE from 'three';
 /** 성지(공간)마다 다른 큰 빛 — 색(핵심·가장자리)과 이름. 성지를 늘릴 때 여기에만 한 줄 더한다. */
 export const SANCTUARY_LIGHTS: Record<string, { name: string; core: number; rim: number; orbit: number; cycle?: boolean }> = {
   cathedral: { name: '명동의 금빛', core: 0xfff1b8, rim: 0xffb23a, orbit: 0.95 },
-  chapel: { name: '언덕 위 경당의 푸른 빛', core: 0xd9f2ff, rim: 0x6fb6ff, orbit: 1.15 },
+  chapel: { name: '지하성당의 푸른 빛', core: 0xd9f2ff, rim: 0x6fb6ff, orbit: 1.15 },
   daeheung: { name: '대흥동의 스테인드글라스 빛', core: 0xffe27a, rim: 0x5a8cff, orbit: 1.05, cycle: true }, // 사장님 2026-12-06: 노랑·파랑·빨강이 번갈아 도는 유리화 빛
 };
 

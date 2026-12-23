@@ -57,7 +57,7 @@ export const AVATARS: AvatarDef[] = [
   { id: 'pilgrim', name: '순례자', emoji: '🎒', robe: true, skin: 0xe8ccb2, hair: 0xb89050, hairStyle: 'hood', top: 0x6e5a44, bottom: 0x4a3c30, accent: 0xd8c8a8, mantle: 0x5a4a3a, backpack: true, prop: 'staff', scale: 0.98 },
   { id: 'gungnyeo', name: '궁중 여인', emoji: '👸', skin: 0xeed0b4, hair: 0x1c1410, hairStyle: 'bun', top: 0x2fa070, bottom: 0xc8202a, accent: 0xe0b040, scale: 0.96 },
   { id: 'official', name: '관리', emoji: '🎩', robe: true, skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0x2c5fb8, bottom: 0x2c5fb8, accent: 0xe0b040, scale: 1.0 },
-  { id: 'jangot', name: '장옷 여인', emoji: '🧕', skin: 0xeed0b4, hair: 0x1c1410, hairStyle: 'bun', top: 0x2fae68, bottom: 0xe0507a, accent: 0xf2efe8, scale: 0.97 },
+  { id: 'jangot', name: '댕기 처녀', emoji: '🧕', skin: 0xeed0b4, hair: 0x1c1410, hairStyle: 'bun', top: 0x2fae68, bottom: 0xe0507a, accent: 0xf2efe8, scale: 0.97 },
   { id: 'scholar', name: '선비', emoji: '📜', robe: true, skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0xa9c8f2, bottom: 0xa9c8f2, accent: 0x3a2f8a, scale: 1.0 },
 ];
 
@@ -210,29 +210,32 @@ export interface AvatarRig {
 
 /** 동작을 시작한다(같은 동작이 진행 중이면 처음부터 다시). k: 세기 — 종 줄은 1이면 힘껏(몸이 떠오른다), 0.45면 헛당김 */
 export function startGesture(rig: AvatarRig, kind: 'pull' | 'cross', k = 1, skip = 0) { rig.gesture = { kind, start: rig.idle - skip * GESTURE_DUR[kind], k }; } // skip: 동작의 앞 몇 할을 건너뛰고 시작(손잡이를 이미 끌어내린 채 시작할 때)
-const GESTURE_DUR = { pull: 1.5, cross: 10 } as const;
+const GESTURE_DUR = { pull: 1.5, cross: 11 } as const;
 /** 십자성호 동작의 진행(0~1). 동작 중이 아니면 null — 화면 쪽이 «이마에 닿았다» 같은 순간에 소리·반짝임을 맞춘다 */
 export function crossProgress(rig: AvatarRig): number | null {
   const g = rig.gesture; if (!g || g.kind !== 'cross') return null;
   return Math.min(1, (rig.idle - g.start) / GESTURE_DUR.cross);
 }
 /** 십자성호의 순간들(진행 0~1): 손끝이 성수에 닿음 · 이마 · 가슴 · 왼쪽 어깨 · 오른쪽 어깨에 닿는 때 */
-export const CROSS_BEATS = [0.12, 0.26, 0.46, 0.66, 0.86] as const;   // 2026-11-29 사장님: 천천히(10초), 손이 닿는 순간 글자
+export const CROSS_BEATS = [0.072, 0.156, 0.276, 0.396, 0.516, 0.70] as const;   // 2026-11-29 사장님: 천천히(10초), 손이 닿는 순간 글자
 // 오른팔 열쇠 자세 [어깨 앞뒤, 어깨 비틂, 어깨 옆, 팔꿈치] — 한지 인형의 팔이 짧아(44 cm) 닿는 자리를 수치로 풀어 정했다(2026-11-24, 오차 5~12 cm).
 // 이 값은 확정이다: 성지가 바뀌어도 바꾸지 않는다(성지만들기 스킬 6-2). lean: 몸을 앞으로 숙이는 정도(음수가 앞)
 const CROSS_KEYS: { u: number; lean: number; a: readonly [number, number, number, number] }[] = [
-  { u: 0.00, lean: 0,     a: [0.00, 0, 0.08, 0.30] },  // 서 있는 자세
-  { u: 0.10, lean: -0.32, a: [0.20, 0, -0.50, 1.30] }, // 성수대 쪽으로 숙여 손을 뻗는다
-  { u: 0.17, lean: -0.32, a: [0.20, 0, -0.50, 1.30] }, // 손끝을 성수에 담근다(잠깐)
-  { u: 0.26, lean: 0,     a: [2.20, 0, -1.05, 0.80] }, // 이마 — 각 자리에서 약 1.2초 머문다(자세 값은 확정 그대로, 시간만 늘림)
-  { u: 0.38, lean: 0,     a: [2.20, 0, -1.05, 0.80] },
-  { u: 0.46, lean: 0,     a: [-0.20, 1.0, 0.20, 1.80] }, // 가슴 — 2026-12-16 팔이 몸통을 지나던 것을 팔꿈치를 몸 앞·옆으로 빼서 고침(어깨 비틂 1.0)
-  { u: 0.58, lean: 0,     a: [-0.20, 1.0, 0.20, 1.80] },
-  { u: 0.66, lean: 0,     a: [2.30, 1.0, -1.70, 1.10] }, // 왼쪽 어깨 — 같은 이유로 팔이 몸 앞으로 돌아 짚는다
-  { u: 0.78, lean: 0,     a: [2.30, 1.0, -1.70, 1.10] },
-  { u: 0.86, lean: 0,     a: [0.22, 0, 0.42, 2.65] },  // 오른쪽 어깨
-  { u: 0.96, lean: 0,     a: [0.22, 0, 0.42, 2.65] },
-  { u: 1.00, lean: 0,     a: [0.00, 0, 0.08, 0.30] },  // 손을 내린다
+  // 2026-12-20 사장님: 십자성호가 너무 느리고 «아멘»에서 손만 움직이고 끝났다 → 긋는 시간을 줄이고(앞 0.6), 끝에 두 손을 모아 아멘 기도한 뒤 손을 내린다. 팔 값은 그대로, 시간(u)만 0.6배
+  { u: 0.000, lean: 0,     a: [0.00, 0, 0.08, 0.30] },  // 서 있는 자세
+  { u: 0.060, lean: -0.32, a: [0.20, 0, -0.50, 1.30] }, // 성수대 쪽으로 숙여 손을 뻗는다
+  { u: 0.102, lean: -0.32, a: [0.20, 0, -0.50, 1.30] }, // 손끝을 성수에 담근다(잠깐)
+  { u: 0.156, lean: 0,     a: [2.20, 0, -1.05, 0.80] }, // 이마
+  { u: 0.228, lean: 0,     a: [2.20, 0, -1.05, 0.80] },
+  { u: 0.276, lean: 0,     a: [-0.20, 1.0, 0.20, 1.80] }, // 가슴 — 2026-12-16 팔이 몸통을 지나던 것을 팔꿈치를 몸 앞·옆으로 빼서 고침(어깨 비틂 1.0)
+  { u: 0.348, lean: 0,     a: [-0.20, 1.0, 0.20, 1.80] },
+  { u: 0.396, lean: 0,     a: [2.30, 1.0, -1.70, 1.10] }, // 왼쪽 어깨
+  { u: 0.468, lean: 0,     a: [2.30, 1.0, -1.70, 1.10] },
+  { u: 0.516, lean: 0,     a: [0.22, 0, 0.42, 2.65] },  // 오른쪽 어깨
+  { u: 0.580, lean: 0,     a: [0.22, 0, 0.42, 2.65] },
+  { u: 0.700, lean: 0,     a: [1.00, 0, -1.20, 1.20] }, // 아멘 — 두 손을 가슴 앞에 모은다(왼팔은 아래서 같이 모음)
+  { u: 0.860, lean: 0,     a: [1.00, 0, -1.20, 1.20] }, // 모은 채 잠깐 기도
+  { u: 1.000, lean: 0,     a: [0.00, 0, 0.08, 0.30] },  // 손을 내린다
 ];
 /** 줄을 잡은 자세: 두 팔을 앞 위로 뻗어(머리 높이 위, 몸 앞 0.4 m) 줄을 쥐고 위를 본다.
  *  어깨 rotation.x 는 +가 앞(다리와 같다) — 이 모델은 -z 를 바라본다 */
@@ -296,7 +299,10 @@ function applyGesture(rig: AvatarRig) {
     rig.armR.rotation.set(mix(A0(k0), A0(k1)), mix(k0.a[1], k1.a[1]), mix(k0.a[2], k1.a[2]));
     rig.elbowR.rotation.x = mix(k0.a[3], k1.a[3]);
     rig.body.rotation.x = mix(LEAN(k0), LEAN(k1));
-    rig.head.rotation.x = 0.05 + (u > 0.12 && u < 0.3 ? 0.18 : 0); rig.head.rotation.y = 0; // 성수를 바라본다
+    // 왼팔: 아멘에서 오른팔과 마주 모아 기도하고, 손을 내릴 때 같이 내린다
+    const wP = smooth((u - 0.58) / 0.12) * (1 - smooth((u - 0.86) / 0.14));
+    if (wP > 0) { const l = rig.armL.rotation; l.set(l.x + (1.00 - l.x) * wP, l.y * (1 - wP), l.z + (1.20 - l.z) * wP); rig.elbowL.rotation.x += (1.20 - rig.elbowL.rotation.x) * wP; }
+    rig.head.rotation.x = 0.05 + (u > 0.07 && u < 0.18 ? 0.18 : 0) + 0.22 * wP; rig.head.rotation.y = 0; // 성수를 바라본다 · 아멘에서 고개를 숙인다
   }
 }
 
