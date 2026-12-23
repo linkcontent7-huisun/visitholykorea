@@ -61,3 +61,22 @@ export function cardUrl(name: string, from: string, prayer = '', path = '/christ
   u.searchParams.set('from', from);
   return u.toString();
 }
+
+/**
+ * 짧은 링크 `/c/<코드>` — 이름·기도를 «이름 줄바꿈 기도» 로 이어 UTF-8 → base64url 로 담는다(서버 저장 없음).
+ * 한글이 %EB%A7%88 처럼 글자당 9칸이던 것이 글자당 4칸이라 주소가 절반 이하로 짧아진다. (2026-12-23 사장님)
+ * 풀어 읽는 쪽은 `api/_lib/christmas-name.ts` 의 unpackCard 와 짝이다.
+ */
+export function packCard(name: string, prayer: string): string {
+  const n = name && name !== DEFAULT_NAME ? cleanName(name) : '';
+  const bytes = new TextEncoder().encode(`${n}\n${cleanPrayer(prayer)}`);
+  let bin = '';
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function shortCardUrl(name: string, prayer: string): string {
+  return `${window.location.origin}/c/${packCard(name, prayer)}`;
+}

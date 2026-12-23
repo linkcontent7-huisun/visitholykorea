@@ -56,3 +56,17 @@ export function cleanPrayer(raw: string | null | undefined): string {
   const flat = t.toLowerCase().replace(/[\s._-]/g, '');
   return BLOCK.some((w) => flat.includes(w)) ? '' : t;
 }
+
+/** `/c/<코드>` 풀기 — 클라이언트 packCard 의 짝. 깨진 코드는 빈 이름·빈 기도로 읽는다. */
+export function unpackCard(d: string | null | undefined): { name: string; prayer: string } {
+  if (!d || d.length > 1200) return { name: '', prayer: '' };
+  try {
+    const text = Buffer.from(d.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+    const i = text.indexOf('\n');
+    return i < 0
+      ? { name: text.slice(0, 40), prayer: '' }
+      : { name: text.slice(0, i).slice(0, 40), prayer: text.slice(i + 1) };
+  } catch {
+    return { name: '', prayer: '' };
+  }
+}

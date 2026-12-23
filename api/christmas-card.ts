@@ -5,7 +5,7 @@
  * 기도 내용은 미리보기에 절대 싣지 않는다 — 링크를 연 사람만 선물상자를 열어 본다. 이름도 걸러진 값만 쓴다.
  * 사람이 열면 곧바로 `/christmas?...`(앱 화면)로 옮겨 간다. 데이터베이스는 읽지 않는다.
  */
-import { cleanName, cleanPrayer, DEFAULT_NAME } from './_lib/christmas-name.js';
+import { cleanName, cleanPrayer, DEFAULT_NAME, unpackCard } from './_lib/christmas-name.js';
 
 const SITE = 'https://www.visitholykorea.com';
 const esc = (s: string) =>
@@ -13,8 +13,13 @@ const esc = (s: string) =>
 
 export function GET(req: Request): Response {
   const q = new URL(req.url).searchParams;
-  const name = cleanName(q.get('n'));
-  const hasPrayer = cleanPrayer(q.get('p')) !== '';
+  // 새 짧은 링크(`/c/<코드>` → d) 와 예전 긴 링크(n·p) 를 모두 읽는다 — 이미 보낸 링크도 계속 열린다
+  const d = q.get('d');
+  const packed = unpackCard(d);
+  const rawName = d ? packed.name : q.get('n');
+  const rawPrayer = d ? packed.prayer : q.get('p');
+  const name = cleanName(rawName);
+  const hasPrayer = cleanPrayer(rawPrayer) !== '';
   const from = (q.get('from') ?? 'kakao').replace(/[^a-z]/g, '').slice(0, 10) || 'kakao';
 
   const title = hasPrayer
@@ -28,11 +33,11 @@ export function GET(req: Request): Response {
   const image = `${SITE}/api/christmas-og?n=${encodeURIComponent(hasPrayer ? name : '')}`;
 
   const dest = new URLSearchParams();
-  if (q.get('n')) dest.set('n', q.get('n') as string);
-  if (q.get('p')) dest.set('p', q.get('p') as string);
+  if (rawName) dest.set('n', rawName);
+  if (rawPrayer) dest.set('p', rawPrayer);
   dest.set('from', from);
   const target = `/christmas?${dest.toString()}`;
-  const here = `${SITE}/api/christmas-card${name !== DEFAULT_NAME ? `?n=${encodeURIComponent(name)}` : ''}`;
+  const here = `${SITE}/api/christmas-card${name !== DEFAULT_NAME ? `?n=${encodeURIComponent(name)}` : ''}`; // 미리보기 주소에는 기도 글을 싣지 않는다
 
   const html = `<!doctype html>
 <html lang="ko"><head>

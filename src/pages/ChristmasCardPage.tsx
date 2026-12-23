@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
 import { useSearchParams } from 'react-router-dom';
 import {
-  cardUrl,
+  shortCardUrl,
   cleanName,
   cleanPrayer,
   DEFAULT_NAME,
@@ -31,10 +31,11 @@ export default function ChristmasCardPage() {
   const [notice, setNotice] = useState('');
   const mine = name !== DEFAULT_NAME;
 
+  // 보내는 링크는 짧은 주소(/c/코드). 열면 미리보기(og)를 띄운 뒤 곧바로 /christmas 로 옮겨 간다
   const go = (from: string) => {
+    void from;
     const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
-    // 보내는 링크는 미리보기(og)를 띄우는 /api/christmas-card 로 — 열면 곧바로 /christmas 로 옮겨 간다
-    return cardUrl(n || (mine ? name : ''), from, prayer, '/api/christmas-card');
+    return shortCardUrl(n || (mine ? name : ''), prayer);
   };
   const msg = '성탄 기도 선물을 보냈어요 🎁\n선물상자를 눌러 보세요 👇';
 
