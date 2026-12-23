@@ -11,15 +11,37 @@ const SITE = 'https://www.visitholykorea.com';
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function GET(req: Request): Response {
+/** 서버에 담긴 선물(/g/코드)에서 이름만 읽는다 — 미리보기에는 기도 글을 싣지 않는다. 안 되면 null. */
+async function giftName(code: string): Promise<string | null> {
+  const base = process.env.VITE_SUPABASE_URL;
+  const key = process.env.VITE_SUPABASE_ANON_KEY;
+  if (!base || !key || !/^[0-9a-f]{8}$/i.test(code)) return null;
+  try {
+    const res = await fetch(`${base}/rest/v1/rpc/get_christmas_gift`, {
+      method: 'POST',
+      headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_code: code }),
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { name?: string }[];
+    return rows[0] ? String(rows[0].name ?? '') : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   // 새 짧은 링크(`/c/<코드>` → d) 와 예전 긴 링크(n·p) 를 모두 읽는다 — 이미 보낸 링크도 계속 열린다
+  const g = q.get('g');
+  const gName = g ? await giftName(g) : null; // null: 서버에 없거나 아직 저장 기능이 안 켜짐
   const d = q.get('d');
   const packed = unpackCard(d);
-  const rawName = d ? packed.name : q.get('n');
-  const rawPrayer = d ? packed.prayer : q.get('p');
+  const rawName = g ? (gName ?? '') : d ? packed.name : q.get('n');
+  const rawPrayer = d ? packed.prayer : g ? '' : q.get('p');
   const name = cleanName(rawName);
-  const hasPrayer = cleanPrayer(rawPrayer) !== '';
+  // 서버에 담긴 선물은 기도 글을 여기서 읽지 않는다 — 있으면(이름을 읽었으면) 선물이 있는 것으로 본다
+  const hasPrayer = g ? gName !== null : cleanPrayer(rawPrayer) !== '';
   const from = (q.get('from') ?? 'kakao').replace(/[^a-z]/g, '').slice(0, 10) || 'kakao';
 
   const title = hasPrayer
@@ -33,8 +55,11 @@ export function GET(req: Request): Response {
   const image = `${SITE}/api/christmas-og?n=${encodeURIComponent(hasPrayer ? name : '')}`;
 
   const dest = new URLSearchParams();
-  if (rawName) dest.set('n', rawName);
-  if (rawPrayer) dest.set('p', rawPrayer);
+  if (g) dest.set('g', g.replace(/[^0-9a-fA-F]/g, '').slice(0, 8));
+  else {
+    if (rawName) dest.set('n', rawName);
+    if (rawPrayer) dest.set('p', rawPrayer);
+  }
   dest.set('from', from);
   const target = `/christmas?${dest.toString()}`;
   const here = `${SITE}/api/christmas-card${name !== DEFAULT_NAME ? `?n=${encodeURIComponent(name)}` : ''}`; // 미리보기 주소에는 기도 글을 싣지 않는다
