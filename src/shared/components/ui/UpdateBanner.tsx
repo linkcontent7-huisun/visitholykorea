@@ -28,15 +28,15 @@ export function UpdateBanner() {
       role="status"
       aria-live="polite"
       aria-label={t('updateBannerTitle')}
-      className="fixed inset-x-3 bottom-[82px] z-[60] mx-auto max-w-lg rounded-xl border border-brand-blue/20 bg-white p-3 shadow-lg lg:bottom-4"
+      className="fixed inset-x-3 bottom-[96px] z-[60] mx-auto max-w-lg rounded-xl border border-brand-blue/20 bg-white p-3 shadow-lg lg:bottom-4"
     >
       <p className="text-sm font-bold text-app-text">{t('updateBannerTitle')}</p>
       <p className="mt-0.5 text-xs text-app-text-muted">{t('updateBannerBody')}</p>
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         <button
           type="button"
           onClick={() => reloadNow()}
-          className="rounded-md bg-brand-blue px-3 py-2 text-sm font-bold text-white"
+          className="whitespace-nowrap rounded-md bg-brand-blue px-3 py-2 text-sm font-bold text-white"
         >
           {t('updateBannerCta')}
         </button>
@@ -44,14 +44,14 @@ export function UpdateBanner() {
           type="button"
           onClick={() => setShowHelp((v) => !v)}
           aria-expanded={showHelp}
-          className="rounded-md px-2 py-2 text-xs text-app-text-muted underline"
+          className="whitespace-nowrap rounded-md px-2 py-2 text-xs text-app-text-muted underline"
         >
           {t('updateBannerHelp')}
         </button>
         <button
           type="button"
           onClick={() => setHidden(true)}
-          className="ml-auto rounded-md px-2 py-2 text-sm text-app-text-muted"
+          className="ml-auto whitespace-nowrap rounded-md px-2 py-2 text-sm text-app-text-muted"
         >
           {t('updateBannerLater')}
         </button>
