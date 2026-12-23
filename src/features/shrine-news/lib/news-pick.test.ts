@@ -18,17 +18,36 @@ const n = (over: Partial<ShrineNews>): ShrineNews => ({
 
 describe('pickNewsCards — 팝업 두 장 고르기', () => {
   const today = new Date(2026, 11, 14);
-  it('지난 일정은 빼고, 남은 일정은 가까운 날부터', () => {
+  it('지난 일정은 빼고, 남은 일정은 게재일이 최신인 것이 위로 (같은 날이면 일정이 가까운 순)', () => {
     const { schedule } = pickNewsCards(
       [
         n({ kind: 'schedule', title: '지남', eventStart: '2026-12-01', eventEnd: '2026-12-05' }),
-        n({ kind: 'schedule', title: '늦게', eventStart: '2026-12-28' }),
-        n({ kind: 'schedule', title: '진행 중', eventStart: '2026-12-10', eventEnd: '2026-12-24' }),
-        n({ kind: 'schedule', title: '곧', eventStart: '2026-12-19' }),
+        n({ kind: 'schedule', title: '늦게', eventStart: '2026-12-28', publishedOn: '2026-12-12' }),
+        n({
+          kind: 'schedule',
+          title: '진행 중',
+          eventStart: '2026-12-10',
+          eventEnd: '2026-12-24',
+          publishedOn: '2026-12-08',
+        }),
+        n({ kind: 'schedule', title: '곧', eventStart: '2026-12-19', publishedOn: '2026-12-12' }),
+        n({ kind: 'schedule', title: '게재일 없음', eventStart: '2026-12-20', publishedOn: null }),
       ],
       today,
     );
-    expect(schedule.map((s) => s.title)).toEqual(['진행 중', '곧', '늦게']);
+    expect(schedule.map((s) => s.title)).toEqual(['곧', '늦게', '진행 중', '게재일 없음']);
+  });
+  it('일정이 6개를 넘으면 가까운 6개를 고른 뒤에 게재일순으로 늘어놓는다(보이는 묶음은 그대로)', () => {
+    const items = [20, 21, 22, 23, 24, 25, 26].map((d) =>
+      n({
+        kind: 'schedule',
+        title: `${d}일`,
+        eventStart: `2026-12-${d}`,
+        publishedOn: `2026-12-${d - 10}`,
+      }),
+    );
+    const { schedule } = pickNewsCards(items, today);
+    expect(schedule.map((s) => s.title)).toEqual(['25일', '24일', '23일', '22일', '21일', '20일']);
   });
   it('새 소식은 오늘 포함 최근 3일치만, 최신순으로', () => {
     const items = [10, 11, 12, 13, 14].map((d) =>

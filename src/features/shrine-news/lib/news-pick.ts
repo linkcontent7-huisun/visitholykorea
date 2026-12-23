@@ -15,8 +15,21 @@ export function dayKey(date: Date): string {
 }
 
 /**
+ * 게재일이 최신인 것이 위. 게재일이 같으면 일정이 가까운 것이 먼저, 게재일이 없으면 맨 아래.
+ * 정렬은 화면에서 한다 — 데이터(DB) 순서가 바뀌어도, 새 소식이 들어와도 늘 최신이 위다.
+ */
+function newestFirst(a: ShrineNews, b: ShrineNews): number {
+  const byPublished = (b.publishedOn ?? '').localeCompare(a.publishedOn ?? '');
+  if (byPublished !== 0) return byPublished;
+  if (a.eventStart && b.eventStart) return a.eventStart.localeCompare(b.eventStart);
+  return a.eventStart ? -1 : b.eventStart ? 1 : 0;
+}
+
+/**
  * 팝업 두 장의 내용을 고른다.
- * - 눈여겨볼 일정: 아직 끝나지 않은 일정(끝날 또는 시작일이 오늘 이후)을 가까운 날부터
+ * - 눈여겨볼 일정: 아직 끝나지 않은 일정(끝날 또는 시작일이 오늘 이후) 중 가까운 날 6개를 고른 뒤,
+ *   **소식이 실린 날(게재일)이 최신인 것이 위로** 보인다(사장님 2026-12-23 «최신 소식은 항상 위로»).
+ *   게재일이 같으면 일정이 가까운 것이 먼저, 게재일이 없으면 맨 아래. 어떤 6개를 보이느냐는 그대로다.
  * - 새로 올라온 소식: 오늘 포함 최근 3일 안에 올라온 소식만 최신순으로(지난 일정은 «소식»으로 보지 않고 뺀다)
  */
 export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
@@ -25,13 +38,14 @@ export function pickNewsCards(all: ShrineNews[], today: Date = new Date()) {
   const schedule = all
     .filter((n) => n.kind === 'schedule' && (lastDay(n) ?? todayKey) >= todayKey)
     .sort((a, b) => (a.eventStart ?? '').localeCompare(b.eventStart ?? ''))
-    .slice(0, NEWS_PER_CARD);
+    .slice(0, NEWS_PER_CARD)
+    .sort(newestFirst);
   const oldest = new Date(today);
   oldest.setDate(oldest.getDate() - (NEWS_RECENT_DAYS - 1));
   const oldestKey = dayKey(oldest);
   const news = all
     .filter((n) => n.kind === 'news' && (n.publishedOn ?? '') >= oldestKey)
-    .sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? ''))
+    .sort(newestFirst)
     .slice(0, NEWS_PER_CARD);
   return { news, schedule };
 }
