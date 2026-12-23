@@ -31,16 +31,13 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   const redM = new THREE.MeshStandardMaterial({ color: 0xc1121f, roughness: 0.55, emissive: 0x3a0508, emissiveIntensity: 0.4, side: THREE.DoubleSide });
   const coreM = new THREE.MeshStandardMaterial({ color: 0x0f2d17, roughness: 1 });
   kit.add(new THREE.CylinderGeometry(0.5, 0.8, 2.4, 12), bark, { pos: [x, y0 + 1.2, z], collide: true });
-  // 층: [아래 높이, 높이, 바깥 반지름] — 가지 끝이 닿는 윤곽. 안쪽 어두운 몸통은 0.72 배로 줄여 가지 사이 빈틈이 하늘로 비치지 않게 한다
-  const tiers: [number, number, number][] = [[1.3, 4.0, 4.4], [3.0, 3.8, 3.7], [4.6, 3.5, 3.0], [6.1, 3.2, 2.4], [7.5, 2.9, 1.8], [8.8, 2.6, 1.2], [9.9, 2.4, 0.7]];
-  let base: THREE.Mesh | null = null;
-  tiers.forEach(([yb, h, r], i) => {
-    const m = kit.add(new THREE.ConeGeometry(r * 0.72, h, 18), coreM, { pos: [x, y0 + yb + h / 2, z], dynamic: i === 0 });
-    if (i === 0) base = m;
-  });
+  // 윤곽: 맨 아래(높이 1.3 m) 반지름 4.3 m 에서 꼭대기(12.2 m)까지 곧게 좁아지는 한 개의 원뿔 — 층 턱 없이 단정하게.
+  //   안쪽 어두운 몸통은 0.72 배로 줄여 가지 사이 빈틈이 하늘로 비치지 않게 한다
+  const H0 = 1.3, H1 = 12.2, R0 = 4.3;
+  const base = kit.add(new THREE.ConeGeometry(R0 * 0.72, H1 - H0, 28), coreM, { pos: [x, y0 + (H0 + H1) / 2, z], dynamic: true });
   // 맨 아래는 눈에 안 보이는 충돌 몸체 — 그 아래로 걸어 들어가 뚫고 지나가지 않게(가지 끝보다 조금 안쪽)
   kit.add(new THREE.ConeGeometry(4.0, 4.0, 14), coreM, { pos: [x, y0 + 3.3, z], colliderOnly: true });
-  const radiusAt = (h: number) => { for (const [yb, th, r] of tiers) if (h >= yb && h <= yb + th) return r * (1 - (h - yb) / th) + 0.15; return 0.2; };
+  const radiusAt = (h: number) => (h <= H0 ? R0 + 0.15 : h >= H1 ? 0.15 : R0 * (1 - (h - H0) / (H1 - H0)) + 0.15);
   const POS = new THREE.Vector3(), Q = new THREE.Quaternion(), SC = new THREE.Vector3(), M4 = new THREE.Matrix4(), E = new THREE.Euler();
   const place = (im: THREE.InstancedMesh, i: number, h: number, a: number, off: number, s = 1, tilt = 0) => {
     const r = radiusAt(h) + off;
@@ -57,15 +54,16 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
     g.fillStyle = '#1d4a2c'; g.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 700; i++) { g.strokeStyle = `hsl(${120 + rnd() * 25},${35 + rnd() * 25}%,${12 + rnd() * 20}%)`; g.lineWidth = 1 + rnd(); const px = rnd() * 128, py = rnd() * 128, an = -0.6 + rnd() * 1.2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(an) * 14, py + Math.sin(an) * 14 + 6); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-  const branchGeo = new THREE.ConeGeometry(0.34, 1, 6, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);   // +X 로 뻗는 뾰족한 가지
+  const branchGeo = new THREE.ConeGeometry(0.3, 1, 6, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);   // +X 로 뻗는 뾰족한 가지
   const branchM = new THREE.MeshStandardMaterial({ map: needle, roughness: 1, flatShading: true, side: THREE.DoubleSide });
   const NB = 960, branches = inst(branchGeo, branchM, NB);
   for (let i = 0; i < NB; i++) {
-    const h = 1.5 + rnd() * 9.6, R = radiusAt(h), len = R * (0.55 + rnd() * 0.5) + 0.5, a = rnd() * Math.PI * 2;
-    POS.set(x + Math.cos(a) * R * 0.28, y0 + h + (rnd() - 0.5) * 0.6, z + Math.sin(a) * R * 0.28);
-    Q.setFromEuler(E.set(0, -a, -(0.25 + rnd() * 0.55), 'YZX')); SC.set(len, 0.8 + rnd() * 0.7, 0.8 + rnd() * 0.7);
+    // 가지는 윤곽선 안쪽에서 끝나고(끝이 R 의 0.88~1.0), 아래로 살짝만 처진다(0.12~0.34 rad) — 바닥에 납작하게 삐죽 뻗지 않음
+    const h = 1.8 + rnd() * 9.7, R = radiusAt(h), tilt = 0.12 + rnd() * 0.22, reach = R * (0.88 + rnd() * 0.12), a = rnd() * Math.PI * 2, len = (reach - R * 0.12) / Math.cos(tilt);
+    POS.set(x + Math.cos(a) * R * 0.12, y0 + h + (rnd() - 0.5) * 0.4, z + Math.sin(a) * R * 0.12);
+    Q.setFromEuler(E.set(0, -a, -tilt, 'YZX')); SC.set(len, 0.8 + rnd() * 0.5, 0.8 + rnd() * 0.5);
     branches.setMatrixAt(i, M4.compose(POS, Q, SC));
-    const lt = 0.55 + rnd() * 0.6; C.setRGB(0.5 * lt, 0.95 * lt, 0.55 * lt); if (h > 8.5 && rnd() < 0.45) C.lerp(new THREE.Color(0xe8f0f0), 0.55); tint(branches, i, C);
+    const lt = 0.55 + rnd() * 0.6; C.setRGB(0.5 * lt, 0.95 * lt, 0.55 * lt); if (h > 9 && rnd() < 0.4) C.lerp(new THREE.Color(0xe8f0f0), 0.55); tint(branches, i, C);
   }
   branches.instanceMatrix.needsUpdate = true; if (branches.instanceColor) branches.instanceColor.needsUpdate = true;
 
@@ -73,7 +71,9 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   const topY = y0 + TREE_H;
   const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0).scale(1, 1, 0.45), new THREE.MeshBasicMaterial({ color: 0xffd86b, toneMapped: false }));
   star.position.set(x, topY + 0.55, z); kit.root.add(star);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();   // 둥근 빛무리 — 그림이 없으면 하얀 사각형으로 보였다
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffe9a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   halo.scale.set(3.2, 3.2, 1); halo.position.copy(star.position); kit.root.add(halo);
   const bow = new THREE.Group(); bow.position.set(x, topY - 0.55, z + 0.5);
   for (const s of [-1, 1]) {
@@ -112,9 +112,9 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   // 빨간 체크 트리 치마 + 눈사람
   const skirtTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.fillStyle = '#a8141c'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t; })();
-  kit.add(new THREE.CircleGeometry(3.4, 28), new THREE.MeshStandardMaterial({ map: skirtTex, roughness: 0.9 }), { pos: [x, y0 + 0.04, z], rot: [-Math.PI / 2, 0, 0], shadow: false, noCollide: true });   // 땅에 납작한 천 — 걸림 없음(트리 몸체 충돌이 따로 막는다)
+  kit.add(new THREE.CircleGeometry(4.4, 32), new THREE.MeshStandardMaterial({ map: skirtTex, roughness: 0.9 }), { pos: [x, y0 + 0.04, z], rot: [-Math.PI / 2, 0, 0], shadow: false, noCollide: true });   // 땅에 납작한 천 — 걸림 없음(트리 몸체 충돌이 따로 막는다)
   const snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7f7, roughness: 0.9 });
-  const sx = x + 2.6, sz = z + 2.2;
+  const sx = x + 3.9, sz = z + 3.6;   // 트리 가지 밖(반지름 약 5.3 m)
   kit.add(new THREE.SphereGeometry(0.5, 12, 10), snowM, { pos: [sx, y0 + 0.5, sz] }); kit.add(new THREE.SphereGeometry(0.36, 12, 10), snowM, { pos: [sx, y0 + 1.2, sz] }); kit.add(new THREE.SphereGeometry(0.26, 12, 10), snowM, { pos: [sx, y0 + 1.72, sz] });
   kit.add(new THREE.ConeGeometry(0.05, 0.3, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8741a }), { pos: [sx, y0 + 1.72, sz + 0.3] });
   kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }), { pos: [sx, y0 + 2.05, sz] });
