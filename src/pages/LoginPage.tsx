@@ -9,6 +9,7 @@ import {
   signInWithOAuth,
   signUpWithEmail,
 } from '@/features/auth/api/auth';
+import { bumpSignup } from '@/features/counters/counters.repository';
 import { SIGNUP_BENEFITS } from '@/features/auth/lib/signup-benefits';
 import { HAS_ANY_SOCIAL, isSocialEnabled } from '@/features/auth/lib/providers';
 import { BackButton } from '@/shared/components/ui/BackButton';
@@ -77,6 +78,7 @@ export default function LoginPage() {
       return;
     }
 
+    void bumpSignup('signup_email', language);
     const { data, error } = await signUpWithEmail(email, password, name, language);
     setLoading(false);
     if (error) {
@@ -103,6 +105,7 @@ export default function LoginPage() {
       setIsLogin(true);
       return;
     }
+    void bumpSignup('signup_done', language);
     // 세션이 바로 오면 이메일 확인이 꺼진 설정 — "가입 완료". 없으면 인증 메일 발송 → 인증 대기.
     if (data.session) {
       setMessage({ type: 'info', text: t('signupDone') });
@@ -214,7 +217,10 @@ export default function LoginPage() {
                 {isSocialEnabled('naver') && (
                   <button
                     type="button"
-                    onClick={() => signInWithNaver()}
+                    onClick={() => {
+                      void bumpSignup('signup_social', language);
+                      signInWithNaver();
+                    }}
                     disabled={loading}
                     aria-label={fillPlaceholders(t('loginWith'), { provider: t('providerNaver') })}
                     title={fillPlaceholders(t('loginWith'), { provider: t('providerNaver') })}
@@ -227,7 +233,10 @@ export default function LoginPage() {
                 {isSocialEnabled('kakao') && (
                   <button
                     type="button"
-                    onClick={() => handleOAuth('kakao')}
+                    onClick={() => {
+                      void bumpSignup('signup_social', language);
+                      handleOAuth('kakao');
+                    }}
                     disabled={loading}
                     aria-label={fillPlaceholders(t('loginWith'), { provider: t('providerKakao') })}
                     title={fillPlaceholders(t('loginWith'), { provider: t('providerKakao') })}
@@ -240,7 +249,10 @@ export default function LoginPage() {
                 {isSocialEnabled('google') && (
                   <button
                     type="button"
-                    onClick={() => handleOAuth('google')}
+                    onClick={() => {
+                      void bumpSignup('signup_social', language);
+                      handleOAuth('google');
+                    }}
                     disabled={loading}
                     aria-label={fillPlaceholders(t('loginWith'), { provider: 'Google' })}
                     title={fillPlaceholders(t('loginWith'), { provider: 'Google' })}
@@ -551,6 +563,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (isLogin) void bumpSignup('signup_open', language);
                     setIsLogin(!isLogin);
                     setMessage(null);
                   }}

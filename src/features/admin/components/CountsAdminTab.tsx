@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
-import { fetchAdminCounts } from '@/features/counters/counters.repository';
+import { fetchAdminCounts, type CounterRow } from '@/features/counters/counters.repository';
 import { summarizeCounts } from '@/features/counters/lib/summarize';
 import { seoulDay } from '@/features/counters/lib/visit-ping';
 
@@ -32,6 +32,7 @@ export function CountsAdminTab() {
     <div className="space-y-5 p-5">
       <Block title="방문(기기 하루 한 번)" s={visit} />
       <Block title="성탄 카드 보낸 수" s={card} />
+      <SignupBlock rows={data} />
       <p className="text-xs leading-relaxed text-slate-400">
         숫자는 이 세기 시작한 때부터 쌓입니다(그 전에 시험으로 만든 것은 들어가지 않음). 홈 버튼에
         모두에게 보이려면 SQL 편집기에서 한 줄을 실행하세요.
@@ -71,5 +72,47 @@ function Stat({ label, n }: { label: string; n: number }) {
         {n.toLocaleString('ko-KR')}
       </dd>
     </div>
+  );
+}
+
+const SIGNUP_EVENTS = [
+  ['signup_open', '가입 창 열림'],
+  ['signup_social', '소셜 단추 누름'],
+  ['signup_email', '이메일 가입 시도'],
+  ['signup_done', '이메일 가입 성공'],
+] as const;
+const SIGNUP_LANGS = ['ko', 'en', 'es', 'fr', 'pt', 'it'] as const;
+
+/** 가입 길 — 사건 × 언어 전체 합. 소셜 가입 «성공»은 여기 없다(밖에서 끝나므로 가입자 표의 언어로 본다) */
+function SignupBlock({ rows }: { rows: CounterRow[] }) {
+  const total = (event: string, lang: string) =>
+    rows.find((r) => r.day == null && r.key === `${event}:${lang}`)?.n ?? 0;
+  if (!rows.some((r) => r.key.startsWith('signup_'))) return null;
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <h2 className="text-sm font-black text-slate-900">가입 길(언어별 전체)</h2>
+      <table className="mt-3 w-full text-center text-sm tabular-nums">
+        <thead className="text-xs text-slate-400">
+          <tr>
+            <th className="text-left font-bold">사건</th>
+            {SIGNUP_LANGS.map((l) => (
+              <th key={l}>{l}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {SIGNUP_EVENTS.map(([event, label]) => (
+            <tr key={event} className="border-t border-slate-100">
+              <td className="py-1.5 text-left text-slate-600">{label}</td>
+              {SIGNUP_LANGS.map((l) => (
+                <td key={l} className="text-slate-900">
+                  {total(event, l)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
