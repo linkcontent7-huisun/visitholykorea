@@ -1,126 +1,206 @@
-# Visit Holy Korea
+# 비지트홀리코리아 (Visit Holy Korea)
 
-> **2026-09-14 전면 재기획 진행 중(`builter` 브랜치).** 새 정보 구조·기능 범위·미확인 사항은 `docs/10-product/재기획/` 를 먼저 읽는다. 아래 기능표 중 마음 나침반·AI 가이드·6개 국어는 이번 제출에서 뺐다.
+한국 가톨릭 성지순례 웹앱입니다. 전국 성지·성당 정보를 찾고, 순례 코스를 따라가고, 다녀온 성지에 순례 기록을 남길 수 있습니다.
 
-한국 가톨릭 성지순례 웹앱. 하나의 코드베이스로 **웹 · Android · iOS** 를 모두 지원한다.
+- **배포 주소**: <https://www.visitholykorea.com> (Vercel)
+- **소스 코드**: <https://github.com/linkcontent7-huisun/visitholykorea>
+- 이 저장소는 코디세이 «1-2 · 버튼 누르면 화면이 스르륵 바뀌는 요즘 웹사이트 만들기» 과제 제출물이기도 합니다. 과제 요구와 이 저장소의 대응은 아래 [과제 요구사항 대응](#과제-요구사항-대응)에 정리했습니다.
 
-> 붐비는 관광지 대신, 마음에 필요한 쉼표 하나.
-> 감정을 고르면 그에 맞는 성지와 도보권 관광지를 이어 붙인 "쉼표 순례길" 코스를 제안한다.
-
-2026 관광데이터 활용 공모전(한국관광공사) 출품작입니다.
-
-- **배포**: <https://visitholykorea-app.vercel.app>
-- 저장소: <https://github.com/nohhuisun/visitholykorea>
-- 기획 자료 모음(Notion): <https://app.notion.com/p/visit-holy-_Logo-841be80e553b8275afec01ba08f4983b>
+> 3D 가상 순례(`/visit`)는 «실측 복제가 아닌 시범 모델»이며 공식 콘텐츠가 아닙니다. 별도 Vercel 프로젝트(`visit-3d/`)로 배포되고, 이 앱은 주소만 연결합니다. 과제 평가 범위는 React 앱(`src/`)입니다.
 
 ## 핵심 기능
 
-| 기능                    | 설명                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| 성지 탐색               | 전국 성지 208곳을 교구·분류로 탐색하고 검색                                         |
-| 쉼표 순례길             | 감정 태그 → 성지 + TourAPI 실시간 주변 관광지 페어링 코스 추천                      |
-| 마음 나침반             | 일곱 가지 질문(감정·관심사·출발지·시간 등)으로 지금 마음에 맞는 성지 한 곳을 안내   |
-| 순례 여권               | 방문 성지에 스탬프를 찍고 등급을 쌓는 디지털 순례 여권                              |
-| 전례력 한정판 스탬프    | 사순·성모성월·순교자성월 등 **찍은 날의 전례 시기**에 따라 스탬프 디자인이 달라진다 |
-| 완주 인증서             | 등급 달성 시 이름·방문 성지 목록이 들어간 PDF 인증서 발급                           |
-| SNS 공유 카드           | 스탬프를 인스타그램 스토리 규격(9:16) 이미지로 합성해 공유                          |
-| 주변 정보 · 오늘의 행사 | 성지 상세에서 TourAPI 실시간 조회 (반경 3km 관광지 / 10km 축제·행사)                |
-| AI 순례 가이드          | 성지 DB를 컨텍스트로만 답하는 대화형 안내 '미카엘'                                  |
-| 순례 기록               | 다녀온 성지의 여행기 보관                                                           |
-| 접근성                  | 큰 글자 모드, 성지 이야기 음성 안내(TTS), 한국어/영어 전환                          |
+| 기능                           | 설명                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 성지 찾기                      | 이름·지역 검색, 내 위치 기준 정렬, 지도(교구 영역), 시·도별 목록                                       |
+| 성지 상세                      | 사진, 성지 이야기, 오디오 가이드, 미사 시간·연락처·길찾기 링크, 주변 정보(한국관광공사 TourAPI)        |
+| 순례 코스                      | 20여 개 코스 목록/상세                                                                                 |
+| **순례 기록 (핵심 CRUD)**      | 성지에 방문 기록·한 줄 메모를 남기고(등록), 모아 보고(조회), 고치고(수정), 지웁니다(삭제). 로그인 필요 |
+| 마음 나침반 · 미카엘 AI 가이드 | 질문에 답해 성지를 추천 / 성지 자료 기반 대화형 안내                                                   |
+| 6개 언어                       | 한국어·영어·스페인어·프랑스어·포르투갈어·이탈리아어                                                    |
+| 관리자 화면                    | 성지 정보·사진 관리(권한자만)                                                                          |
 
 ## 기술 스택
 
-- **앱**: React 19 · TypeScript · Vite 6 · Tailwind CSS v4 · React Router 7 · TanStack Query 5
-- **백엔드**: Supabase (PostgreSQL + Auth + RLS + Edge Functions)
-- **외부 데이터**: 한국관광공사 TourAPI (실시간 호출), Anthropic Claude — 예비 Gemini (Edge Function 경유)
-- **배포**: 웹은 PWA(설치 가능), 네이티브는 Capacitor 로 Android/iOS 패키징
+`package.json` 기준입니다.
 
-## 시작하기
+| 영역        | 사용                                                    |
+| ----------- | ------------------------------------------------------- |
+| UI          | React 19, TypeScript 5.8                                |
+| 라우팅      | React Router 7 (`react-router-dom`)                     |
+| 서버 상태   | TanStack Query 5 (`useQuery` / `useMutation`)           |
+| 스타일      | Tailwind CSS 4                                          |
+| 빌드        | Vite 6                                                  |
+| 백엔드      | Supabase (PostgreSQL · Auth · Storage · Edge Functions) |
+| 외부 데이터 | 한국관광공사 TourAPI (서버 함수로 중계, 실시간 호출)    |
+| 배포        | Vercel (`main` 에 합쳐지면 자동 배포)                   |
+| 시험·검사   | Vitest, ESLint, Prettier, `tsc`                         |
+| 선택        | PWA(홈 화면 추가), Capacitor(네이티브 앱 패키징 설정)   |
+
+Node.js 20.19 이상이 필요합니다.
+
+## 로컬 설치·실행
 
 ```bash
+git clone https://github.com/linkcontent7-huisun/visitholykorea.git
+cd visitholykorea
 npm install
-cp .env.example .env.local   # 값을 채운다
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local     # 값은 직접 채웁니다 (아래 환경변수)
+npm run dev                    # http://localhost:3000
 ```
 
-주요 명령:
+| 명령              | 하는 일                                          |
+| ----------------- | ------------------------------------------------ |
+| `npm run dev`     | 개발 서버                                        |
+| `npm run build`   | 타입 검사 → 프로덕션 빌드 → SEO 정적 페이지 생성 |
+| `npm run preview` | 빌드 결과 미리보기                               |
+| `npm run verify`  | 타입 검사 + 린트 + 테스트 (커밋 전에 실행)       |
+| `npm run test`    | 단위 테스트(Vitest)                              |
 
-| 명령                  | 하는 일                                  |
-| --------------------- | ---------------------------------------- |
-| `npm run dev`         | 개발 서버                                |
-| `npm run build`       | 타입 검사 후 프로덕션 빌드               |
-| `npm run verify`      | 타입 검사 + 린트 + 테스트 (커밋 전 권장) |
-| `npm run test`        | 단위 테스트                              |
-| `npm run cap:android` | 빌드 후 Android Studio 열기              |
-| `npm run cap:ios`     | 빌드 후 Xcode 열기 (macOS 필요)          |
+### 환경변수
 
-### 데이터베이스 준비
+`.env.example` 에 이름만 있고 값은 없습니다. 실제 값은 `.env.local` 에 넣으며, `.gitignore` 가 `.env`, `.env.local`, `.env.*.local` 을 제외하므로 저장소에 올라가지 않습니다(`!.env.example` 만 예외). 배포(Vercel)에서는 대시보드의 Environment Variables 에 따로 등록합니다.
 
-```bash
-supabase db push                                          # migrations 적용
-psql "$DATABASE_URL" -f supabase/seed/01_holy_sites.sql          # 성지 195곳
-psql "$DATABASE_URL" -f supabase/seed/02_holy_sites_batch3.sql   # 추가 13곳
-supabase functions deploy ai-guide                        # AI 가이드 함수 배포
-```
+| 이름                     | 용도                                                       |
+| ------------------------ | ---------------------------------------------------------- |
+| `VITE_SUPABASE_URL`      | Supabase 프로젝트 주소                                     |
+| `VITE_SUPABASE_ANON_KEY` | Supabase 공개(anon) 키. 접근 제한은 DB의 RLS 정책이 합니다 |
+| `VITE_TOUR_PROXY_URL`    | TourAPI 중계 주소                                          |
+| `VITE_KAKAO_JS_KEY`      | 카카오 SDK(공유 등)                                        |
+| `VITE_APP_URL`           | 앱 자신의 주소                                             |
+| `VITE_DOCENT_AUDIO_BASE` | 오디오 가이드 파일 위치                                    |
+| `VITE_SUBMISSION_MODE`   | 제출용 화면 모드 스위치(켜면 일부 화면이 달라짐)           |
 
-`catholic_directory`(CBCK 주소록 5,918건)는 별도 테이블이며 스키마만 마이그레이션에 있다.
-데이터 적재는 스크레이핑 결과가 필요하므로 시드에 포함하지 않았다.
+서버 비밀 키(AI·TourAPI 등)는 브라우저 코드에 넣지 않고 Supabase Edge Function / Vercel 서버 함수의 환경변수로만 둡니다.
 
-AI 키는 클라이언트가 아니라 Edge Function 쪽 시크릿으로 넣는다 (Claude 1순위, Gemini 예비 — 2026-09-19):
-`supabase secrets set ANTHROPIC_API_KEY=... AI_PRIMARY=claude GEMINI_API_KEY=...`
-
-### 네이티브 앱 빌드
-
-네이티브 프로젝트(`android/`, `ios/`)는 저장소에 커밋하지 않는다. 처음 한 번만 생성한다:
+### 데이터베이스(Supabase) 준비
 
 ```bash
-npm run build
-npx cap add android
-npx cap add ios      # macOS 에서만
+supabase db push                                   # supabase/migrations 적용
+psql "$DATABASE_URL" -f supabase/seed/01_holy_sites.sql
+supabase functions deploy ai-guide
 ```
 
 ## 폴더 구조
 
 ```
-.
-├─ src/
-│  ├─ app/          앱 셸 — 라우터, 프로바이더, 레이아웃
-│  ├─ pages/        라우트 단위 페이지 (기능들을 조립하는 곳)
-│  ├─ features/     도메인 기능 — sites · courses · passport · ai-guide · records · auth
-│  │  └─ <기능>/    api(데이터 접근) · hooks(상태) · components(UI)
-│  └─ shared/       공용 — api · config · hooks · i18n · lib · types · components/ui · styles
-├─ supabase/
-│  ├─ migrations/   DB 스키마 (순서대로 적용)
-│  ├─ seed/         성지 195곳 데이터
-│  └─ functions/    Edge Function (ai-guide)
-├─ data/            데이터 구축 과정의 원천 자료 (앱이 런타임에 읽지 않음)
-├─ docs/            기획 · 아키텍처 · 콘텐츠 운영 · 가톨릭 지식창고
-├─ scripts/         일회성 유틸 (아이콘 생성 등)
-└─ tests/           테스트 공통 설정
+src/
+├─ app/        앱 틀: 라우터(routes/), 공통 레이아웃(layouts/), 프로바이더(providers/)
+├─ pages/      라우트 하나 = 페이지 하나. 기능 조각을 조립만 함
+│  └─ site-detail/   성지 상세 페이지 전용 조각
+├─ features/   도메인 기능. 기능마다 api/(Supabase 접근) · hooks/(데이터 훅) · components/(UI)
+│  ├─ passport/  순례 기록(핵심 CRUD)       ├─ sites/   성지 조회
+│  ├─ routes/    순례 코스                  ├─ auth/    로그인·세션
+│  ├─ admin/     관리자                     └─ ai-guide/ 미카엘 AI 가이드 …
+└─ shared/     어디서나 쓰는 것
+   ├─ components/ui/  재사용 UI (Button, Card, Chip, EmptyState, LoadingSpinner, PageHeader …)
+   ├─ hooks/          공용 훅 (use-debounced-value 등)
+   ├─ lib/ · api/ · i18n/ · types/ · config/
+supabase/      migrations(DB 구조) · seed · functions(Edge Function)
+api/           Vercel 서버 함수 (TourAPI 중계, 공유 카드 등)
+visit-3d/      3D 가상 순례(별도 배포)
+docs/          기획·구조·운영 문서
 ```
 
-의존성 방향은 한쪽으로만 흐른다: `pages → features → shared`.
-`features` 끼리는 되도록 참조하지 않되, 도메인상 필요한 경우(코스 추천이 성지 조회를 쓰는 등)만 예외로 둔다.
+의존 방향은 `pages → features → shared` 한쪽입니다.
 
-## 문서
+## 주요 라우트
 
-- [docs/00-overview](docs/00-overview/) — 프로젝트 개요와 원본 자료 위치
-- [docs/10-product](docs/10-product/) — 로드맵, 기능 우선순위
-- [docs/20-architecture](docs/20-architecture/) — 아키텍처와 주요 결정 기록(ADR)
-- [docs/30-content-ops](docs/30-content-ops/) — 취재·촬영·블로그·유튜브 운영 매뉴얼
-- [docs/40-knowledge](docs/40-knowledge/00-색인.md) — 가톨릭 지식창고 (순교사·영성·비즈니스 기획)
-- [docs/50-research](docs/50-research/) — 초기 리서치 메모
+정의: `src/app/routes/router.tsx`, 주소 이름: `src/app/routes/paths.ts`. 페이지는 모두 `lazy` + `Suspense` 로 필요할 때 내려받습니다.
 
-## 공모전 규정 준수
+| 주소                                      | 페이지                            | 설명                             |
+| ----------------------------------------- | --------------------------------- | -------------------------------- |
+| `/`                                       | `HomePage`                        | 홈                               |
+| `/search`                                 | `SearchPage`                      | **성지 목록**(검색·지도)         |
+| `/sites/:siteId`                          | `SiteDetailPage`                  | **성지 상세** (`useParams`)      |
+| `/routes` · `/routes/:routeSlug`          | `RoutesPage` · `RouteDetailPage`  | **코스 목록 · 상세**             |
+| `/region/:region`                         | `RegionLandingPage`               | 시·도별 목록                     |
+| `/nearby`                                 | `NearbyPage`                      | 가까운 성지                      |
+| `/records`                                | `RecordsPage`                     | **내 순례 기록 목록**(수정·삭제) |
+| `/compass`                                | `CompassPage`                     | 마음 나침반                      |
+| `/login` · `/reset-password`              | `LoginPage` · `ResetPasswordPage` | 로그인                           |
+| `/account` · `/menu`                      | `AccountPage` · `MenuPage`        | 계정 · 더보기                    |
+| `/faq` · `/guide` · `/terms` · `/privacy` | 안내 페이지                       |                                  |
+| `/admin` · `/admin/sites/:siteId`         | `AdminPage` · `AdminSitePage`     | 관리자(`AdminGate` 로 보호)      |
+| `*`                                       | `NotFoundPage`                    | **없는 주소**                    |
 
-- 한국관광공사 OpenAPI(TourAPI)는 로컬 캐싱 없이 매 요청마다 실시간 호출합니다.
-- 성지 콘텐츠 DB(`holy_sites`)는 공사 API와 무관한 자체 수집·정리 콘텐츠입니다.
-- 자세한 기준은 [ADR 0002](docs/20-architecture/adr/0002-tourapi-usage.md) 참고.
+화면 위쪽(`TopNav`)과 아래쪽(`BottomNav`) 메뉴는 `AppLayout` 한 곳에서 모든 일반 페이지에 붙습니다.
 
-## 배포
+## 핵심 데이터 CRUD: 순례 기록
 
-Vercel 에 연결되어 있습니다(`.vercel/project.json`). 웹 배포는 `main` 푸시 시 자동입니다.
+Supabase 테이블 `pilgrimage_stamps` 를 데이터로 합니다. 접근은 `src/features/passport/api/stamps.repository.ts`, 화면용 훅은 `src/features/passport/hooks/use-stamps.ts` 입니다. **로그인한 사용자 본인의 기록만** 다룹니다(DB의 RLS 정책).
+
+| 동작         | 어디서                                    | 코드                                         |
+| ------------ | ----------------------------------------- | -------------------------------------------- |
+| 등록         | 성지 상세 → 한 줄 남기기 (`NoteComposer`) | `useAddStamp` → `addStamp` (`insert`)        |
+| 조회(목록)   | `/records` (`RecordsPage`)                | `useMyStamps` → `getMyStamps`                |
+| 조회(성지별) | 성지 상세                                 | `useMyStamp(siteId)`, `useSiteNotes(siteId)` |
+| 수정         | 성지 상세의 내 기록 (`MyNoteEditor`)      | `useUpdateStamp` → `updateStamp` (`update`)  |
+| 삭제         | `/records` 의 삭제 단추 (확인창 후)       | `useDeleteStamp` → `deleteStamp` (`delete`)  |
+
+- 로그아웃 상태에서 등록하면 «로그인이 필요합니다» 안내가 나옵니다.
+- 기록의 «상세» 라우트(`/records/:id`)는 **아직 없습니다.** 성지별 상세는 `/sites/:siteId` 화면이 맡습니다.
+- 성지 정보·사진 수정/삭제는 관리자 화면(`/admin`)에서만 되며, 일반 사용자 CRUD 가 아닙니다.
+
+### 폼 입력과 검증
+
+- 입력값은 `useState` 로 관리하는 controlled input 입니다(`NoteComposer.tsx`의 `noteDraft`, `visitedOnDraft`).
+- `normalizeNote()`(`src/features/passport/lib/stamp-note.ts`)가 공백을 정리하고 빈 내용이면 `null` 을 돌려줍니다. 빈 내용이면 **제출 단추가 비활성화**되고, 길이는 `NOTE_MAX_LENGTH`(1000자)로 제한합니다.
+- 제출 중에는 단추가 비활성화되고 문구가 «저장 중»으로 바뀝니다(`addStamp.isPending`).
+- 요청이 실패하면 `role="alert"` 붉은 문구로 화면에 알립니다.
+- **아직 없는 것**: 입력칸 바로 옆에 «내용을 입력해 주세요» 같은 필드별 검증 문구는 없습니다(제출 단추 비활성화 방식).
+
+## 로딩 · 에러 · 빈 상태
+
+| 상태    | 처리                                                                                                                                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 로딩    | 공통 컴포넌트 `LoadingSpinner` (`shared/components/ui/`). 훅의 `isLoading` 이면 보여 줌                                                                                                                     |
+| 빈 상태 | 공통 컴포넌트 `EmptyState` (아이콘·제목·설명·행동 단추를 prop 으로 받음). `RecordsPage`·`SiteDetailPage` 등에서 사용                                                                                        |
+| 에러    | 화면 전체의 예외는 `RouteErrorPage`(라우터 `errorElement`)가 받습니다. 저장·삭제 실패는 각 화면의 `role="alert"` 문구로 표시합니다. **공통 `ErrorState` 컴포넌트는 아직 없고**, 화면마다 문구를 따로 둡니다 |
+
+## 커스텀 훅 예시
+
+| 훅                                                               | 파일                                    | 하는 일                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
+| `useMyStamps`, `useAddStamp`, `useUpdateStamp`, `useDeleteStamp` | `features/passport/hooks/use-stamps.ts` | 순례 기록 조회·등록·수정·삭제. 성공하면 `invalidateQueries` 로 목록을 다시 불러옴 |
+| `useSite` 등                                                     | `features/sites/hooks/use-sites.ts`     | 성지 조회                                                                         |
+| `useDebouncedValue`                                              | `shared/hooks/use-debounced-value.ts`   | 입력이 멈춘 뒤 값을 넘김(`useEffect` + 정리 함수)                                 |
+| `useSession`                                                     | `features/auth/hooks/use-session.ts`    | 로그인 세션 구독                                                                  |
+
+## 상태가 바뀌면 화면이 바뀌는 곳
+
+1. **검색**: 검색어 입력 → 250ms 뒤 `debouncedQuery` 변경 → `useMemo` 로 결과 목록 다시 계산 (`src/pages/SearchPage.tsx`).
+2. **순례 기록 저장**: 한 줄 저장 성공 → 쿼리 캐시 무효화 → `/records` 와 성지 상세의 목록이 다시 그려짐 (`use-stamps.ts`).
+3. **입력 → 단추**: 글 입력/삭제 → `normalizeNote` 결과에 따라 제출 단추 활성·비활성, 저장 중 문구 전환 (`NoteComposer.tsx`).
+4. **삭제**: 삭제 확인 → 목록에서 해당 기록이 사라짐 (`RecordsPage.tsx`).
+
+## 과제 요구사항 대응
+
+| 요구                                               | 상태                   | 어디                                                                             |
+| -------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| React 18 이상                                      | 충족                   | React 19                                                                         |
+| 라우트 5개 이상, 목록/상세, Not Found, 네비게이션  | 충족                   | 위 «주요 라우트»                                                                 |
+| pages / components / hooks·lib 분리, 공통 레이아웃 | 충족                   | `src/pages`, `src/shared/components`, `src/features/*/hooks`, `AppLayout`        |
+| 재사용 컴포넌트 8개 이상                           | 충족                   | `src/shared/components/ui/` 20여 개                                              |
+| 로딩·빈 상태 공통 컴포넌트                         | 충족                   | `LoadingSpinner`, `EmptyState`                                                   |
+| 에러 상태 공통 컴포넌트                            | **부분**               | 앱 전체는 `RouteErrorPage`, 화면별은 `role="alert"` 문구. 공통 `ErrorState` 없음 |
+| 커스텀 훅으로 분리한 조회                          | 충족                   | 위 «커스텀 훅 예시»                                                              |
+| Supabase 원격 CRUD                                 | 충족                   | 순례 기록(등록·조회·수정·삭제, 로그인 필요)                                      |
+| 폼 검증·제출 중·실패 표시                          | 충족(검증 문구는 부분) | 위 «폼 입력과 검증»                                                              |
+| 보너스: 전역 상태                                  | 충족                   | `src/shared/i18n/settings-context.ts`(언어·글자 크기), 로그인 세션               |
+| 보너스: 메모이제이션                               | 충족                   | `useMemo` · `useCallback` 등 (`SearchPage.tsx`, `RecordsPage.tsx`)               |
+| 보너스: 인증 + 보호 라우트                         | **부분**               | Supabase Auth 로그인. 보호 라우트는 관리자 화면 `AdminGate` 만                   |
+
+## 시험
+
+```bash
+npm run verify    # 타입 검사 + 린트 + 단위 테스트(Vitest)
+```
+
+## 데이터 출처와 규정
+
+- 한국관광공사 OpenAPI(TourAPI)는 캐시하지 않고 요청마다 실시간으로 호출합니다.
+- 성지 콘텐츠(`holy_sites`)는 자체 수집·정리한 내용이며, 성지 상세에 출처 링크를 표시합니다.
 
 ## License
 
