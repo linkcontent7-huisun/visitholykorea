@@ -8,10 +8,12 @@ import {
   Search,
   Star,
   Ticket,
+  BarChart3,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
+import { CountsAdminTab } from '@/features/admin/components/CountsAdminTab';
 import { AdminGate } from '@/features/admin/components/AdminGate';
 import {
   useAdminAccess,
@@ -42,7 +44,7 @@ export default function AdminPage() {
   );
 }
 
-type Tab = 'queue' | 'photos' | 'places' | 'programs';
+type Tab = 'queue' | 'photos' | 'places' | 'programs' | 'counts';
 
 function AdminConsole() {
   const { role } = useAdminAccess();
@@ -80,6 +82,9 @@ function AdminConsole() {
           <TabButton active={tab === 'programs'} onClick={() => setTab('programs')} icon={Ticket}>
             프로그램 접수
           </TabButton>
+          <TabButton active={tab === 'counts'} onClick={() => setTab('counts')} icon={BarChart3}>
+            숫자
+          </TabButton>
         </div>
       </header>
 
@@ -89,6 +94,8 @@ function AdminConsole() {
         <PhotoReviewTab />
       ) : tab === 'places' ? (
         <PlaceReviewTab />
+      ) : tab === 'counts' ? (
+        <CountsAdminTab />
       ) : (
         <ApplicationsAdminTab />
       )}

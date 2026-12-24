@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { InstallBanner } from '@/shared/components/ui/InstallBanner';
+import { pingVisitOncePerDay } from '@/features/counters/lib/visit-ping';
 import { UpdateBanner } from '@/shared/components/ui/UpdateBanner';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { reloadIfUpdateReady } from '@/shared/lib/update-reload';
@@ -34,6 +35,11 @@ const KEEP_BOTTOM_NAV_ON_MOBILE = true;
 export function AppLayout() {
   const { pathname } = useLocation();
   const { t } = useSettings();
+
+  // 하루 방문 수(개인정보 없음) — 이 기기에서 오늘 처음 열었을 때만 1 올린다. 관리자 화면에서만 보인다.
+  useEffect(() => {
+    pingVisitOncePerDay();
+  }, []);
 
   // 새 판이 와 있으면 화면을 옮기는 이 순간에 새로고침한다(쓰던 칸을 지우지 않게, 2026-11-22).
   // 처음 그릴 때는 건너뛴다 — 그때는 막 열린 화면이다.
