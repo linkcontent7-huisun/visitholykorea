@@ -109,13 +109,27 @@ export default function ChristmasCardPage() {
   // 보내는 링크: 서버에 담기면 /g/코드(8자), 안 되면 주소에 담는 /c/코드. 열면 미리보기(og)를 띄운 뒤 /christmas 로 옮겨 간다
   const [link, setLink] = useState('');
   const [making, setMaking] = useState(false);
+  const made = useRef(new Map<string, string>());
+  const linkBox = useRef<HTMLInputElement | null>(null);
   const makeLink = async () => {
     const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
     const nm = n || (mine ? name : '');
     const clean = cleanPrayer(prayer);
+    // 같은 이름·같은 기도로 «담기»를 또 누르면 새 선물을 만들지 않고 같은 링크를 쓴다(서버에 같은 글이 쌓이지 않게)
+    const key = `${nm}\u0000${clean}`;
+    const had = made.current.get(key);
+    if (had) {
+      setLink(had);
+      setBoxed(true);
+      setNotice('');
+      return;
+    }
     setMaking(true);
     const c = await createGift(nm, clean);
-    setLink(c ? `${window.location.origin}/g/${c}` : shortCardUrl(nm, clean));
+    const url = c ? `${window.location.origin}/g/${c}` : shortCardUrl(nm, clean);
+    if (c) made.current.set(key, url);
+    setLink(url);
+    setNotice(c ? '' : '짧은 링크를 만들지 못해 긴 링크로 만들었어요. 그대로 보내도 열립니다.');
     setMaking(false);
     setBoxed(true);
   };
@@ -125,8 +139,39 @@ export default function ChristmasCardPage() {
   };
   const msg = '성탄 기도 선물을 보냈어요 🎁\n선물상자를 눌러 보세요 👇';
 
+  // 복사: ① 브라우저 클립보드 ② 안 되면 글상자 선택 복사 ③ 그래도 안 되면 «실패»라고 말하고 링크를 선택해 보여 준다(성공이라고 거짓말하지 않는다)
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* 다음 방법 */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+  const copyLink = async (okMsg: string) => {
+    if (await copyText(link)) {
+      setNotice(okMsg);
+      return;
+    }
+    setNotice('자동 복사가 막혔어요. 아래 링크를 눌러 전체를 선택한 뒤 직접 복사해 주세요.');
+    linkBox.current?.focus();
+    linkBox.current?.select();
+  };
   const share = async () => {
-    const url = go('copy');
     if (navigator.share) {
       try {
         await navigator.share({
@@ -139,21 +184,9 @@ export default function ChristmasCardPage() {
         /* 취소 */
       }
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice('링크를 복사했습니다. 붙여 넣어 보내 주세요.');
-    } catch {
-      setNotice(url);
-    }
+    await copyLink('링크를 복사했습니다. 붙여 넣어 보내 주세요.');
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(go('copy'));
-      setNotice('링크를 복사했습니다.');
-    } catch {
-      setNotice(go('copy'));
-    }
-  };
+  const copy = () => copyLink('링크를 복사했습니다.');
   return (
     <main className="xmas">
       <style>{CSS}</style>
@@ -274,6 +307,14 @@ export default function ChristmasCardPage() {
           {boxed && (
             <>
               <Gift open={false} />
+              <input
+                ref={linkBox}
+                className="linkbox"
+                readOnly
+                value={link}
+                aria-label="만들어진 선물 링크"
+                onFocus={(e) => e.currentTarget.select()}
+              />
               <div className="row">
                 <button onClick={share}>보내기</button>
                 <button onClick={copy} className="ghost">
@@ -360,6 +401,7 @@ const CSS = `
 .xmas .row{display:flex;gap:8px}
 .xmas button,.xmas .row a{flex:1;height:46px;border-radius:10px;border:0;background:#e8c86a;color:#1a1a2e;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .xmas .ghost{background:transparent!important;color:#f4f1e8!important;border:1px solid #5a6ea8!important}
+.xmas .linkbox{height:40px;font-size:13px;color:#b9c4e0;text-overflow:ellipsis}
 .xmas .notice{font-size:13px;color:#b9c4e0;margin:0;word-break:break-all}
 .xmas .enter{margin-top:20px;width:min(100%,380px);height:52px;border-radius:12px;background:#9b1c2c;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .xmas .foot{font-size:12px;color:#8e9bbd;text-align:center;margin-top:10px;max-width:340px;line-height:1.5}
