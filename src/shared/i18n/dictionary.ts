@@ -1566,6 +1566,14 @@ export const DICTIONARY = {
     pt: 'Mapa dos percursos de peregrinação na Coreia',
     it: 'Mappa dei cammini di pellegrinaggio in Corea',
   },
+  routeStopsMapAria: {
+    ko: '이 순례코스의 순서대로 이은 지도',
+    en: 'Map of this route, stops joined in order',
+    es: 'Mapa de esta ruta con las paradas unidas en orden',
+    fr: 'Carte de ce parcours, étapes reliées dans l’ordre',
+    pt: 'Mapa deste percurso, paragens ligadas por ordem',
+    it: 'Mappa di questo percorso, tappe collegate in ordine',
+  },
   searchRoutesAll: {
     ko: '전국 순례코스 {count}개',
     en: '{count} pilgrimage routes in Korea',
