@@ -267,6 +267,14 @@ export const DICTIONARY = {
     pt: 'Cancelar',
     it: 'Annulla',
   },
+  noteRequired: {
+    ko: '한 줄을 적어 주세요.',
+    en: 'Please write a line.',
+    es: 'Escribe una línea.',
+    fr: 'Écrivez une ligne.',
+    pt: 'Escreva uma linha.',
+    it: 'Scrivi una riga.',
+  },
   recordsSaveFailed: {
     ko: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     en: 'Could not save. Please try again shortly.',

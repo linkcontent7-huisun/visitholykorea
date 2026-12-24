@@ -83,15 +83,17 @@ beforeEach(() => {
 });
 
 describe('SiteNotesSection', () => {
-  it('한 줄을 쓰기 전엔 저장이 꺼져 있고, 쓰면 기록(스탬프)을 만든다', () => {
+  it('빈 채로 남기면 요청 없이 칸 옆에 안내가 뜨고, 쓰면 안내가 사라지며 기록(스탬프)을 만든다', () => {
     renderSection();
     const submit = screen.getByRole('button', { name: ko('noteSubmit') });
-    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(addMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(ko('noteRequired'));
 
     fireEvent.change(screen.getByLabelText(ko('noteAriaLabel')), {
       target: { value: '  마음이 고요해졌다  ' },
     });
-    expect(submit).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(submit);
 
     expect(addMutate).toHaveBeenCalledTimes(1);
