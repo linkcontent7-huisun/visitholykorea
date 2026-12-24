@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { InstallBanner } from '@/shared/components/ui/InstallBanner';
+import { useFillSignupLanguage } from '@/features/auth/hooks/use-fill-lang';
 import { pingVisitOncePerDay } from '@/features/counters/lib/visit-ping';
 import { UpdateBanner } from '@/shared/components/ui/UpdateBanner';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -35,6 +36,7 @@ const KEEP_BOTTOM_NAV_ON_MOBILE = true;
 export function AppLayout() {
   const { pathname } = useLocation();
   const { t } = useSettings();
+  useFillSignupLanguage();
 
   // 하루 방문 수(개인정보 없음) — 이 기기에서 오늘 처음 열었을 때만 1 올린다. 관리자 화면에서만 보인다.
   useEffect(() => {
