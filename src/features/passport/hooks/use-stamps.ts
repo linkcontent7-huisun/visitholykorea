@@ -9,7 +9,7 @@ import {
   getDioceseProgress,
   getMyNoteReadCounts,
   getMyStamp,
-  getMyStamps,
+  getMyStampsStrict,
   getSiteNotes,
   reportVisitNote,
   uploadStampPhotos,
@@ -19,7 +19,7 @@ import {
 export function useMyStamps() {
   return useQuery({
     queryKey: queryKeys.passport.stamps,
-    queryFn: getMyStamps,
+    queryFn: getMyStampsStrict,
   });
 }
 

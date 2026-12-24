@@ -18,6 +18,7 @@ import { normalizeNote, NOTE_MAX_LENGTH } from '@/features/passport/lib/stamp-no
 import { Button } from '@/shared/components/ui/Button';
 import { SquircleSurface } from '@/shared/components/ui/SquircleSurface';
 import { useUnsavedChangesGuard } from '@/shared/hooks/use-unsaved-changes-guard';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { koreaTodayIso } from '@/shared/lib/korea-date';
 import { nextPhotoPosition } from '@/features/passport/lib/photo-position';
@@ -139,15 +140,16 @@ export function MyNoteEditor({ siteId, myStamp, onClose, onOpenPhoto }: MyNoteEd
         />
       </div>
       {failed && (
-        <p className="mt-2 text-sm font-bold text-red-600" role="alert">
-          {t(
+        <ErrorState
+          inline
+          message={t(
             failed === 'photo'
               ? 'photoUploadFailed'
               : failed === 'delete'
                 ? 'photoDeleteFailed'
                 : 'recordsSaveFailed',
           )}
-        </p>
+        />
       )}
       <div className="mt-3 flex gap-2">
         {/* 이미 남긴 한 줄을 다 지우고 저장하면 기록이 공개 목록과 이 화면의 「수정」에서 함께 사라져

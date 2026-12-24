@@ -45,6 +45,7 @@ import { useLocalizedSites, useSites } from '@/features/sites/hooks/use-sites';
 import { Button, ButtonLink } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PhotoLightbox } from '@/shared/components/ui/PhotoLightbox';
@@ -236,15 +237,16 @@ function RecordItem({ stamp }: { stamp: StampedSite }) {
             disabled={saving}
           />
           {failed && (
-            <p className="text-sm font-bold text-red-600" role="alert">
-              {t(
+            <ErrorState
+              inline
+              message={t(
                 failed === 'photo'
                   ? 'photoUploadFailed'
                   : failed === 'delete'
                     ? 'photoDeleteFailed'
                     : 'recordsSaveFailed',
               )}
-            </p>
+            />
           )}
           <div className="flex gap-2">
             {/* 있던 한 줄을 비우면 성지 화면의 공개 목록·「수정」에서 사라진다(2026-11-22 조사) — 비울 수 없게 */}
@@ -296,11 +298,7 @@ function RecordItem({ stamp }: { stamp: StampedSite }) {
           )}
         </>
       )}
-      {failed && !editing && (
-        <p className="mt-2 text-sm font-bold text-red-600" role="alert">
-          {t('recordsSaveFailed')}
-        </p>
-      )}
+      {failed && !editing && <ErrorState inline message={t('recordsSaveFailed')} />}
       {/* 사진을 누르면 전체 화면 모달로 본다(SiteDetailPage 와 같은 동작, 2026-09-21) */}
       <PhotoLightbox
         photos={lightbox !== null ? stamp.photos.map((p) => p.url) : null}
@@ -379,11 +377,7 @@ function ChronicleCardButton({
         <Sparkles size={20} aria-hidden />
         {busy ? t('chronicleCardLoading') : t('chronicleCardButton')}
       </Button>
-      {failed && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
-          {t('cardGenerationFailed')}
-        </p>
-      )}
+      {failed && <ErrorState inline message={t('cardGenerationFailed')} />}
     </div>
   );
 }
@@ -391,7 +385,7 @@ function ChronicleCardButton({
 export default function RecordsPage() {
   const { t } = useSettings();
   const { session } = useSession();
-  const { data: stamps = [], isLoading } = useMyStamps();
+  const { data: stamps = [], isLoading, isError, refetch } = useMyStamps();
   const { data: favoriteIds = [] } = useMyFavoriteIds();
   const [newPlaceOpen, setNewPlaceOpen] = useState(false);
   const { data: allSites = [] } = useSites({ limit: 300 });
@@ -492,6 +486,10 @@ export default function RecordsPage() {
                 <SquircleSurface key={i} className="h-24 animate-pulse bg-white" />
               ))}
             </div>
+          ) : isError ? (
+            <Card padded={false}>
+              <ErrorState message={t('recordsLoadFailed')} onRetry={() => void refetch()} />
+            </Card>
           ) : stamps.length === 0 ? (
             <Card padded={false}>
               <EmptyState

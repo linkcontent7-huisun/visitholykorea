@@ -376,6 +376,18 @@ interface StampJoinRow {
 
 /** 로그인한 사용자의 모든 스탬프(성지 정보 포함)를 최신순으로. */
 export async function getMyStamps(): Promise<StampedSite[]> {
+  try {
+    return await getMyStampsStrict();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 내 기록 목록 — 조회에 실패하면 던진다. 「기록 없음」과 「불러오지 못함」을 화면이 구분하려면
+ * 실패가 빈 목록으로 숨으면 안 된다(기록 화면의 오류 상태 + 다시 시도). 다른 곳은 위 getMyStamps 를 그대로 쓴다.
+ */
+export async function getMyStampsStrict(): Promise<StampedSite[]> {
   const userId = await getCurrentUserId();
   if (!userId) return [];
 
@@ -397,7 +409,7 @@ export async function getMyStamps(): Promise<StampedSite[]> {
 
   if (error) {
     console.error('getMyStamps error:', error);
-    return [];
+    throw error;
   }
 
   return (data as unknown as StampJoinRow[]).map((row) => ({
