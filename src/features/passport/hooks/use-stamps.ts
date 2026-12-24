@@ -9,6 +9,7 @@ import {
   getDioceseProgress,
   getMyNoteReadCounts,
   getMyStamp,
+  getMyStampById,
   getMyStampsStrict,
   getSiteNotes,
   reportVisitNote,
@@ -19,7 +20,16 @@ import {
 export function useMyStamps() {
   return useQuery({
     queryKey: queryKeys.passport.stamps,
-    queryFn: getMyStampsStrict,
+    queryFn: () => getMyStampsStrict(),
+  });
+}
+
+/** 기록 한 건(상세 화면). 없으면 data 가 null. */
+export function useMyStampById(stampId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.passport.stampById(stampId ?? ''),
+    queryFn: () => getMyStampById(stampId!),
+    enabled: Boolean(stampId),
   });
 }
 

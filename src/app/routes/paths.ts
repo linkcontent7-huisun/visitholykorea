@@ -7,6 +7,8 @@ export const paths = {
   map: '/map',
   explore: '/explore',
   records: '/records',
+  recordDetail: (id: string) => `/records/${id}`,
+  recordDetailPattern: '/records/:stampId',
   menu: '/menu',
   /** 계정 설정 — 더보기 맨 위 프로필 카드의 톱니바퀴 단추 (2026-09-18) */
   account: '/account',
