@@ -13,6 +13,7 @@ import { resolveReflectionQuestion } from '@/features/passport/lib/reflection-qu
 import { normalizeNote, NOTE_MAX_LENGTH } from '@/features/passport/lib/stamp-note';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
+import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { SquircleSurface } from '@/shared/components/ui/SquircleSurface';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { koreaTodayIso } from '@/shared/lib/korea-date';
@@ -30,6 +31,8 @@ export function NoteComposer({ site }: { site: HolySite }) {
   const uploadPhotos = useUploadStampPhotos(siteId);
 
   const [noteDraft, setNoteDraft] = useState('');
+  // 입력칸 옆에 보이는 오류 — 빈 값(required)·저장 실패(save)·사진 실패(photo)
+  const [formError, setFormError] = useState<null | 'required' | 'save' | 'photo'>(null);
   // 방문일 — 기본값은 오늘(기록하는 날)이지만, 지난 방문을 나중에 적는 경우도 있어
   // 날짜 선택을 열어둔다(사장님 지적, 2026-09-20: "무조건 기록한 날짜로 고정이다").
   const [visitedOnDraft, setVisitedOnDraft] = useState(() => koreaTodayIso());
@@ -39,6 +42,8 @@ export function NoteComposer({ site }: { site: HolySite }) {
   // 기록과 함께 올릴 사진 — 세 기록 칸이 같은 부품(RecordPhotoTray)을 쓴다(2026-11-22)
   const tray = usePendingPhotos(0);
   const draftKey = `vhk.noteDraft.${siteId}`;
+  const noteInputId = `note-input-${siteId}`;
+  const noteErrorId = `note-error-${siteId}`;
   const [draftRestored, setDraftRestored] = useState(false);
   // 로그인 없이 쓰고 「남기기」를 눌러 로그인 화면에 다녀오면 쓴 글이 사라졌다(점검 영역 A·C, 2026-11-22).
   // 로그인 화면으로 가기 전에 글을 이 기기(탭)에 잠깐 두었다가, 돌아오면 되살린다. 사진 파일은 둘 수 없다.
@@ -65,7 +70,12 @@ export function NoteComposer({ site }: { site: HolySite }) {
    */
   const handleSaveNote = () => {
     const note = normalizeNote(noteDraft);
-    if (!note) return;
+    if (!note) {
+      setFormError('required');
+      document.getElementById(noteInputId)?.focus();
+      return;
+    }
+    setFormError(null);
     addStamp.mutate(
       {
         note,
@@ -86,7 +96,7 @@ export function NoteComposer({ site }: { site: HolySite }) {
               navigate(paths.login);
               return;
             }
-            window.alert(t('saveFailedNote'));
+            setFormError('save');
             return;
           }
           // 기록과 같이 고른 사진이 있으면 이어서 올린다 — stamp 는 방금 생겼으므로
@@ -100,7 +110,7 @@ export function NoteComposer({ site }: { site: HolySite }) {
             const uploaded = stampId
               ? await uploadPhotos.mutateAsync({ stampId, photos })
               : { success: false };
-            if (!uploaded.success) window.alert(t('photoUploadFailed'));
+            if (!uploaded.success) setFormError('photo');
           }
         },
       },
@@ -138,19 +148,38 @@ export function NoteComposer({ site }: { site: HolySite }) {
           >
             <input
               type="text"
+              id={noteInputId}
               name="note"
               autoComplete="off"
+              aria-invalid={formError === 'required' || undefined}
+              aria-describedby={formError ? noteErrorId : undefined}
               maxLength={NOTE_MAX_LENGTH}
               placeholder={t('notePlaceholder')}
               aria-label={t('noteAriaLabel')}
               className="min-h-12 w-full bg-transparent px-4 text-base text-app-text focus-visible:outline-none"
               value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
+              onChange={(e) => {
+                setNoteDraft(e.target.value);
+                if (formError === 'required') setFormError(null);
+              }}
               // 휴대폰 자판의 「완료·이동」도 Enter 라, 예전에는 사진을 고르기 전에 저장되고 칸이 닫혔다.
               // 저장은 「남기기」 단추로만 한다(2026-11-22).
               enterKeyHint="next"
             />
           </SquircleSurface>
+          {formError && (
+            <ErrorState
+              inline
+              id={noteErrorId}
+              message={t(
+                formError === 'required'
+                  ? 'noteRequired'
+                  : formError === 'photo'
+                    ? 'photoUploadFailed'
+                    : 'saveFailedNote',
+              )}
+            />
+          )}
           {/* 방문일 — 기본은 오늘(기록하는 날), 지난 방문을 나중에 적을 때는 고른다 */}
           {isVisitedOnAvailable() && (
             <label className="mt-3 block text-sm font-bold text-app-text-muted">
@@ -185,11 +214,7 @@ export function NoteComposer({ site }: { site: HolySite }) {
             <Button variant="ghost" size="sm" onClick={() => setNoteComposerOpen(false)}>
               {t('noteLater')}
             </Button>
-            <Button
-              size="sm"
-              onClick={handleSaveNote}
-              disabled={normalizeNote(noteDraft) === null || addStamp.isPending}
-            >
+            <Button size="sm" onClick={handleSaveNote} disabled={addStamp.isPending}>
               {addStamp.isPending ? t('noteSubmitting') : t('noteSubmit')}
             </Button>
           </div>

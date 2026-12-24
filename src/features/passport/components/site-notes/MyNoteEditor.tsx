@@ -47,6 +47,8 @@ export function MyNoteEditor({ siteId, myStamp, onClose, onOpenPhoto }: MyNoteEd
   const tray = usePendingPhotos(myStamp.photos.length);
   const [failed, setFailed] = useState<null | 'save' | 'photo' | 'delete'>(null);
   const [saving, setSaving] = useState(false);
+  // 이미 남긴 한 줄은 비울 수 없다 — 단추를 말없이 막지 않고 칸 옆에 이유를 보여 준다
+  const noteEmptyNotAllowed = myStamp.note != null && normalizeNote(myNoteDraft) === null;
   const isMyNoteDirty =
     tray.pending.length > 0 ||
     myNoteDraft !== (myStamp.note ?? '') ||
@@ -102,10 +104,13 @@ export function MyNoteEditor({ siteId, myStamp, onClose, onOpenPhoto }: MyNoteEd
             maxLength={NOTE_MAX_LENGTH}
             value={myNoteDraft}
             onChange={(e) => setMyNoteDraft(e.target.value)}
+            aria-invalid={noteEmptyNotAllowed || undefined}
+            aria-describedby={noteEmptyNotAllowed ? 'my-note-error' : undefined}
             className="block min-h-12 w-full bg-transparent px-3 text-base text-app-text focus-visible:outline-none"
           />
         </SquircleSurface>
       </label>
+      {noteEmptyNotAllowed && <ErrorState inline id="my-note-error" message={t('noteRequired')} />}
       {isVisitedOnAvailable() && (
         <label className="mt-3 block text-sm font-bold text-app-text-muted">
           {t('recordsVisitedOn')}
@@ -157,7 +162,7 @@ export function MyNoteEditor({ siteId, myStamp, onClose, onOpenPhoto }: MyNoteEd
         <Button
           size="sm"
           onClick={() => void handleUpdateMyNote()}
-          disabled={saving || (myStamp.note != null && normalizeNote(myNoteDraft) === null)}
+          disabled={saving || noteEmptyNotAllowed}
         >
           {t('recordsSave')}
         </Button>
