@@ -72,15 +72,31 @@ for (const [name, url] of PAGES) {
             );
           }
         }
-        return { overflowPx, off: [...new Set(off)].slice(0, 5) };
+        // 하단 고정 메뉴가 본문 맨 끝을 가리는지: 맨 아래까지 굴린 뒤 내용 끝이 메뉴 위쪽 선보다 위에 있어야 한다
+        let covered = 0;
+        const sc = document.querySelector('#app-scroll');
+        const nav = document.querySelector('#tab-home')?.closest('nav');
+        if (sc && nav && getComputedStyle(nav).display !== 'none') {
+          sc.scrollTop = sc.scrollHeight;
+          const top = nav.getBoundingClientRect().top;
+          let last = 0;
+          for (const el of sc.querySelectorAll('*')) {
+            if (el.children.length || !el.getBoundingClientRect().height) continue;
+            if (nav.contains(el) || getComputedStyle(el).position === 'fixed') continue;
+            last = Math.max(last, el.getBoundingClientRect().bottom);
+          }
+          covered = Math.max(0, Math.round(last - top));
+        }
+        return { overflowPx, covered, off: [...new Set(off)].slice(0, 5) };
       });
       const tag = `${name}-${W}`;
       console.log(
         tag,
         `가로넘침 ${r.overflowPx}px`,
+        r.covered > 1 ? `메뉴가 본문 ${r.covered}px 가림` : '',
         r.off.length ? `밖으로 ${r.off.join(' / ')}` : '',
       );
-      if (r.overflowPx > 1 || r.off.length) {
+      if (r.overflowPx > 1 || r.off.length || r.covered > 1) {
         bad.push(tag);
         await page.screenshot({ path: `${OUT}/${tag.replace(/ /g, '')}.png` });
       }
