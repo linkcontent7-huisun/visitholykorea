@@ -43,7 +43,8 @@ export default function ChristmasCardPage() {
   const finished = t >= end;
   const [replyName, setReplyName] = useState('');
   const [boxed, setBoxed] = useState(false);
-  const [prayer, setPrayer] = useState('');
+  // 3D 기도 트리의 «공유하기» 로 왔으면 방금 쓴 기도(?draft=)를 미리 채운다
+  const [prayer, setPrayer] = useState(() => cleanPrayer(params.get('draft')));
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const mine = name !== DEFAULT_NAME;

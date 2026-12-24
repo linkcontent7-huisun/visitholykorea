@@ -1374,7 +1374,13 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     if (mine.length) acts.push({ label: '🔎 내 초 살피기 · 시간 늘리기', on: () => void checkMyCandles() });
     if (myEnv.length) acts.push({ label: `📖 내 기도 봉투 보기 (${myEnv.length})`, on: () => showMyEnvelope(0) });
     if (s.public_envelopes.length) acts.push({ label: `🤝 다른 순례자의 기도 읽기 (${s.public_envelopes.length})`, on: () => showPublicEnvelope(0) });
-    acts.push({ label: '📤 공유하기', on: () => toast('공유 기능은 다음 단계에서 열립니다') });
+    // 공유하기 → 성탄 카드 보내기(/christmas)로 이어 준다. 방금 걸어 둔 내 기도가 80자 이하면 카드의 기도 칸에 미리 채운다(카드는 80자까지)
+    acts.push({ label: '📤 공유하기 (성탄 카드 보내기)', on: () => {
+      const last = [...myEnv].sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0]?.body?.trim() ?? '';
+      const q = new URLSearchParams({ from: '3d', n: myName });
+      if (last && last.length <= 80) q.set('draft', last);
+      location.href = `/christmas?${q.toString()}`;
+    } });
     if (quest === 'tree') acts.push({ label: '다음으로 (성당 안 · 지하성당)', on: () => { plazaTree = true; flowAfterTree(); } });
     openCard('기도 트리', '명동대성당 앞 기도 트리', meta, body, acts);
   }
