@@ -9,7 +9,8 @@
     "dev:client": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "start": "tsx --tsconfig server/tsconfig.json server/index.ts",
-    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json",
+    "guide:voice-check": "node tools/guide-voice/collect.mjs http://localhost:5311/visit/"
   },
   "dependencies": {
     "@colyseus/schema": "^5.0.45",
