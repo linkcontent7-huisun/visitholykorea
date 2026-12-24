@@ -108,21 +108,21 @@ docs/          기획·구조·운영 문서
 
 정의: `src/app/routes/router.tsx`, 주소 이름: `src/app/routes/paths.ts`. 페이지는 모두 `lazy` + `Suspense` 로 필요할 때 내려받습니다.
 
-| 주소                                      | 페이지                            | 설명                             |
-| ----------------------------------------- | --------------------------------- | -------------------------------- |
-| `/`                                       | `HomePage`                        | 홈                               |
-| `/search`                                 | `SearchPage`                      | **성지 목록**(검색·지도)         |
-| `/sites/:siteId`                          | `SiteDetailPage`                  | **성지 상세** (`useParams`)      |
-| `/routes` · `/routes/:routeSlug`          | `RoutesPage` · `RouteDetailPage`  | **코스 목록 · 상세**             |
-| `/region/:region`                         | `RegionLandingPage`               | 시·도별 목록                     |
-| `/nearby`                                 | `NearbyPage`                      | 가까운 성지                      |
-| `/records`                                | `RecordsPage`                     | **내 순례 기록 목록**(수정·삭제) |
-| `/compass`                                | `CompassPage`                     | 마음 나침반                      |
-| `/login` · `/reset-password`              | `LoginPage` · `ResetPasswordPage` | 로그인                           |
-| `/account` · `/menu`                      | `AccountPage` · `MenuPage`        | 계정 · 더보기                    |
-| `/faq` · `/guide` · `/terms` · `/privacy` | 안내 페이지                       |                                  |
-| `/admin` · `/admin/sites/:siteId`         | `AdminPage` · `AdminSitePage`     | 관리자(`AdminGate` 로 보호)      |
-| `*`                                       | `NotFoundPage`                    | **없는 주소**                    |
+| 주소                                      | 페이지                             | 설명                                    |
+| ----------------------------------------- | ---------------------------------- | --------------------------------------- |
+| `/`                                       | `HomePage`                         | 홈                                      |
+| `/search`                                 | `SearchPage`                       | **성지 목록**(검색·지도)                |
+| `/sites/:siteId`                          | `SiteDetailPage`                   | **성지 상세** (`useParams`)             |
+| `/routes` · `/routes/:routeSlug`          | `RoutesPage` · `RouteDetailPage`   | **코스 목록 · 상세**                    |
+| `/region/:region`                         | `RegionLandingPage`                | 시·도별 목록                            |
+| `/nearby`                                 | `NearbyPage`                       | 가까운 성지                             |
+| `/records` · `/records/:stampId`          | `RecordsPage` · `RecordDetailPage` | **내 순례 기록 목록 · 상세**(수정·삭제) |
+| `/compass`                                | `CompassPage`                      | 마음 나침반                             |
+| `/login` · `/reset-password`              | `LoginPage` · `ResetPasswordPage`  | 로그인                                  |
+| `/account` · `/menu`                      | `AccountPage` · `MenuPage`         | 계정 · 더보기                           |
+| `/faq` · `/guide` · `/terms` · `/privacy` | 안내 페이지                        |                                         |
+| `/admin` · `/admin/sites/:siteId`         | `AdminPage` · `AdminSitePage`      | 관리자(`AdminGate` 로 보호)             |
+| `*`                                       | `NotFoundPage`                     | **없는 주소**                           |
 
 화면 위쪽(`TopNav`)과 아래쪽(`BottomNav`) 메뉴는 `AppLayout` 한 곳에서 모든 일반 페이지에 붙습니다.
 
@@ -130,33 +130,35 @@ docs/          기획·구조·운영 문서
 
 Supabase 테이블 `pilgrimage_stamps` 를 데이터로 합니다. 접근은 `src/features/passport/api/stamps.repository.ts`, 화면용 훅은 `src/features/passport/hooks/use-stamps.ts` 입니다. **로그인한 사용자 본인의 기록만** 다룹니다(DB의 RLS 정책).
 
-| 동작         | 어디서                                    | 코드                                         |
-| ------------ | ----------------------------------------- | -------------------------------------------- |
-| 등록         | 성지 상세 → 한 줄 남기기 (`NoteComposer`) | `useAddStamp` → `addStamp` (`insert`)        |
-| 조회(목록)   | `/records` (`RecordsPage`)                | `useMyStamps` → `getMyStamps`                |
-| 조회(성지별) | 성지 상세                                 | `useMyStamp(siteId)`, `useSiteNotes(siteId)` |
-| 수정         | 성지 상세의 내 기록 (`MyNoteEditor`)      | `useUpdateStamp` → `updateStamp` (`update`)  |
-| 삭제         | `/records` 의 삭제 단추 (확인창 후)       | `useDeleteStamp` → `deleteStamp` (`delete`)  |
+| 동작         | 어디서                                                   | 코드                                         |
+| ------------ | -------------------------------------------------------- | -------------------------------------------- |
+| 등록         | 성지 상세 → 한 줄 남기기 (`NoteComposer`)                | `useAddStamp` → `addStamp` (`insert`)        |
+| 조회(목록)   | `/records` (`RecordsPage`)                               | `useMyStamps` → `getMyStamps`                |
+| 조회(성지별) | 성지 상세                                                | `useMyStamp(siteId)`, `useSiteNotes(siteId)` |
+| 조회(상세)   | `/records/:stampId` (`RecordDetailPage`)                 | `useMyStampById`                             |
+| 수정         | 성지 상세의 내 기록(`MyNoteEditor`), `/records/:stampId` | `useUpdateStamp` → `updateStamp` (`update`)  |
+| 삭제         | `/records`·`/records/:stampId` 의 삭제 단추 (확인창 후)  | `useDeleteStamp` → `deleteStamp` (`delete`)  |
 
 - 로그아웃 상태에서 등록하면 «로그인이 필요합니다» 안내가 나옵니다.
-- 기록의 «상세» 라우트(`/records/:id`)는 **아직 없습니다.** 성지별 상세는 `/sites/:siteId` 화면이 맡습니다.
+- 기록 상세(`/records/:stampId`, `RecordDetailPage`)는 목록에서 기록을 눌러 들어갑니다. 한 건 조회·수정·삭제를 하고, 없는 id 이거나 불러오기에 실패하면 `EmptyState`/`ErrorState` 로 알립니다. 삭제하면 목록으로 돌아갑니다.
+- 성지별 이야기 화면은 `/sites/:siteId` 가 맡습니다.
 - 성지 정보·사진 수정/삭제는 관리자 화면(`/admin`)에서만 되며, 일반 사용자 CRUD 가 아닙니다.
 
 ### 폼 입력과 검증
 
 - 입력값은 `useState` 로 관리하는 controlled input 입니다(`NoteComposer.tsx`의 `noteDraft`, `visitedOnDraft`).
-- `normalizeNote()`(`src/features/passport/lib/stamp-note.ts`)가 공백을 정리하고 빈 내용이면 `null` 을 돌려줍니다. 빈 내용이면 **제출 단추가 비활성화**되고, 길이는 `NOTE_MAX_LENGTH`(1000자)로 제한합니다.
+- `normalizeNote()`(`src/features/passport/lib/stamp-note.ts`)가 공백을 정리하고 빈 내용이면 `null` 을 돌려줍니다. 길이는 `NOTE_MAX_LENGTH`(1000자)로 제한합니다.
+- **필수값 검증**: 빈 내용으로 등록하면 입력칸이 `aria-invalid` 가 되고, 입력칸 바로 아래에 «한 줄을 적어 주세요.» 문구(`ErrorState`)가 뜹니다. 글을 입력하면 문구가 사라집니다(`NoteComposer.tsx`의 `formError`). 수정 화면에서 내용을 모두 지우면 같은 방식으로 안내합니다(`MyNoteEditor.tsx`).
 - 제출 중에는 단추가 비활성화되고 문구가 «저장 중»으로 바뀝니다(`addStamp.isPending`).
-- 요청이 실패하면 `role="alert"` 붉은 문구로 화면에 알립니다.
-- **아직 없는 것**: 입력칸 바로 옆에 «내용을 입력해 주세요» 같은 필드별 검증 문구는 없습니다(제출 단추 비활성화 방식).
+- 저장·사진 올리기가 실패하면 `ErrorState`(inline) 로 입력칸 옆에 실패 문구를 보여 줍니다.
 
 ## 로딩 · 에러 · 빈 상태
 
-| 상태    | 처리                                                                                                                                                                                                        |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 로딩    | 공통 컴포넌트 `LoadingSpinner` (`shared/components/ui/`). 훅의 `isLoading` 이면 보여 줌                                                                                                                     |
-| 빈 상태 | 공통 컴포넌트 `EmptyState` (아이콘·제목·설명·행동 단추를 prop 으로 받음). `RecordsPage`·`SiteDetailPage` 등에서 사용                                                                                        |
-| 에러    | 화면 전체의 예외는 `RouteErrorPage`(라우터 `errorElement`)가 받습니다. 저장·삭제 실패는 각 화면의 `role="alert"` 문구로 표시합니다. **공통 `ErrorState` 컴포넌트는 아직 없고**, 화면마다 문구를 따로 둡니다 |
+| 상태    | 처리                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 로딩    | 공통 컴포넌트 `LoadingSpinner` (`shared/components/ui/`). 훅의 `isLoading` 이면 보여 줌                                                                                                                                                                                                                                                                                                                           |
+| 빈 상태 | 공통 컴포넌트 `EmptyState` (아이콘·제목·설명·행동 단추를 prop 으로 받음). `RecordsPage`·`SiteDetailPage` 등에서 사용                                                                                                                                                                                                                                                                                              |
+| 에러    | 공통 컴포넌트 `ErrorState` (`shared/components/ui/ErrorState.tsx`): 기본 모양은 화면 가운데에 «다시 시도» 단추(`onRetry`)와 함께, `inline` 모양은 저장·삭제 실패처럼 폼 옆 한 줄로. 항상 `role="alert"`. 현재 순례 기록 화면(`RecordsPage`·`RecordDetailPage`·`NoteComposer`·`MyNoteEditor`)에 적용했고, 다른 화면은 아직 화면별 문구를 씁니다. 앱 전체 예외는 `RouteErrorPage`(라우터 `errorElement`)가 받습니다 |
 
 ## 커스텀 훅 예시
 
@@ -176,20 +178,20 @@ Supabase 테이블 `pilgrimage_stamps` 를 데이터로 합니다. 접근은 `sr
 
 ## 과제 요구사항 대응
 
-| 요구                                               | 상태                   | 어디                                                                             |
-| -------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| React 18 이상                                      | 충족                   | React 19                                                                         |
-| 라우트 5개 이상, 목록/상세, Not Found, 네비게이션  | 충족                   | 위 «주요 라우트»                                                                 |
-| pages / components / hooks·lib 분리, 공통 레이아웃 | 충족                   | `src/pages`, `src/shared/components`, `src/features/*/hooks`, `AppLayout`        |
-| 재사용 컴포넌트 8개 이상                           | 충족                   | `src/shared/components/ui/` 20여 개                                              |
-| 로딩·빈 상태 공통 컴포넌트                         | 충족                   | `LoadingSpinner`, `EmptyState`                                                   |
-| 에러 상태 공통 컴포넌트                            | **부분**               | 앱 전체는 `RouteErrorPage`, 화면별은 `role="alert"` 문구. 공통 `ErrorState` 없음 |
-| 커스텀 훅으로 분리한 조회                          | 충족                   | 위 «커스텀 훅 예시»                                                              |
-| Supabase 원격 CRUD                                 | 충족                   | 순례 기록(등록·조회·수정·삭제, 로그인 필요)                                      |
-| 폼 검증·제출 중·실패 표시                          | 충족(검증 문구는 부분) | 위 «폼 입력과 검증»                                                              |
-| 보너스: 전역 상태                                  | 충족                   | `src/shared/i18n/settings-context.ts`(언어·글자 크기), 로그인 세션               |
-| 보너스: 메모이제이션                               | 충족                   | `useMemo` · `useCallback` 등 (`SearchPage.tsx`, `RecordsPage.tsx`)               |
-| 보너스: 인증 + 보호 라우트                         | **부분**               | Supabase Auth 로그인. 보호 라우트는 관리자 화면 `AdminGate` 만                   |
+| 요구                                               | 상태                 | 어디                                                                      |
+| -------------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
+| React 18 이상                                      | 충족                 | React 19                                                                  |
+| 라우트 5개 이상, 목록/상세, Not Found, 네비게이션  | 충족                 | 위 «주요 라우트»                                                          |
+| pages / components / hooks·lib 분리, 공통 레이아웃 | 충족                 | `src/pages`, `src/shared/components`, `src/features/*/hooks`, `AppLayout` |
+| 재사용 컴포넌트 8개 이상                           | 충족                 | `src/shared/components/ui/` 20여 개                                       |
+| 로딩·빈 상태 공통 컴포넌트                         | 충족                 | `LoadingSpinner`, `EmptyState`                                            |
+| 에러 상태 공통 컴포넌트                            | 충족(순례 기록 화면) | `ErrorState`(다른 화면 적용은 아직 일부)                                  |
+| 커스텀 훅으로 분리한 조회                          | 충족                 | 위 «커스텀 훅 예시»                                                       |
+| Supabase 원격 CRUD                                 | 충족                 | 순례 기록(등록·조회·수정·삭제, 로그인 필요)                               |
+| 폼 검증·제출 중·실패 표시                          | 충족                 | 위 «폼 입력과 검증»                                                       |
+| 보너스: 전역 상태                                  | 충족                 | `src/shared/i18n/settings-context.ts`(언어·글자 크기), 로그인 세션        |
+| 보너스: 메모이제이션                               | 충족                 | `useMemo` · `useCallback` 등 (`SearchPage.tsx`, `RecordsPage.tsx`)        |
+| 보너스: 인증 + 보호 라우트                         | **부분**             | Supabase Auth 로그인. 보호 라우트는 관리자 화면 `AdminGate` 만            |
 
 ## 시험
 
