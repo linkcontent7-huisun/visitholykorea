@@ -36,6 +36,17 @@ describe('FirstVisitLanguageDialog', () => {
     }
   });
 
+  it.each(['/g/003b770a', '/c/abc', '/christmas'])(
+    '성탄 카드 선물 링크(%s)에서는 뜨지 않는다',
+    (path) => {
+      setBrowser(['es-ES']);
+      window.history.pushState({}, '', path);
+      renderApp();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      window.history.pushState({}, '', '/');
+    },
+  );
+
   it('브라우저 언어를 미리 강조하고, 제목도 그 언어로 쓴다', () => {
     setBrowser(['fr-FR', 'en']);
     renderApp();
