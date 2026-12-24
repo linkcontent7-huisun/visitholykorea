@@ -1037,12 +1037,12 @@ export const DICTIONARY = {
   },
   // 대화 시트 헤더 제목 — 「AI」 대신 이름을 앞세운다 (2026-09-18 사장님)
   aiGuideTitle: {
-    ko: '미카엘 순례 가이드',
-    en: 'Michael, Pilgrimage Guide',
-    es: 'Miguel, guía de peregrinación',
-    fr: 'Michel, guide de pèlerinage',
-    pt: 'Miguel, guia de peregrinação',
-    it: 'Michele, guida al pellegrinaggio',
+    ko: '미카엘 AI 가이드',
+    en: 'Michael, AI Guide',
+    es: 'Miguel, guía IA',
+    fr: 'Michel, guide IA',
+    pt: 'Miguel, guia IA',
+    it: 'Michele, guida IA',
   },
   // 헤더의 작은 버튼용 — 인사말(aiGreeting)과 같은 이름을 언어별로 음역해 짧게 쓴다
   aiGuideNavLabel: {
@@ -1067,12 +1067,12 @@ export const DICTIONARY = {
   // 외국어만 「Michael AI」였던 것을 「가이드」로 통일 (2026-09-21). 시트 제목(aiGuideTitle)의
   // 「guide de pèlerinage」를 그대로 쓰면 390px 에서 두 줄이 되어 카드 3개 높이가 어긋난다(실측) — 짧게.
   aiGuideEntryTitle: {
-    ko: '미카엘 순례 가이드',
-    en: 'Michael, your guide',
-    es: 'Miguel, tu guía',
-    fr: 'Michel, votre guide',
-    pt: 'Miguel, seu guia',
-    it: 'Michele, la tua guida',
+    ko: '미카엘 AI 가이드',
+    en: 'Michael, your AI guide',
+    es: 'Miguel, tu guía IA',
+    fr: 'Michel, votre guide IA',
+    pt: 'Miguel, seu guia IA',
+    it: 'Michele, la tua guida IA',
   },
   // 「무엇이든 물어보세요」는 과한 약속이다 — 답은 성지 DB 안으로 제한된다(CLAUDE.md).
   // 문구가 능력보다 크면 첫 질문에서 신뢰가 깨지므로 범위를 문구에 그대로 적는다 (2026-09-21).
@@ -1707,7 +1707,7 @@ export const DICTIONARY = {
     it: 'Risultati',
   },
   aiGuideName: {
-    ko: '미카엘 순례 가이드',
+    ko: '미카엘 AI 가이드',
     en: 'Michael, the AI pilgrimage guide',
     es: 'Michael, la guía de peregrinación con IA',
     fr: 'Michael, le guide de pèlerinage IA',
@@ -5495,7 +5495,7 @@ export const DICTIONARY = {
     it: 'Ciao, pellegrino! Sono Michele e ti aiuto nel pellegrinaggio. Chiedimi di una regione o di un santuario che ti incuriosisce.',
   },
   aiSheetAria: {
-    ko: '미카엘 순례 가이드',
+    ko: '미카엘 AI 가이드',
     en: 'AI pilgrimage guide',
     es: 'Guía de peregrinación IA',
     fr: 'Guide de pèlerinage IA',

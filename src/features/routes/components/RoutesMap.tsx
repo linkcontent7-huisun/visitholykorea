@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { paths as appPaths } from '@/app/routes/paths';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { MAP_ASPECT, jitterFor, projectToMap } from '@/features/map/lib/projection';
 import { localizeRegionName } from '@/shared/i18n/domain-labels';
@@ -52,6 +54,7 @@ interface RoutesMapProps {
 
 export function RoutesMap({ routes, paths, selectedDiocese, onSelectDiocese }: RoutesMapProps) {
   const { language, t } = useSettings();
+  const navigate = useNavigate();
   const [box, setBox] = useState<Box>(FULL);
   const boxRef = useRef(box);
   boxRef.current = box;
@@ -244,7 +247,8 @@ export function RoutesMap({ routes, paths, selectedDiocese, onSelectDiocese }: R
       {markers.map(({ route, x, y }) => {
         if (selectedDiocese && (route.diocese !== selectedDiocese || lined.has(route.id)))
           return null;
-        const go = () => onSelectDiocese(route.diocese ?? null);
+        // 마커를 누르면 그 코스 상세로 바로 간다(사장님 2026-12-24). 교구 확대는 지도의 교구 면을 눌러서 한다.
+        const go = () => navigate(appPaths.routeDetail(route.slug));
         return (
           <g
             key={route.id}
