@@ -209,6 +209,9 @@ describe('기능 화면 4곳·첫 화면·로그인·llms.txt·sitemap (2026-12-
     expect(t).toContain('# 비지트홀리코리아');
     expect(t).toContain('213곳');
     expect(t).toContain('https://visitholykorea.com/sitemap.xml');
+    expect(t).toContain('## English summary');
+    expect(t).toContain('not affiliated');
+    expect(t).not.toMatch(/WYD/);
     expect(t).toContain('/routes/a-course');
   });
 });
