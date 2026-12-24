@@ -12,6 +12,8 @@ import {
   robotsTxt,
   routeMeta,
   siteMeta,
+  enSiteMeta,
+  siteAlternates,
   sitemapXml,
   toolPageMeta,
   type SeoSite,
@@ -208,5 +210,46 @@ describe('기능 화면 4곳·첫 화면·로그인·llms.txt·sitemap (2026-12-
     expect(t).toContain('213곳');
     expect(t).toContain('https://visitholykorea.com/sitemap.xml');
     expect(t).toContain('/routes/a-course');
+  });
+});
+
+describe('영어 성지 페이지', () => {
+  const tr = {
+    siteId: site.id,
+    name: 'Solmoe Holy Ground',
+    description: 'Birthplace of St. Andrew Kim Taegon.',
+    addressRomanized: 'Dangjin, Chungnam',
+    status: 'machine',
+  };
+
+  it('주소·언어·hreflang 짝이 영어 쪽에 달린다', () => {
+    const html = renderPage(template, enSiteMeta(site, tr));
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain(
+      `<link rel="canonical" href="https://visitholykorea.com/en/sites/${site.id}" />`,
+    );
+    expect(html).toContain(`hreflang="ko" href="https://visitholykorea.com/sites/${site.id}"`);
+    expect(html).toContain(`hreflang="en" href="https://visitholykorea.com/en/sites/${site.id}"`);
+    expect(html).toContain('Solmoe Holy Ground');
+  });
+
+  it('기계 번역이면 그렇게 밝히고, 검수본에는 밝히지 않는다', () => {
+    expect(enSiteMeta(site, tr).bodyHtml).toContain('Machine-translated');
+    expect(enSiteMeta(site, { ...tr, status: 'reviewed' }).bodyHtml).not.toContain(
+      'Machine-translated',
+    );
+  });
+
+  it('한국어 쪽은 영어가 있을 때만 hreflang 을 단다', () => {
+    expect(siteMeta(site).alternates).toBeUndefined();
+    expect(siteMeta(site, true).alternates).toEqual(siteAlternates(site.id));
+  });
+
+  it('sitemap 에 언어 짝이 들어간다', () => {
+    const xml = sitemapXml([`/sites/${site.id}`], undefined, {
+      [`/sites/${site.id}`]: siteAlternates(site.id),
+    });
+    expect(xml).toContain('xmlns:xhtml=');
+    expect(xml).toContain(`hreflang="en" href="https://visitholykorea.com/en/sites/${site.id}"`);
   });
 });

@@ -64,6 +64,27 @@ export interface PageMeta {
   lang?: string;
   /** true 면 검색 결과에서 빼 달라는 표시(robots noindex)를 달고 canonical 은 달지 않는다 — 로그인 같은 곳 */
   noindex?: boolean;
+  /** 같은 내용의 다른 언어 주소 — `<link rel="alternate" hreflang>` 로 달린다(자기 자신도 넣는다) */
+  alternates?: { hreflang: string; path: string }[];
+}
+
+/** DB `holy_site_translations` 한 줄 — 영어 정적 페이지용 */
+export interface SeoSiteTranslation {
+  siteId: string;
+  name: string;
+  description: string | null;
+  addressRomanized: string | null;
+  /** 'machine' 은 기계 번역(화면에 그렇게 밝힌다), 'reviewed' 는 사람이 본 것 */
+  status: string;
+}
+
+/** 영어 페이지 주소 짝 — 한국어 쪽과 영어 쪽이 서로를 가리킨다 */
+export function siteAlternates(id: string): NonNullable<PageMeta['alternates']> {
+  return [
+    { hreflang: 'ko', path: `/sites/${id}` },
+    { hreflang: 'en', path: `/en/sites/${id}` },
+    { hreflang: 'x-default', path: `/sites/${id}` },
+  ];
 }
 
 export function escapeHtml(s: string): string {
@@ -80,7 +101,7 @@ function clip(s: string, max = 160): string {
   return one.length > max ? `${one.slice(0, max - 1)}…` : one;
 }
 
-export function siteMeta(site: SeoSite): PageMeta {
+export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
   const path = `/sites/${site.id}`;
   // '성지순례' 검색어를 노린 꼬리(2026-11-16 사장님 결정, B안). src/app/routes/document-title.ts 와 같아야 한다
   const title = `${site.seoTitle?.trim() || site.name} | 천주교 성지순례 · 비지트홀리코리아`;
@@ -117,7 +138,71 @@ export function siteMeta(site: SeoSite): PageMeta {
     site.location ? `<p>${escapeHtml(site.location)}</p>` : '',
     site.description ? `<p>${escapeHtml(site.description.trim())}</p>` : '',
   ].join('');
-  return { path, title, description, image, jsonLd, bodyHtml };
+  return {
+    path,
+    title,
+    description,
+    image,
+    jsonLd,
+    bodyHtml,
+    ...(hasEnglish && { alternates: siteAlternates(site.id) }),
+  };
+}
+
+/**
+ * 성지 영어 정적 페이지(`/en/sites/<id>`). DB 영어 번역을 쓴다.
+ * 기계 번역이면 본문에 «기계 번역» 사실을 밝히고, 한국어 원문 링크를 단다. 미사 시간 등 바뀌는 정보는 넣지 않는다.
+ */
+export function enSiteMeta(site: SeoSite, tr: SeoSiteTranslation): PageMeta {
+  const path = `/en/sites/${site.id}`;
+  const name = tr.name.trim() || site.name;
+  const title = `${name} | Korean Catholic Pilgrimage Site · Visit Holy Korea`;
+  const text = tr.description?.trim() || '';
+  const description = clip(text || `${name} — a Catholic pilgrimage site in Korea`);
+  const image = site.imageUrl
+    ? absoluteUrl(site.imageUrl)
+    : ogCardUrl(name, tr.addressRomanized || site.regionProvince);
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': ['TouristAttraction', 'PlaceOfWorship'],
+    name,
+    alternateName: site.name,
+    description,
+    url: `${SITE_ORIGIN}${path}`,
+    inLanguage: 'en',
+    image,
+    ...((tr.addressRomanized || site.location) && {
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: tr.addressRomanized || site.location,
+        addressCountry: 'KR',
+      },
+    }),
+    ...(site.lat != null &&
+      site.lng != null && {
+        geo: { '@type': 'GeoCoordinates', latitude: site.lat, longitude: site.lng },
+      }),
+  };
+  const machine = tr.status !== 'reviewed';
+  const bodyHtml = [
+    `<h1>${escapeHtml(name)}</h1>`,
+    tr.addressRomanized ? `<p>${escapeHtml(tr.addressRomanized)}</p>` : '',
+    text ? `<p>${escapeHtml(text)}</p>` : '',
+    machine
+      ? '<p><em>Machine-translated from Korean; it may contain errors. Please check with the site or your diocese before you travel.</em></p>'
+      : '',
+    `<p><a href="/sites/${escapeHtml(site.id)}">Korean original (한국어)</a> · <a href="/">Visit Holy Korea</a></p>`,
+  ].join('');
+  return {
+    path,
+    title,
+    description,
+    image,
+    jsonLd,
+    bodyHtml,
+    lang: 'en',
+    alternates: siteAlternates(site.id),
+  };
 }
 
 /** 「성지순례, 처음이라면」 안내 글 — '성지순례' 검색어를 노린다(2026-11-16) */
@@ -359,6 +444,10 @@ export function renderPage(template: string, meta: PageMeta): string {
     ...(meta.noindex
       ? [`<meta name="robots" content="noindex" />`]
       : [`<link rel="canonical" href="${url}" />`]),
+    ...(meta.alternates ?? []).map(
+      (a) =>
+        `<link rel="alternate" hreflang="${escapeHtml(a.hreflang)}" href="${escapeHtml(`${SITE_ORIGIN}${a.path}`)}" />`,
+    ),
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
     `<script type="application/ld+json">${ld}</script>`,
@@ -379,12 +468,24 @@ export function renderPage(template: string, meta: PageMeta): string {
  * sitemap.xml. `lastmod`(YYYY-MM-DD)를 주면 모든 주소에 같은 날짜를 단다 — 빌드 때마다 DB 에서 새로 만든
  * 페이지이므로 «이 날짜 기준 최신»이라는 뜻이다. 주소별 실제 수정일은 아니다.
  */
-export function sitemapXml(paths: string[], lastmod?: string): string {
+export function sitemapXml(
+  paths: string[],
+  lastmod?: string,
+  alternates: Record<string, PageMeta['alternates']> = {},
+): string {
   const mod = lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : '';
   const urls = paths
-    .map((p) => `  <url><loc>${escapeHtml(`${SITE_ORIGIN}${encodeURI(p)}`)}</loc>${mod}</url>`)
+    .map((p) => {
+      const alts = (alternates[p] ?? [])
+        .map(
+          (a) =>
+            `<xhtml:link rel="alternate" hreflang="${escapeHtml(a.hreflang)}" href="${escapeHtml(`${SITE_ORIGIN}${encodeURI(a.path)}`)}"/>`,
+        )
+        .join('');
+      return `  <url><loc>${escapeHtml(`${SITE_ORIGIN}${encodeURI(p)}`)}</loc>${mod}${alts}</url>`;
+    })
     .join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
 }
 
 export function robotsTxt(): string {
