@@ -80,3 +80,15 @@ export function packCard(name: string, prayer: string): string {
 export function shortCardUrl(name: string, prayer: string): string {
   return `${window.location.origin}/c/${packCard(name, prayer)}`;
 }
+
+/** `/c/<코드>` 를 푼다 — 서버가 못 풀어 주고 앱이 직접 열린 경우(옛 서비스워커)에 쓴다. 못 풀면 빈 값 */
+export function unpackCard(code: string): { name: string; prayer: string } {
+  try {
+    const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const [n = '', ...rest] = new TextDecoder().decode(bytes).split('\n');
+    return { name: n, prayer: rest.join('\n') };
+  } catch {
+    return { name: '', prayer: '' };
+  }
+}

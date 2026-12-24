@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useParams } from 'react-router-dom';
+import { unpackCard } from '@/features/christmas-card/name';
 import { ScrollShell } from '@/app/layouts/ScrollShell';
 import { DocumentTitleSync } from './DocumentTitleSync';
 import { AppLayout } from '@/app/layouts/AppLayout';
@@ -30,6 +31,17 @@ const GuidePage = lazy(() => import('@/pages/GuidePage'));
 const ProgramApplyPage = lazy(() => import('@/pages/ProgramApplyPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const BaptismCardPage = lazy(() => import('@/pages/BaptismCardPage'));
+function ChristmasShortLink({ kind }: { kind: 'g' | 'c' }) {
+  const { code = '' } = useParams();
+  const q = new URLSearchParams({ from: 'kakao' });
+  if (kind === 'g') q.set('g', code.replace(/[^0-9a-fA-F]/g, '').slice(0, 8));
+  else {
+    const { name, prayer } = unpackCard(code);
+    if (name) q.set('n', name);
+    if (prayer) q.set('p', prayer);
+  }
+  return <Navigate to={`/christmas?${q.toString()}`} replace />;
+}
 const ChristmasCardPage = lazy(() => import('@/pages/ChristmasCardPage'));
 // 관리자 콘솔 — 순례자 화면과 함께 내려받지 않도록 여기서도 lazy 로 둔다.
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
@@ -157,6 +169,9 @@ export const router = createBrowserRouter([
       { path: paths.baptismCardPattern, element: withSuspense(<BaptismCardPage />) },
       // 성탄 카드 — 3D 를 부르지 않는 가벼운 한 장(2026-12-22)
       { path: '/christmas', element: withSuspense(<ChristmasCardPage />) },
+      // 성탄 선물 짧은 링크 — 보통은 서버가 처리하지만, 옛 서비스워커가 앱 셸을 내줘도 «길을 찾을 수 없습니다» 로 가지 않게 앱 안에서도 같은 곳으로 옮긴다(2026-12-24)
+      { path: '/g/:code', element: <ChristmasShortLink kind="g" /> },
+      { path: '/c/:code', element: <ChristmasShortLink kind="c" /> },
       // 심사 중에는 제출판에서 관리자 주소까지 막았다(T-013). 10/31 동결 해제 — 사장님이 미사 시간 등을
       // 직접 확인·수정해야 하므로 다시 연다. 실제로 고칠 수 있는지는 DB 권한(RLS)이 정한다.
       { path: paths.admin, element: withSuspense(<AdminPage />) },
