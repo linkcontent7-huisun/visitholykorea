@@ -48,15 +48,19 @@ export default function ChristmasCardPage() {
       return true;
     }
   });
+  // 실제로 소리가 나는 중인지(playing)를 따로 기억한다 — 폰·카톡 인앱이 재생을 막으면 «켬»으로 보이면서 안 나던 문제(2026-12-24)
+  const [playing, setPlaying] = useState(false);
   const playMusic = () => {
     try {
       if (!bgm.current) {
         const a = new Audio('/audio/xmas-bells.m4a');
         a.loop = true;
         a.volume = 0.3;
+        a.addEventListener('playing', () => setPlaying(true));
+        a.addEventListener('pause', () => setPlaying(false));
         bgm.current = a;
       }
-      void bgm.current.play().catch(() => undefined);
+      void bgm.current.play().catch(() => setPlaying(false));
     } catch {
       /* 소리를 못 켜도 카드는 그대로 */
     }
@@ -68,12 +72,20 @@ export default function ChristmasCardPage() {
     },
     [],
   );
+  // 첫 시도가 막혔어도(받는 폰·인앱 브라우저) 화면을 한 번 더 만지면 다시 시도한다
+  useEffect(() => {
+    if (!started || !musicOn || playing) return;
+    const retry = () => playMusic();
+    document.addEventListener('pointerdown', retry);
+    return () => document.removeEventListener('pointerdown', retry);
+  }, [started, musicOn, playing]);
   const begin = () => {
     if (musicOn) playMusic();
     start();
   };
   const toggleMusic = () => {
-    const next = !musicOn;
+    // 지금 소리가 나는 중이면 끄고, 아니면(막혔거나 꺼짐) 켠다
+    const next = !playing;
     setMusicOn(next);
     try {
       localStorage.setItem('vhk.xmas-music', next ? '1' : '0');
@@ -83,6 +95,7 @@ export default function ChristmasCardPage() {
     if (next) playMusic();
     else bgm.current?.pause();
   };
+  const musicShown = playing || (musicOn && !started);
   const lit = t >= T_LIGHT;
   const finished = t >= end;
   const [replyName, setReplyName] = useState('');
@@ -160,10 +173,10 @@ export default function ChristmasCardPage() {
         type="button"
         className="musicbtn"
         onClick={toggleMusic}
-        aria-pressed={musicOn}
-        aria-label={musicOn ? '배경음악 끄기' : '배경음악 켜기'}
+        aria-pressed={musicShown}
+        aria-label={musicShown ? '배경음악 끄기' : '배경음악 켜기'}
       >
-        {musicOn ? '🔔 소리 켬' : '🔕 소리 끔'}
+        {musicShown ? '🔔 소리 켬' : '🔕 소리 끔'}
       </button>
       <p className="eyebrow">VISIT HOLY KOREA · 성탄</p>
       <h1>
