@@ -413,6 +413,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   });
 
   let space: SpaceBuild | null = null;
+  let nightMats: { m: THREE.MeshStandardMaterial; kind: string; baseEmissive: THREE.Color; baseMap: THREE.Texture | null }[] = []; // 밤에 켜지는 창(성당 색유리·둘레 건물)
+  let uplights: THREE.PointLight[] = []; // 명동 정면을 아래에서 비추는 따뜻한 조명
   let facade: Facade | null = null; // 명동 정면 성탄 빛 연출(facade.ts)
   const sites = new Map<string, SiteData | null>(); // 구내 지도 파일 → 받은 것(공간마다)
   let spaceLoading = false;
@@ -486,6 +488,10 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
     facade = null;
+    nightMats = []; uplights = [];
+    { const seen = new Set<THREE.Material>(); space.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m || seen.has(m) || !m.userData?.nightGlow) return; seen.add(m); nightMats.push({ m, kind: m.userData.nightGlow, baseEmissive: m.emissive.clone(), baseMap: m.map }); }); }
+    if (id === 'cathedral') for (const x of [-7, 7]) { const l = new THREE.PointLight(0xffa24a, 0, 34, 1.4); l.position.set(x, 0.6, 11.5); space.root.add(l); uplights.push(l); } // 밤에만 세기를 올린다(개수는 그대로 — 켜고 끌 때 화면이 멈칫하지 않게)
+    setHour(Number(hourInput.value)); // 방금 모은 «밤에 켜지는 창·조명» 에 지금 시각을 먼저 적용
     const facadeBtn = $('btnFacade');
     facadeBtn.hidden = id !== 'cathedral';
     if (id === 'cathedral') {
@@ -608,6 +614,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // 처음은 늦가을 한낮(13시) — 단풍이 절정인 11월의 따뜻한 햇살. 시계(kstHour)는 슬라이더로 언제든 바꿀 수 있다
   void kstHour;
   hourInput.value = '13';
+  const HEMI_MOON = new THREE.Color(0x93a9ff);
+  const NIGHT_WARM = new THREE.Color(0xffa850);
   function setHour(h: number) {
     const k = (h - 6) / 13;
     // 서울 11월 초 남중 고도 약 35° — 해가 낮아 창으로 드는 빛줄기가 길고 비스듬하다
@@ -626,6 +634,11 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     sun.color.setHSL(0.085, 0.72, 0.55 + 0.38 * sunStrength);
     const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     $('hourLabel').textContent = `${hh}:${String(mm).padStart(2, '0')}`;
+    for (const n of nightMats) {
+      if (n.kind === 'church') { n.m.emissive.copy(n.baseEmissive).lerp(NIGHT_WARM, nightLevel); n.m.emissiveMap = nightLevel > 0.01 ? n.baseMap : null; n.m.emissiveIntensity = 1 + 0.6 * nightLevel; }
+      else n.m.emissiveIntensity = 1.1 * nightLevel;
+    }
+    for (const l of uplights) l.intensity = 38 * nightLevel;
     const isNight = nightLevel > 0.5;
     $('btnNight').setAttribute('aria-pressed', String(isNight));
     $('btnNight').textContent = isNight ? '🌙 밤 풍경 켬' : '🌙 밤 풍경 끔';
@@ -1962,7 +1975,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       sun.intensity = 3.4 * sunStrength * (0.06 + 0.94 * outdoor);
       // 실내는 따뜻하고 고르게(VR: 그늘진 측랑도 어둡지 않다), 바깥은 하늘빛
       // 실내 고른 빛은 낮게 — 그늘이 살아야 창으로 드는 햇살 빛줄기가 보인다(조명 복원 2026-11-09)
-      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.45 * nightLevel); // 2026-12-24 밤 풍경: 0.7→0.45 — 달빛으로 건물 모양이 읽히게. v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
+      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.45 * nightLevel) + 0.3 * nightLevel * outdoor; hemi.color.setHex(0xcfe3ff).lerp(HEMI_MOON, nightLevel); // 2026-12-24 밤 풍경: 0.7→0.45 — 달빛으로 건물 모양이 읽히게. v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
       hemi.color.copy(HEMI_IN_SKY).lerp(HEMI_OUT_SKY, outdoor); hemi.groundColor.copy(HEMI_IN_GND).lerp(HEMI_OUT_GND, outdoor);
       scene.environmentIntensity = ENV_K * (0.08 + 0.92 * outdoor * (0.35 + 0.65 * sunStrength) + 0.42 * (1 - outdoor)); // 2026-12-21 사장님: 실내를 좀 더 밝게 — 실내 반사광 0.008 → 0.05(바깥 값은 그대로)
       // 그림자 상자를 내 자리로(2 m 격자에 맞춰 움직여 그림자 가장자리가 떨리지 않게)

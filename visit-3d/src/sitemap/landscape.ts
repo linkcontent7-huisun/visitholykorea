@@ -206,14 +206,34 @@ const TEX = {
   }, seed, 4),
 };
 
+/** 밤 창 불빛 — facade 와 같은 배치(창 2×2)에서 일부 창만 따뜻하게 켠다(2026-12-24 밤 풍경). 낮에는 emissiveIntensity 0 이라 보이지 않는다 */
+function facadeGlow(seed: number) {
+  const t = canvasTex(256, (g, r, S) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+    const fh = S / 1.2, ww = S / 2;
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
+      if (r() > 0.42) continue;
+      const wx = x * ww + ww * 0.14, wy = y * fh * 0.6 + fh * 0.12, wW = ww * 0.72, wH = fh * 0.38;
+      g.fillStyle = r() < 0.7 ? '#ffc473' : '#ffe6b0'; g.fillRect(wx, wy, wW, wH);
+    }
+  }, seed + 400, 4);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function glowMat(tex: THREE.Texture, seed: number, opts: THREE.MeshStandardMaterialParameters = {}) {
+  const m = mat(tex, { ...opts, emissive: 0xffffff, emissiveMap: facadeGlow(seed), emissiveIntensity: 0 });
+  m.userData.nightGlow = 'window';
+  return m;
+}
+
 /** 둘레(가까운) 건물 외벽 재질 — 콘크리트·석재·벽돌 톤 4종, 4 m 타일(worldUV 1/4 로 쓴다). v3-2 */
 export function neighborFacades(): THREE.MeshStandardMaterial[] {
   return [
-    mat(TEX.facade('#9a9288', '#33404a', 21), { roughness: 0.85 }),
-    mat(TEX.facade('#7d8084', '#2a3640', 22), { roughness: 0.8 }),
-    mat(TEX.facade('#a89c8a', '#3a4650', 23), { roughness: 0.88 }),
-    mat(TEX.facade('#8a7a6c', '#2e3944', 24), { roughness: 0.9 }),
-    mat(TEX.facade('#b2aa9c', '#3c4852', 25), { roughness: 0.85 }),
+    glowMat(TEX.facade('#9a9288', '#33404a', 21), 21, { roughness: 0.85 }),
+    glowMat(TEX.facade('#7d8084', '#2a3640', 22), 22, { roughness: 0.8 }),
+    glowMat(TEX.facade('#a89c8a', '#3a4650', 23), 23, { roughness: 0.88 }),
+    glowMat(TEX.facade('#8a7a6c', '#2e3944', 24), 24, { roughness: 0.9 }),
+    glowMat(TEX.facade('#b2aa9c', '#3c4852', 25), 25, { roughness: 0.85 }),
   ];
 }
 
@@ -811,7 +831,7 @@ export function buildLandscape(site: LandscapeData, opts: LandscapeOptions = {})
     } catch { /* skip */ }
   }
   const farMeshes: THREE.Mesh[] = [];
-  farLists.forEach((list, i) => { const m = mergeTo(list, mat(facades[i], { roughness: 0.8 }), 1 / 4, `far-buildings-${i}`); if (m) { m.castShadow = true; farMeshes.push(m); group.add(m); } });
+  farLists.forEach((list, i) => { const m = mergeTo(list, glowMat(facades[i], 11 + i, { roughness: 0.8 }), 1 / 4, `far-buildings-${i}`); if (m) { m.castShadow = true; farMeshes.push(m); group.add(m); } });
   const rm = mergeTo(farRoofs, roof, 1 / 8, 'far-roofs'); if (rm) { farMeshes.push(rm); group.add(rm); }
   stats.farBuildings = site.farBuildings?.length ?? 0;
 
