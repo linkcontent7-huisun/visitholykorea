@@ -1053,6 +1053,16 @@ export const DICTIONARY = {
     pt: 'Miguel',
     it: 'Michele',
   },
+  // 홈 바로가기 칸용 — «미카엘» 만으로는 무엇인지 몰라 «AI 가이드» 를 붙인다(사장님 2026-12-24).
+  // 헤더 작은 버튼(aiGuideNavLabel)은 좁아서 그대로 둔다.
+  aiGuideQuickLabel: {
+    ko: '미카엘 AI 가이드',
+    en: 'Michael AI guide',
+    es: 'Miguel, guía IA',
+    fr: 'Michel, guide IA',
+    pt: 'Miguel, guia IA',
+    it: 'Michele, guida IA',
+  },
   // 홈 입구 카드용 — 헤더 라벨(aiGuideNavLabel)보다 한 단계 더 설명적이다.
   // 외국어만 「Michael AI」였던 것을 「가이드」로 통일 (2026-09-21). 시트 제목(aiGuideTitle)의
   // 「guide de pèlerinage」를 그대로 쓰면 390px 에서 두 줄이 되어 카드 3개 높이가 어긋난다(실측) — 짧게.
