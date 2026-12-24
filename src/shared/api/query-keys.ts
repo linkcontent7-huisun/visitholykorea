@@ -51,6 +51,8 @@ export const queryKeys = {
   },
   passport: {
     stamps: ['passport', 'stamps'] as const,
+    /** 기록 한 건 — stamps 아래라 목록을 무효화하면 같이 새로 읽는다 */
+    stampById: (stampId: string) => ['passport', 'stamps', 'detail', stampId] as const,
     myStamp: (siteId: string) => ['passport', 'stamp', siteId] as const,
     siteNotes: (siteId: string) => ['passport', 'site-notes', siteId] as const,
     dioceseProgress: ['passport', 'diocese-progress'] as const,

@@ -157,6 +157,14 @@ function RecordItem({ stamp }: { stamp: StampedSite }) {
               ? `${t('recordsVisitedOn')} · ${formatDate(stamp.visitedOn, locale)}`
               : `${t('recordsRecordedOn')} · ${formatDate(stamp.visitedAt, locale)}`}
           </p>
+          {!editing && (
+            <Link
+              to={paths.recordDetail(stamp.stampId)}
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-brand-blue"
+            >
+              {t('recordsViewDetail')}
+            </Link>
+          )}
         </div>
         {!editing && (
           <div className="flex shrink-0 gap-1">
