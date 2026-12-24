@@ -16,8 +16,10 @@ const ROSE = { y: 16.1, r: 0.5 };
 const DOOR = { w: 3.4, h: 6.0 };
 const BELFRY = { dx: 1.25, w: 1.4, h: 5.0, y: 23.2 };
 
-const SCENES = { clock: 0, embers: 6, warm: 14, outline: 22, glass: 30, swirl: 42, end: 48 };
-const CYCLE = 58; // 48초 상영 + 10초 쉼
+const SCENES = { clock: 0, embers: 6, warm: 14, outline: 22, glass: 30, swirl: 40, nativity: 46, finale: 54, end: 62 };
+const CYCLE = 72; // 62초 상영 + 10초 쉼
+/** 가운데 큰 창에 띄울 글(없으면 null). 행사 안내·표장은 사장님 결정 전이라 비워 둔다 — 자리만 만들어 두었다 */
+const CENTER_TEXT: string | null = null;
 
 const ease = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 const seg = (p: number, a: number, b: number) => ease((p - a) / (b - a));
@@ -138,15 +140,70 @@ export function createFacade(low: boolean): Facade {
     g.restore();
   }
 
+  function angel(cx: number, cy: number, k: number, flip: number) {
+    // 날개 두 장(타원) + 옷자락(삼각) + 머리(원) — 금빛 실루엣
+    g.save(); g.translate(X(cx), Y(cy)); g.scale(flip * k, k);
+    g.fillStyle = 'rgba(255,214,120,0.85)';
+    for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * S(0.75), -S(0.2), S(0.7), S(0.28), sx * -0.7, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); g.moveTo(0, -S(0.4)); g.lineTo(-S(0.45), S(1.2)); g.lineTo(S(0.45), S(1.2)); g.closePath(); g.fill();
+    g.beginPath(); g.arc(0, -S(0.65), S(0.26), 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function kneeler(cx: number, cy: number, dir: number) {
+    // 몸을 숙여 경배하는 사람 — 머리 + 굽은 등 + 팔 한 줄
+    g.save(); g.translate(X(cx), Y(cy)); g.scale(dir, 1);
+    g.fillStyle = 'rgba(255,225,160,0.8)'; g.strokeStyle = 'rgba(255,225,160,0.8)'; g.lineWidth = S(0.18); g.lineCap = 'round';
+    g.beginPath(); g.arc(S(0.5), -S(0.95), S(0.22), 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(-S(0.5), 0); g.quadraticCurveTo(-S(0.4), -S(0.9), S(0.4), -S(0.7)); g.lineTo(S(0.15), 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(S(0.35), -S(0.6)); g.lineTo(S(0.95), -S(0.3)); g.stroke();
+    g.restore();
+  }
+  function star(cx: number, cy: number, r: number, spin: number) {
+    g.beginPath();
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2 + spin, rr = k % 2 ? r * 0.28 : r * (k % 4 === 0 ? 1 : 0.62); g.lineTo(X(cx) + Math.cos(a) * S(rr), Y(cy) + Math.sin(a) * S(rr)); }
+    g.closePath(); g.fill();
+  }
+  function nativity(a: number, u: number) {
+    g.save(); g.globalAlpha = a;
+    // 별에서 내려오는 빛줄기
+    const bx = 0, by = 23.5, grad = g.createLinearGradient(0, Y(by), 0, Y(3));
+    grad.addColorStop(0, 'rgba(255,230,150,0.55)'); grad.addColorStop(1, 'rgba(255,200,90,0)');
+    g.fillStyle = grad; g.beginPath(); g.moveTo(X(bx - 0.3), Y(by)); g.lineTo(X(bx + 0.3), Y(by)); g.lineTo(X(bx + 3.2), Y(3)); g.lineTo(X(bx - 3.2), Y(3)); g.closePath(); g.fill();
+    g.shadowColor = '#ffd36a'; g.shadowBlur = S(0.6); g.fillStyle = '#fff1b8';
+    star(bx, by, 1.5 + 0.12 * Math.sin(u * 3), u * 0.15);
+    g.shadowBlur = 0;
+    const rise = ease(u / 3);
+    for (const [x, y, k, f] of [[-3.4, 19.6, 1, 1], [3.4, 19.6, 1, -1], [-2.7, 27.6, 0.9, 1], [2.7, 27.6, 0.9, -1]] as const) angel(x, y + (1 - rise) * -1.0 + 0.15 * Math.sin(u * 1.8 + x), k, f);
+    kneeler(-4.4, 2.3, 1); kneeler(4.4, 2.3, -1);
+    g.restore();
+  }
+  function finale(a: number, u: number, fadeOut: number) {
+    g.save(); g.globalAlpha = a * fadeOut; g.fillStyle = '#ffd36a'; g.shadowColor = '#ffb840'; g.shadowBlur = S(0.2);
+    // 윤곽선을 따라 반짝이는 금빛 점(큰 창·작은 창 둘레)
+    const pts: [number, number][] = [];
+    for (const [cx, y0, w, h] of [[0, BIG.y, BIG.w, BIG.h], [-SMALL.dx, SMALL.y, SMALL.w, SMALL.h], [SMALL.dx, SMALL.y, SMALL.w, SMALL.h], [0, 0, DOOR.w, DOOR.h]] as const) {
+      for (let k = 0; k <= 14; k++) { const v = k / 14; pts.push([cx - w / 2, y0 + v * h * 0.7], [cx + w / 2, y0 + v * h * 0.7]); }
+    }
+    pts.forEach(([x, y], i) => { const tw = 0.4 + 0.6 * Math.max(0, Math.sin(u * 3 + i * 1.7)); g.globalAlpha = a * fadeOut * tw; g.beginPath(); g.arc(X(x), Y(y), Math.max(0.8, S(0.07)), 0, Math.PI * 2); g.fill(); });
+    // 가운데 큰 창만 붉은·금빛으로 은은하게
+    g.globalAlpha = a * fadeOut * 0.55; g.shadowBlur = 0;
+    const cy = BIG.y + BIG.h * 0.45, gr = g.createRadialGradient(X(0), Y(cy), 0, X(0), Y(cy), S(2.8));
+    gr.addColorStop(0, 'rgba(255,170,70,0.85)'); gr.addColorStop(0.6, 'rgba(210,50,40,0.5)'); gr.addColorStop(1, 'rgba(120,20,20,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (CENTER_TEXT) { g.globalAlpha = a * fadeOut; g.fillStyle = '#fff'; g.font = `${S(0.55)}px sans-serif`; g.textAlign = 'center'; g.fillText(CENTER_TEXT, X(0), Y(cy)); }
+    g.restore();
+  }
+
   function draw(tt: number) {
     const p = tt % CYCLE;
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     if (p >= SCENES.end) return false;
-    const fadeEnd = 1 - seg(p, 46, 48);
+    const fadeEnd = 1 - seg(p, SCENES.end - 3, SCENES.end);
+    const fadeA = fadeEnd * (1 - seg(p, SCENES.finale, SCENES.finale + 1.5)); // 마무리에서는 벽이 다시 어두워진다
 
     // 1) 시계 자리의 하얀 빛
-    const c = seg(p, 0, 3) * fadeEnd;
+    const c = seg(p, 0, 3) * fadeA;
     glow(CLOCK.x, CLOCK.y, 5.5 + 1.5 * Math.sin(p * 2), `rgba(255,252,240,${0.85 * c})`, 'rgba(255,250,230,0)');
     g.strokeStyle = `rgba(255,255,255,${c})`; g.lineWidth = S(0.2);
     g.beginPath(); g.arc(X(CLOCK.x), Y(CLOCK.y), S(CLOCK.r), 0, Math.PI * 2); g.stroke();
@@ -160,7 +217,7 @@ export function createFacade(low: boolean): Facade {
         const x = CLOCK.x + e.dx + e.vx * age + Math.sin(age * 2 + e.b) * 0.3;
         const y = CLOCK.y - 0.5 * 2.2 * age * age - e.vy * age * 0.6;
         if (y < PY0) continue;
-        const a = (1 - age / 6) * 0.95 * fadeEnd;
+        const a = (1 - age / 6) * 0.95 * fadeA;
         g.fillStyle = `rgba(255,${190 + (e.b * 6) % 50 | 0},90,${a})`;
         g.beginPath(); g.arc(X(x), Y(y), Math.max(0.8, S(e.r)), 0, Math.PI * 2); g.fill();
       }
@@ -172,23 +229,31 @@ export function createFacade(low: boolean): Facade {
     if (w > 0) {
       const top = PY0 + w * PH;
       const gr = g.createLinearGradient(0, Y(PY0), 0, Y(top));
-      gr.addColorStop(0, `rgba(255,150,40,${0.75 * fadeEnd})`); gr.addColorStop(0.7, `rgba(255,190,70,${0.45 * fadeEnd})`); gr.addColorStop(1, 'rgba(255,200,90,0)');
+      gr.addColorStop(0, `rgba(255,150,40,${0.75 * fadeA})`); gr.addColorStop(0.7, `rgba(255,190,70,${0.45 * fadeA})`); gr.addColorStop(1, 'rgba(255,200,90,0)');
       g.fillStyle = gr; g.fillRect(0, Y(top), W, Y(PY0) - Y(top));
       // 정문 아치 안쪽이 먼저 환하게
-      glow(0, 3.0, 4.2, `rgba(255,200,110,${0.7 * fadeEnd * Math.min(1, w * 2)})`, 'rgba(255,140,40,0)');
+      glow(0, 3.0, 4.2, `rgba(255,200,110,${0.7 * fadeA * Math.min(1, w * 2)})`, 'rgba(255,140,40,0)');
     }
 
     // 4) 금빛 윤곽선(이후 계속 남는다)
     const o = seg(p, SCENES.outline, SCENES.outline + 6);
-    if (o > 0) outlines(o, fadeEnd);
+    if (o > 0) outlines(o, fadeA);
 
     // 5) 스테인드글라스
     const gl = seg(p, SCENES.glass, SCENES.glass + 3) * (1 - seg(p, SCENES.swirl - 1, SCENES.swirl + 1));
     if (gl > 0) glass(gl * 0.8 * fadeEnd, tt);
 
     // 6) 붉은·푸른 물결
-    const sw = seg(p, SCENES.swirl, SCENES.swirl + 1.5);
+    const sw = seg(p, SCENES.swirl, SCENES.swirl + 1.5) * (1 - seg(p, SCENES.nativity - 1.5, SCENES.nativity));
     if (sw > 0) { swirl(sw * 0.75 * fadeEnd, tt); outlines(1, fadeEnd); }
+
+    // 7) 성탄 장면 — 천사·별·경배 실루엣(단순한 모양을 직접 그렸다)
+    const nv = seg(p, SCENES.nativity, SCENES.nativity + 2) * (1 - seg(p, SCENES.finale - 1, SCENES.finale + 1));
+    if (nv > 0) { nativity(nv * fadeEnd, p - SCENES.nativity); outlines(1, nv * fadeEnd); }
+
+    // 8) 마무리 — 어두워지며 윤곽선을 따라 금빛 점이 반짝이고, 가운데 큰 창만 은은히 남는다
+    const fn = seg(p, SCENES.finale, SCENES.finale + 1.5);
+    if (fn > 0) finale(fn * fadeEnd, p - SCENES.finale, 1 - seg(p, SCENES.end - 3, SCENES.end));
 
     // 가장자리는 부드럽게 — 판 모양이 드러나지 않게
     g.globalCompositeOperation = 'destination-out';
