@@ -275,6 +275,14 @@ export const DICTIONARY = {
     pt: 'Não foi possível salvar. Tente de novo.',
     it: 'Impossibile salvare. Riprova.',
   },
+  recordsLoadFailed: {
+    ko: '기록을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+    en: 'Could not load your records. Check your connection and try again.',
+    es: 'No se pudieron cargar tus registros. Revisa tu conexión e inténtalo de nuevo.',
+    fr: 'Impossible de charger vos enregistrements. Vérifiez votre connexion et réessayez.',
+    pt: 'Não foi possível carregar seus registros. Verifique a conexão e tente de novo.',
+    it: 'Impossibile caricare i tuoi registri. Controlla la connessione e riprova.',
+  },
   recordsVisitDateUnavailable: {
     ko: '방문일 칸은 DB 마이그레이션(20260914130000) 적용 뒤에 열립니다. 지금은 기록한 날만 표시돼요.',
     en: 'The visit-date field opens after the database migration (20260914130000) is applied. Only the recorded date is shown for now.',
