@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
 import { createGift, fetchGift } from '@/features/christmas-card/gift.repository';
 import { useSearchParams } from 'react-router-dom';
@@ -39,6 +39,50 @@ export default function ChristmasCardPage() {
   const full = !!received;
   const { t, start, skip, end } = useShow(full);
   const started = t >= 0;
+  // 배경음악(2026-12-24): 연주만 있는 캐럴. 폰은 자동 재생을 막으니 첫 터치(별 누르기)에서 시작하고, 켬/끔은 기기에 기억한다
+  const bgm = useRef<HTMLAudioElement | null>(null);
+  const [musicOn, setMusicOn] = useState(() => {
+    try {
+      return localStorage.getItem('vhk.xmas-music') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const playMusic = () => {
+    try {
+      if (!bgm.current) {
+        const a = new Audio('/audio/xmas-bells.m4a');
+        a.loop = true;
+        a.volume = 0.3;
+        bgm.current = a;
+      }
+      void bgm.current.play().catch(() => undefined);
+    } catch {
+      /* 소리를 못 켜도 카드는 그대로 */
+    }
+  };
+  useEffect(
+    () => () => {
+      bgm.current?.pause();
+      bgm.current = null;
+    },
+    [],
+  );
+  const begin = () => {
+    if (musicOn) playMusic();
+    start();
+  };
+  const toggleMusic = () => {
+    const next = !musicOn;
+    setMusicOn(next);
+    try {
+      localStorage.setItem('vhk.xmas-music', next ? '1' : '0');
+    } catch {
+      /* 무시 */
+    }
+    if (next) playMusic();
+    else bgm.current?.pause();
+  };
   const lit = t >= T_LIGHT;
   const finished = t >= end;
   const [replyName, setReplyName] = useState('');
@@ -112,6 +156,15 @@ export default function ChristmasCardPage() {
           />
         ))}
       </div>
+      <button
+        type="button"
+        className="musicbtn"
+        onClick={toggleMusic}
+        aria-pressed={musicOn}
+        aria-label={musicOn ? '배경음악 끄기' : '배경음악 켜기'}
+      >
+        {musicOn ? '🔔 소리 켬' : '🔕 소리 끔'}
+      </button>
       <p className="eyebrow">VISIT HOLY KOREA · 성탄</p>
       <h1>
         {received
@@ -127,7 +180,7 @@ export default function ChristmasCardPage() {
         full={full}
         name={name}
         hasGift={full}
-        onStar={start}
+        onStar={begin}
         prayer={received}
       />
       {started && !finished && (
@@ -274,6 +327,7 @@ const CSS = `
 .xmas .scene{width:calc(100% + 32px);max-width:460px;height:auto;max-height:calc(100dvh - 120px);margin:0 -16px 0}
 .xmas .star{cursor:pointer;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .xmas .star path{filter:drop-shadow(0 0 8px #ffe27a)}
+.xmas .musicbtn{position:fixed;bottom:14px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
 .xmas .skip{position:absolute;top:70px;right:14px;flex:none!important;width:auto!important;height:34px!important;padding:0 12px;font-size:13px!important;z-index:3;background:#0d1836!important;color:#fff!important;border:1px solid #e8c86a!important}
 .xmas .tapcue{animation:bob 1.3s ease-in-out infinite}
 .xmas .halo{animation:pulse 2.4s ease-in-out infinite}
