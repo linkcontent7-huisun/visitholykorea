@@ -27,6 +27,9 @@ import {
   robotsTxt,
   routeMeta,
   siteMeta,
+  enSiteMeta,
+  siteAlternates,
+  type SeoSiteTranslation,
   sitemapXml,
   SITE_ORIGIN,
   toolPageMeta,
@@ -136,8 +139,35 @@ async function main() {
     'pilgrimage_routes?select=slug,title,subtitle,description&order=sort_order',
   );
 
+  // 영어 번역 — 번역이 없는 성지는 영어 페이지·hreflang 을 만들지 않는다
+  const enRows = await fetchRows<{
+    site_id: string;
+    name: string;
+    description: string | null;
+    address_romanized: string | null;
+    translation_status: string;
+  }>(
+    'holy_site_translations?select=site_id,name,description,address_romanized,translation_status&language=eq.en&limit=2000',
+  );
+  const en = new Map<string, SeoSiteTranslation>(
+    enRows
+      .filter((r) => r.name?.trim() && r.description?.trim())
+      .map((r) => [
+        r.site_id,
+        {
+          siteId: r.site_id,
+          name: r.name,
+          description: r.description,
+          addressRomanized: r.address_romanized,
+          status: r.translation_status,
+        },
+      ]),
+  );
+  const enSites = sites.filter((s) => en.has(s.id));
+
   for (const meta of [
-    ...sites.map(siteMeta),
+    ...sites.map((s) => siteMeta(s, en.has(s.id))),
+    ...enSites.map((s) => enSiteMeta(s, en.get(s.id)!)),
     ...routes.map(routeMeta),
     guideMeta(),
     ...REGIONS.map((r) => regionMeta(r, sites)),
@@ -160,13 +190,23 @@ async function main() {
     ...REGIONS.map((r) => `/region/${r}`),
     ...routes.map((r) => `/routes/${r.slug}`),
     ...sites.map((s) => `/sites/${s.id}`),
+    ...enSites.map((s) => `/en/sites/${s.id}`),
     // 세례명 카드(468개)는 sitemap 에서 뺐다(2026-12-20 사장님 승낙) — 성지 213곳이 신호의 대부분이 되게.
     // 카드 페이지 HTML 은 그대로 있어 공유 링크 미리보기는 계속 된다.
   ];
   // 모든 주소에 같은 «빌드한 날»을 단다 — 주소별 실제 수정일은 아니다
-  write('sitemap.xml', sitemapXml(paths, new Date().toISOString().slice(0, 10)));
+  const alternates = Object.fromEntries(
+    enSites.flatMap((s) => {
+      const alts = siteAlternates(s.id);
+      return [
+        [`/sites/${s.id}`, alts],
+        [`/en/sites/${s.id}`, alts],
+      ];
+    }),
+  );
+  write('sitemap.xml', sitemapXml(paths, new Date().toISOString().slice(0, 10), alternates));
   console.log(
-    `[seo] 성지 ${sites.length}곳 · 코스 ${routes.length}개 HTML, sitemap ${paths.length}개 주소`,
+    `[seo] 성지 ${sites.length}곳(영어 ${enSites.length}곳) · 코스 ${routes.length}개 HTML, sitemap ${paths.length}개 주소`,
   );
 }
 
