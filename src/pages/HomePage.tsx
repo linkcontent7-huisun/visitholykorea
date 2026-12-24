@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Droplets, Footprints } from 'lucide-react';
+import { Footprints } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
@@ -8,7 +8,7 @@ import { useSession } from '@/features/auth/hooks/use-session';
 import { authErrorMessage } from '@/features/auth/lib/auth-error-message';
 import { BaptismCardSheet } from '@/features/baptism-card/components/BaptismCardSheet';
 import { DailyQuizPopup } from '@/features/quiz/components/DailyQuizPopup';
-import { ShrineNewsEntry } from '@/features/shrine-news/components/ShrineNewsEntry';
+import { HomeFeatureCards } from '@/features/home/components/HomeFeatureCards';
 import { ShrineNewsPopup } from '@/features/shrine-news/components/ShrineNewsPopup';
 import { useShrineNews } from '@/features/shrine-news/hooks/use-shrine-news';
 import { claimTodaysNewsPopup, pickNewsCards } from '@/features/shrine-news/lib/news-pick';
@@ -229,62 +229,37 @@ export default function HomePage() {
         {/* 3D 가상 순례(2026-11-09 F1, 사장님 지시) — 첫 화면에서 「3D 로 성지 안에 들어갈 수 있다」가
             보이도록 입구 맨 위에 둔다. 2027 WYD 해외 순례자가 귀국 뒤에도 다시 들어올 자리. */}
         <HomeQuickLinks onOpenAi={() => setAiOpen(true)} />
-        {/* 세례명 카드(10/28) · 퀴즈 다시 열기(팝업은 하루 한 번이라 언제든 들어올 입구) —
-            11/7 사장님 지시로 한 줄 두 칸에. 둘을 색으로 가른다: 세례명 보라, 퀴즈 짙은 녹색.
-            PC 는 좌우 반반(격자라 두 칸 높이가 자동으로 같아짐), 휴대폰은 위 줄처럼 위아래로. */}
-        {/* 오늘의 성지 소식 — 팝업을 닫은 뒤 다시 여는 입구(사장님 2026-12-14, 안 A) */}
-        {hasNews && (
-          <ShrineNewsEntry
-            newsCount={newsCards.news.length}
-            scheduleCount={newsCards.schedule.length}
-            headlines={newsCards.news.map((n) => n.title)}
-            onOpen={() => setNewsOpen(true)}
-          />
-        )}
-        <div className="mt-2.5 grid gap-2.5 lg:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setBaptismOpen(true)}
-            id="entry-baptism-card"
-            className="flex w-full items-center gap-4 rounded-xl bg-[#5b3a8e] px-4 py-4 text-left text-white shadow-md transition-transform active:scale-[0.99]"
-          >
-            <span
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/15"
-              aria-hidden
-            >
-              <Droplets size={28} aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-xl leading-tight">
-                {t('baptismCardEntryTitle')}
-              </span>
-              <span className="mt-1 block text-sm text-white/90">{t('baptismCardEntrySub')}</span>
-            </span>
-            <ChevronRight size={22} aria-hidden className="shrink-0" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setQuizOpen(true)}
-            id="entry-quiz"
-            className="flex w-full items-center gap-4 rounded-xl bg-[#1e4d3b] px-4 py-4 text-left text-white shadow-md transition-transform active:scale-[0.99]"
-          >
-            {/* 비둘기 그림은 남색 선이라 녹색 위에선 안 보인다 — 밝은 바탕 칸에 넣는다 */}
-            <span
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#f4f3ef]"
-              aria-hidden
-            >
-              <img src="/brand/dove.png" alt="" aria-hidden className="h-10 w-auto" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-[#f2c48d]">{t('quizCoverKicker')}</span>
-              <span className="mt-0.5 block font-display text-xl leading-tight">
-                {t('quizPopupTitle')}
-              </span>
-              <span className="mt-1 block text-sm text-white/90">{t('quizEntrySub')}</span>
-            </span>
-            <ChevronRight size={22} aria-hidden className="shrink-0" />
-          </button>
-        </div>
+        {/* 소식 · 세례명 · 퀴즈 세 입구 — 같은 크기 사진 카드 3장(사장님 2026-12-24, 메타 홈 참고) */}
+        <HomeFeatureCards
+          cards={[
+            ...(hasNews
+              ? [
+                  {
+                    id: 'entry-shrine-news',
+                    photo: '/images/hero/myeongdong-nave-800.jpg',
+                    title: t('homeNewsCardTitle'),
+                    badge:
+                      newsCards.news.length > 0
+                        ? fillPlaceholders(t('homeNewsCardBadge'), { count: newsCards.news.length })
+                        : undefined,
+                    onOpen: () => setNewsOpen(true),
+                  },
+                ]
+              : []),
+            {
+              id: 'entry-baptism-card',
+              photo: '/images/hero/daeheung-nave-800.jpg',
+              title: t('baptismCardEntryTitle'),
+              onOpen: () => setBaptismOpen(true),
+            },
+            {
+              id: 'entry-quiz',
+              photo: '/images/hero/haemi-stone-800.jpg',
+              title: t('quizPopupTitle'),
+              onOpen: () => setQuizOpen(true),
+            },
+          ]}
+        />
       </PageContainer>
 
       {/* 3. 처음 방문하기 좋은 성지 — 모바일은 가로 슬라이드(2026-09-19, 2×2 격자에서 바꿈).
