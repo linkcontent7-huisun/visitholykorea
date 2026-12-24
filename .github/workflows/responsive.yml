@@ -1,0 +1,32 @@
+name: Responsive
+
+on:
+  pull_request:
+
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npx vite build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+      - name: 검사 도구 설치 (package.json 은 바꾸지 않음)
+        run: npm i --no-save puppeteer-core
+      - name: 5개 폭 가로 넘침 검사
+        run: |
+          npx vite preview --port 4173 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          CHROME=$(which google-chrome) node scripts/ops/responsive-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: responsive-screens
+          path: responsive-out
