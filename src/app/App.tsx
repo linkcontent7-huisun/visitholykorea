@@ -4,6 +4,10 @@ import { TranslationsPrefetch } from './providers/TranslationsPrefetch';
 import { FirstVisitLanguageDialog } from '@/shared/i18n/FirstVisitLanguageDialog';
 import { AppProviders } from './providers/AppProviders';
 import { router } from './routes/router';
+import { markSharedEntryOnLoad } from '@/shared/lib/shared-entry';
+
+// 공유 링크로 시작한 탭이면 표시 — 언어 선택·소식·퀴즈 창을 띄우지 않는다
+markSharedEntryOnLoad();
 
 export function App() {
   return (
