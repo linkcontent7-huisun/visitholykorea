@@ -9,6 +9,7 @@ import {
   signInWithOAuth,
   signUpWithEmail,
 } from '@/features/auth/api/auth';
+import { SIGNUP_BENEFITS } from '@/features/auth/lib/signup-benefits';
 import { HAS_ANY_SOCIAL, isSocialEnabled } from '@/features/auth/lib/providers';
 import { BackButton } from '@/shared/components/ui/BackButton';
 import { Button } from '@/shared/components/ui/Button';
@@ -166,6 +167,18 @@ export default function LoginPage() {
           <p className="whitespace-pre-line text-base leading-relaxed text-app-text-muted">
             {isLogin ? t('loginWelcomeBackSub') : t('signupSub')}
           </p>
+          {!isLogin && (
+            <ul className="mt-4 space-y-1.5 text-base text-app-text">
+              {SIGNUP_BENEFITS[language].map((line) => (
+                <li key={line} className="flex gap-2">
+                  <span aria-hidden className="text-brand-blue">
+                    ✓
+                  </span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* 오류는 alert(즉시 읽음), 안내는 status(차례 기다림) — 오류를 polite 로 두면 스크린리더가 놓친다 */}
@@ -259,6 +272,12 @@ export default function LoginPage() {
                     </svg>
                   </button>
                 )}
+              </div>
+              {/* 아이콘만으로는 외국인이 «어느 단추가 구글인지» 모른다 — 단추 아래 이름을 적는다(2026-12-25) */}
+              <div className="mt-2 flex items-start justify-center gap-5 text-xs font-bold text-app-text-muted">
+                {isSocialEnabled('naver') && <span className="w-14 text-center">Naver</span>}
+                {isSocialEnabled('kakao') && <span className="w-14 text-center">Kakao</span>}
+                {isSocialEnabled('google') && <span className="w-14 text-center">Google</span>}
               </div>
             </>
           )}
