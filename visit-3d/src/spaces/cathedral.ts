@@ -674,10 +674,7 @@ export function buildCathedral(M: Mats, site?: SiteData | null, opts: { light?: 
     kit.add(cyl(0.06, 0.09, 3.6, 8), M.iron, { parent: outdoor, pos: [x, 1.8, z], collide: true, dynamic: true });
     kit.add(new THREE.SphereGeometry(0.2, 12, 8), M.lampGlow, { parent: outdoor, pos: [x, 3.75, z], dynamic: true, shadow: false });
   }
-  for (const x of [-9, 9].filter((x) => free(x, 16, 1.4))) {
-    kit.add(box(2.2, 0.08, 0.5), M.wood, { parent: outdoor, pos: [x, 0.45, 16], collide: true, dynamic: true });
-    kit.add(box(2.2, 0.45, 0.06), M.wood, { parent: outdoor, pos: [x, 0.75, 16.25], dynamic: true });
-  }
+  // 앞마당 벤치 두 개(x=±9, z=16)는 꽃밭(x=±11, 폭 3.2) 가장자리에 걸쳐 꽃 위에 놓여 보여 지웠다(2026-12-24 사장님)
 
   floorPlate(kit, M, reg, v3(5.0, 0.02, 14.0), Math.PI * 0.08, '이 공간에 대하여',
     placed
