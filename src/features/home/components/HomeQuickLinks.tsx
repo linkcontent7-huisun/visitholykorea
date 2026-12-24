@@ -33,7 +33,7 @@ export function HomeQuickLinks({ onOpenAi }: { onOpenAi: () => void }) {
             <span className={icon} aria-hidden>
               <MichaelIcon size={20} />
             </span>
-            {t('aiGuideNavLabel')}
+            {t('aiGuideQuickLabel')}
           </button>
         </li>
         <li className="flex">
