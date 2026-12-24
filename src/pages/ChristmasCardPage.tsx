@@ -39,7 +39,7 @@ export default function ChristmasCardPage() {
   const full = !!received;
   const { t, start, skip, end } = useShow(full);
   const started = t >= 0;
-  // 배경음악(2026-12-24): 연주만 있는 캐럴. 폰은 자동 재생을 막으니 첫 터치(별 누르기)에서 시작하고, 켬/끔은 기기에 기억한다
+  // 배경음악(2026-12-24): 연주만 있는 «고요한 밤». 폰은 자동 재생을 막으니 첫 터치(별 누르기)에서 시작하고, 켬/끔은 기기에 기억한다
   const bgm = useRef<HTMLAudioElement | null>(null);
   const [musicOn, setMusicOn] = useState(() => {
     try {
