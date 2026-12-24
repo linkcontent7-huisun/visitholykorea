@@ -30,7 +30,6 @@ import {
 } from '@/features/sites/hooks/use-sites';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { Reveal } from '@/shared/components/ui/Reveal';
-import { ScrollHintRow } from '@/shared/components/ui/ScrollHintRow';
 import { SectionHeading } from '@/shared/components/ui/SectionHeading';
 import { OFFICIAL_LINKS } from '@/shared/config/official-links';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
@@ -293,21 +292,25 @@ export default function HomePage() {
           (2026-09-19 실측). 카드 폭을 180px 로 넓혀 가로로 넘기면 대부분 한 줄에 다 들어간다.
           md 부터는 화면이 넓어 그대로 격자로 4장을 편다. */}
       <PageContainer className="pt-8 lg:pt-12">
-        <SectionHeading title={t('homeFirstVisitTitle')} />
-        <ScrollHintRow className="-mx-3 flex gap-3 px-3 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 lg:gap-5">
+        <SectionHeading
+          title={t('homeFirstVisitTitle')}
+          action={{ to: paths.search, label: t('seeAll') }}
+        />
+        {/* 폰은 2열에 2개만(사장님 2026-12-24), 나머지는 «모두 보기». md 부터는 예전처럼 4장 격자 */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-5">
           {firstVisit.length > 0
             ? firstVisit.map((site, i) => (
-                <Reveal key={site.id} index={i} className="w-[180px] shrink-0 md:w-auto">
+                <Reveal key={site.id} index={i} className={i >= 2 ? 'hidden md:block' : undefined}>
                   <SiteGridCard site={site} />
                 </Reveal>
               ))
             : [1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className="aspect-[4/3] w-[180px] shrink-0 animate-pulse rounded-lg bg-app-panel md:w-auto"
+                  className={`aspect-[4/3] animate-pulse rounded-lg bg-app-panel ${i > 2 ? 'hidden md:block' : ''}`}
                 />
               ))}
-        </ScrollHintRow>
+        </div>
       </PageContainer>
 
       {/* 3.5 순례 코스 — 오늘 방문하기 좋은 성지 아래, 「모두 보기」 링크 포함(사장님 지적, 2026-09-18) */}
@@ -317,9 +320,14 @@ export default function HomePage() {
             title={t('routesTitle')}
             action={{ to: paths.routes, label: t('seeAll') }}
           />
-          <div className="no-scrollbar -mx-3 flex gap-4 overflow-x-auto px-3 lg:-mx-5 lg:px-5">
+          {/* 폰은 2열에 2개만(사장님 2026-12-24), md 부터는 예전처럼 옆으로 넘기는 6장 */}
+          <div className="grid grid-cols-2 gap-3 md:no-scrollbar md:-mx-3 md:flex md:gap-4 md:overflow-x-auto md:px-3 lg:-mx-5 lg:px-5">
             {routes.slice(0, 6).map((route, i) => (
-              <Reveal key={route.id} index={i} className="w-64 flex-shrink-0">
+              <Reveal
+                key={route.id}
+                index={i}
+                className={`md:w-64 md:flex-shrink-0 ${i >= 2 ? 'hidden md:block' : ''}`}
+              >
                 <Link
                   to={paths.routeDetail(route.slug)}
                   className="group block h-full rounded-lg border border-app-border bg-white p-5 text-left transition-colors hover:border-brand-blue"

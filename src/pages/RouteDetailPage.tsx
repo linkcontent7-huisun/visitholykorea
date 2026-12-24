@@ -8,6 +8,7 @@ import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { RouteStopsMap } from '@/features/routes/components/RouteStopsMap';
 import { SiteThumbnail } from '@/features/sites/components/SiteThumbnail';
 import {
   usePilgrimageRoute,
@@ -89,6 +90,20 @@ export default function RouteDetailPage() {
           )}
           {base.durationText && <span>{base.durationText}</span>}
         </p>
+      )}
+
+      {/* 순서대로 번호 마커 + 선으로 이은 지도(사장님 2026-12-24) */}
+      {stops.length > 0 && (
+        <div className="mt-4">
+          <RouteStopsMap
+            stops={stops.map((s) => ({
+              id: s.site.id,
+              name: s.site.name,
+              lat: s.site.coordinates.lat,
+              lng: s.site.coordinates.lng,
+            }))}
+          />
+        </div>
       )}
 
       {/* 성지 표에 없는 곳까지 포함한 «지나는 곳» — 경유지 성지가 따로 없는 순례길에서만 보인다 */}
