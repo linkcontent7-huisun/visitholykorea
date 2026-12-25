@@ -11,7 +11,7 @@
   for (const d of sp.doors) { d.open = false; d.t = 0; }
   const out = { stations: st, center: [cx, cz], doors: sp.doors.length, runs: 0, tunnels: [] };
   const targets = [[cx, cz], ...inner.map((s) => [s.pos.x, s.pos.z])];
-  for (const dt of [0.016, 0.05, 0.1]) for (const run of [false, true]) for (let a = 0; a < 360; a += 6) for (const R0 of [34, 46]) {
+  for (const dt of (globalThis.__DTS || [0.016, 0.05, 0.1])) for (const run of [false, true]) for (let a = (globalThis.__A0 || 0); a < (globalThis.__A1 || 360); a += 6) for (const R0 of [34, 46]) {
     const sx = cx + Math.sin(a * Math.PI / 180) * R0, sz = cz + Math.cos(a * Math.PI / 180) * R0;
     const gy = ground(sx, sz); if (gy === null) continue;
     const [tx, tz] = targets[(a / 6) % targets.length];
