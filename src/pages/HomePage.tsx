@@ -7,6 +7,7 @@ import { AiGuideSheet } from '@/features/ai-guide/components/AiGuideSheet';
 import { useSession } from '@/features/auth/hooks/use-session';
 import { authErrorMessage } from '@/features/auth/lib/auth-error-message';
 import { BaptismCardSheet } from '@/features/baptism-card/components/BaptismCardSheet';
+import { isSharedEntrySession } from '@/shared/lib/shared-entry';
 import { DailyQuizPopup } from '@/features/quiz/components/DailyQuizPopup';
 import { HomeFeatureCards } from '@/features/home/components/HomeFeatureCards';
 import { ShrineNewsPopup } from '@/features/shrine-news/components/ShrineNewsPopup';
@@ -76,6 +77,8 @@ export default function HomePage() {
     // 첫 방문 언어 창이 떠 있으면 기다린다 — 두 창이 같이 뜨면 서로를 inert 로 잠가 휴대폰에서
     // 아무것도 안 눌렸다(2026-12-11 QA 재검증, 차단급). 언어를 고른 뒤에 퀴즈가 뜬다.
     if (needsLanguageChoice) return;
+    // 공유 링크로 들어온 탭에는 퀴즈를 띄우지 않는다(오늘 팝업도 소비하지 않음)
+    if (isSharedEntrySession()) return;
     // 개발 모드(StrictMode)는 효과를 두 번 돌려 두 번째엔 「이미 띄움」으로 보이므로 ref 로 한 번만 확인한다.
     if (quizChecked.current) return;
     quizChecked.current = true;
@@ -100,6 +103,7 @@ export default function HomePage() {
     newsChecked.current = true;
     if (
       hasNews &&
+      !isSharedEntrySession() &&
       !searchParams.has('ai') &&
       !searchParams.has('auth_error') &&
       claimTodaysNewsPopup()
