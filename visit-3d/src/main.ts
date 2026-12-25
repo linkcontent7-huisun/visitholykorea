@@ -237,6 +237,16 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12 });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     gtao.blendIntensity = 0.85;
+    // 초 불빛 뒤 검은 사각형 고침(2026-12-25): 앰비언트 오클루전은 장면을 깊이·법선으로 다시 그리는데, 빛 번짐 스프라이트(초 불꽃 후광 등)도
+    // 불투명 사각형으로 그려져 뒤가 어두워졌다. 점·선처럼 스프라이트도 그 계산에서 뺀다(화면에 그리는 것은 그대로).
+    {
+      const g = gtao as unknown as { _overrideVisibility: () => void; _visibilityCache: THREE.Object3D[]; scene: THREE.Scene };
+      const orig = g._overrideVisibility.bind(g);
+      g._overrideVisibility = () => {
+        orig();
+        g.scene.traverse((o) => { if ((o as THREE.Sprite).isSprite && o.visible) { o.visible = false; g._visibilityCache.push(o); } });
+      };
+    }
     composer.addPass(gtao);
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.55, 0.86);
     composer.addPass(bloom);

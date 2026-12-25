@@ -49,21 +49,11 @@ export function buildChapel(M: Mats): SpaceBuild {
   kit.root.add(light);
   kit.root.add(new THREE.HemisphereLight(0xfff0d8, 0x2c2620, 0.55));
 
-  // 입구: 계단(위 = +Z 벽 쪽, 위로 올라간다)과 유리문. 벽 쪽 문은 «성당 앞마당으로» 되돌아가는 곳
+  // 입구: 계단(위 = +Z 벽 쪽, 위로 올라간다). 유리문은 없다(2026-12-25 사장님: 원래 유리문 없는 곳). 벽 쪽 문은 «성당 앞마당으로» 되돌아가는 곳
   for (let i = 0; i < 3; i++) kit.add(box(2.6, 0.12 * (i + 1), 0.36), M.stone, { pos: [0, 0.06 * (i + 1), HZ - 0.18 - i * 0.36], noCollide: true, shadow: false });  // 장식 계단: 막지 않는다(밟고 지나가는 것은 문뿐)
   const doorPos = v3(0, 1.4, HZ - 0.05);
   const doorMesh = kit.add(box(1.7, 2.8, 0.1), M.woodDark, { pos: [doorPos.x, doorPos.y, doorPos.z], dynamic: true });
   reg.add(doorMesh, { kind: 'portal', id: 'to-cathedral', title: '대성당 앞마당으로', body: '계단을 올라 성당 앞마당으로 돌아갑니다.', target: 'cathedral', anchor: v3(0, 1.4, HZ - 0.4) });
-  // 유리문: 가운데가 열린 유리 칸막이(보이는 유리 + 열린 쪽 문짝). 열린 틈은 1.8 m 라 지나다닌다
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide });
-  const GZ = 3.6;
-  for (const sx of [-1, 1]) {
-    kit.add(box(HX - 0.9, 2.9, 0.05), glass, { pos: [sx * (0.9 + (HX - 0.9) / 2), 1.45, GZ], shadow: false, colliderOnly: false, collide: true });
-    kit.add(box(0.07, 2.9, 0.09), M.gold, { pos: [sx * 0.9, 1.45, GZ] });
-  }
-  kit.add(box(2 * HX, 0.1, 0.1), M.gold, { pos: [0, 2.95, GZ] });
-  kit.add(box(0.9, 2.8, 0.04), glass, { pos: [-0.45, 1.4, GZ - 0.35], rot: [0, 0.9, 0], shadow: false, noCollide: true });  // 열려 있는 문짝
-
   // 성 김대건 안드레아 신부상 — 입구 곁(자료: 지하 소성당 입구). 모습은 [추론]: 좌대 위 사제복 입상
   const sx = -2.4, sz = 4.6;
   kit.add(box(0.9, 0.5, 0.9), M.stone, { pos: [sx, 0.25, sz], collide: true });
@@ -107,7 +97,7 @@ export function buildChapel(M: Mats): SpaceBuild {
   const bvh = kit.finalize();
 
   const stations: Station[] = [
-    { pos: v3(0, 0, 4.5), yaw: 0, pitch: 0.05, caption: '지하성당 입구 — 계단을 내려와 유리문 안쪽에 섭니다.' },
+    { pos: v3(0, 0, 4.5), yaw: 0, pitch: 0.05, caption: '지하성당 입구 — 계단을 내려와 성당 안쪽에 섭니다.' },
     { pos: v3(0, 0, 1.4), yaw: 0, pitch: 0.05, caption: '지하성당 — 제대를 바라봅니다.' },
     { pos: v3(-2.2, 0, -1.5), yaw: Math.PI / 2, pitch: 0, caption: '순교 성인들의 유해 — 벽에 모셔져 있습니다.' },
     { pos: v3(2.2, 0, -1.2), yaw: -Math.PI / 2, pitch: 0, caption: '순교자들의 묘 — 앞에 다가가면 이름과 이야기를 볼 수 있습니다.' },
