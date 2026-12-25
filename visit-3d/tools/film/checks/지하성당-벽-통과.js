@@ -1,4 +1,4 @@
-// 지하성당(chapel) 벽 통과 시험(2026-12-20). 주소에 ?space=chapel&nointro. 방: x ±4.5, z ±6.5, 유리 칸막이 z=3.6(가운데 1.8 m 열림)
+// 지하성당(chapel) 벽 통과 시험(2026-12-20). 주소에 ?space=chapel&nointro. 방: x ±4.5, z ±6.5 (유리 칸막이는 2026-12-25 없앰)
 (async () => { try {
   const v = __vhk, p = v.player, sp = v.space, bvh = sp.bvh, V = p.pos.constructor, out = [];
   const walk = (from, to, steps = 900) => { p.place(new V(from[0], 0, from[1]), 0);
@@ -11,9 +11,9 @@
     const r = 20, to = [sx + r * Math.cos(a * Math.PI / 180), sz + r * Math.sin(a * Math.PI / 180)];
     const e = walk([sx, sz], to, 300); n++; if (!inside(e)) leaks++; }
   out.push('사방 달리기 ' + n + '회 중 방 밖으로 나간 것: ' + leaks);
-  // 2) 유리 칸막이: 좌우 유리 쪽은 막히고, 가운데 열린 틈은 지난다
-  const g1 = walk([-3.6, 5], [-3.6, 0], 200), g2 = walk([3.6, 5], [3.6, 0], 200), g3 = walk([0, 5], [0, 0], 200);
-  out.push('유리 왼쪽 z=' + g1[1].toFixed(2) + ' (3.6 이상이면 막힘) / 오른쪽 z=' + g2[1].toFixed(2) + ' / 가운데 z=' + g3[1].toFixed(2) + ' (0 근처면 통과)');
+  // 2) 유리문은 없앴다(2026-12-25): 입구에서 제대 쪽으로 막힘 없이 걸어가는지
+  const g3 = walk([0, 5], [0, 0], 200), g1 = walk([-3.6, 5], [-3.6, 0], 200);
+  out.push('입구 가운데 z=' + g3[1].toFixed(2) + ' / 왼쪽 z=' + g1[1].toFixed(2) + ' (둘 다 0 근처면 막힘 없음)');
   // 3) 제대·신도석·좌대·석판을 향해 걷는다(통과하면 그 안쪽 좌표에 들어간다)
   const hit = (name, from, to, bad) => { const e = walk(from, to, 260); out.push(name + ' → (' + e[0].toFixed(2) + ',' + e[1].toFixed(2) + ') ' + (bad(e) ? 'X 통과' : 'o 막힘')); };
   hit('제대', [0, -2], [0, -6], (e) => e[1] < -5.0);
