@@ -15,7 +15,7 @@ import { box, cyl, extrude, shapeFrom } from '../geo.ts';
 import { textPanel } from '../textures.ts';
 import type { SiteData } from '../sitemap/siteMap.ts';
 import { Registry, pews, candleStand, floorPlate } from './props.ts';
-import { buildPrayerTree } from './prayer-tree.ts';
+import { buildPrayerTree } from './prayerTree.ts';
 import { SPACES, STATION_NAMES } from '../../shared/spaces.ts';
 import { RELIEF_ART_NOTE } from '../prayers.ts';
 import type { CandleRt, DoorRt, SpaceBuild, Station, WindowLight, Zone } from './types.ts';
@@ -467,7 +467,8 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
   for (const t of PINES) kit.add(cyl(0.24, 0.24, 2.4, 8), M.grass, { pos: [t.p[0], 1.2, t.p[1]], colliderOnly: true }); // 줄기 충돌(지나가지 못한다)
 
   // ── 기도의 크리스마스 트리(사장님 12-19) — 성당 정문 왼쪽 앞마당. 오른쪽 성모동산과 마주 본다 ──
-  buildPrayerTree(kit, M, reg, v3(-16.0, 0, 9.5));
+  // 2026-12-25: 명동 최신 트리(prayerTree.ts — 가지 뻗은 전나무·전구·공·카드·눈사람, 내 봉투·봉헌초)를 그대로 쓴다. 자리는 그대로.
+  const prayerTree = buildPrayerTree(kit, reg, -16.0, 0, 9.5);
 
   // ── 성미술 안내 지점(B7) — 글은 설명글-초안 «성미술 안내»에서 Codex 가 확인한 것만(종탑 높이·성모상 높이·재현 작가·2층 20점 등은 뺌) ──
   const ART: [string, string, string, THREE.Vector3, THREE.Vector3, number][] = [
@@ -598,8 +599,9 @@ export function buildDaeheung(M: Mats, site: SiteData | null, opts: { light?: bo
 
   return {
     id: 'daeheung', title: SPACES.daeheung.title, root: kit.root, bvh,
-    attribution: '둘레 건물 © OpenStreetMap contributors (ODbL) · 성당 모양·실내는 100년사 도면·사진을 참고한 재구성(실측 복제 아님) · 벽화·스테인드글라스는 원본이 아닌 단순화',
+    attribution: '둘레 건물 © OpenStreetMap contributors (ODbL) · 성당 모양·실내는 100년사 도면·사진을 참고한 재구성(실측 복제 아님) · 벽화·스테인드글라스는 원본이 아닌 단순화 · 앞마당 기도 트리는 실제 마당에 없는 제작자의 가상 장식',
     interactables: reg.interactables, pickables: reg.pickables,
+    fx: { prayerTree: prayerTree.fx },
     doors, candles: [...candlesIn, ...candlesOut] as CandleRt[], zones, stations, windows,
     spawn: { pos: spawnPos, yaw: 0 },
     introFrom: v3(0, 0, STAIR_Z + 80),   // 평지 먼 곳(성당 전체가 보이는 거리)에서 곧게 다가온다
