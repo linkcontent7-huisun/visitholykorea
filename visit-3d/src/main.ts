@@ -16,6 +16,7 @@ import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar,
 import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
+import { createFacade, type Facade } from './facade.ts';
 import { SPACE_RECIPES } from './spaces/registry.ts';
 import type { Interactable, SpaceBuild } from './spaces/types.ts';
 import { Player } from './player.ts';
@@ -429,6 +430,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   });
 
   let space: SpaceBuild | null = null;
+  let facade: Facade | null = null; // 명동 정면 성탄 빛 연출(facade.ts)
   const sites = new Map<string, SiteData | null>(); // 구내 지도 파일 → 받은 것(공간마다)
   let spaceLoading = false;
   let entranceJoining = false;   // 입구 시작 공간: 실시간 방 접속 결과가 나올 때까지 도입 연출을 미룬다(출발 자리가 정해진 뒤에 시작)
@@ -500,6 +502,17 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     { const fg = scene.fog as THREE.Fog; fg.near = space.fog?.near ?? 140; fg.far = space.fog?.far ?? 1500; } // 대흥동은 안개를 걷는다 — 명동은 그대로
     setHour(Number(hourInput.value)); // 공간마다 해의 방위(sunYaw)가 다를 수 있다
     scene.add(space.root);
+    facade = null;
+    const facadeBtn = $('btnFacade');
+    facadeBtn.hidden = id !== 'cathedral';
+    if (id === 'cathedral') {
+      facade = createFacade(!high);
+      (space.outdoorGroup ?? space.root).add(facade.mesh);
+      const on = localStorage.getItem('vhk.facade') !== 'off';
+      facade.setEnabled(on);
+      facadeBtn.setAttribute('aria-pressed', String(on));
+      facadeBtn.textContent = on ? '✨ 빛 연출 켬' : '✨ 빛 연출 끔';
+    }
     nav = new Nav(space.bvh); // 눌러서 걸을 때 벽을 피해 길을 찾는다
     simplifyOutdoor(space.root); // 바깥 둘레를 단순하게(simplify.ts, ?full 이면 그대로)
     // 쓸 수 있는 것 머리 위에 떠 있는 표지(포켓몬·로블록스처럼 «여기서 무엇을 할 수 있는지» 바로 보이게). 누르면 걸어가서 쓴다
@@ -1566,6 +1579,14 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     $('btnSound').setAttribute('aria-pressed', String(sound.enabled));
     $('btnSound').textContent = sound.enabled ? '소리 켬' : '소리 끔';
   });
+  $('btnFacade').addEventListener('click', () => {
+    if (!facade) return;
+    const on = !facade.enabled;
+    facade.setEnabled(on);
+    localStorage.setItem('vhk.facade', on ? 'on' : 'off');
+    $('btnFacade').setAttribute('aria-pressed', String(on));
+    $('btnFacade').textContent = on ? '✨ 빛 연출 켬' : '✨ 빛 연출 끔';
+  });
   $('btnSay')?.addEventListener('click', () => {
     openCard('인사', '인사 건네기', net.online ? '가까이 있는 관람객 머리 위에 말풍선으로 보입니다' : '실시간 연결이 없어 나에게만 보입니다', '', GREETINGS.map((g, i) => ({
       label: g, on: () => { net.send('say', { idx: i }); toast(`나: ${g}`); closeCard(); },
@@ -1877,6 +1898,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       if (barrier.object.visible) barrier.update(t);
       demoTick?.(t);
       nightStars.update(t, camera.position);
+      facade?.update(t, nightLevel, camera.position, !space.outdoorGroup || space.outdoorGroup.visible);
       lights.update(t, dt, lightsAt.set(player.pos.x, player.pos.y, player.pos.z), 1, lightsFwd.set(-Math.sin(bodyYaw), 0, -Math.cos(bodyYaw)));
       // 종 줄은 «종 줄 놀이로 줄을 잡고 있을 때»만 손으로 끌려온다. 성수 찍기(십자성호)도 카메라를 고정(camFix)하므로 camFix 만으로 판단하면 종 줄이 손에 딸려와 «막대기»처럼 보인다(사장님 2026-11-25)
       if (camFix && me.holdRope && space.fx?.ropeGrab) {
