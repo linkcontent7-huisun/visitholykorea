@@ -581,6 +581,31 @@ export function toolPageMeta(
 }
 
 /** `/login` — 검색에 나올 필요가 없는 화면. noindex 를 단 첫 HTML 을 따로 둔다(앱이 뜨면 화면은 그대로) */
+/**
+ * `/install` — 홈 화면에 추가하는 방법(2026-12-26). 카톡·문자로 보내는 링크라 미리보기 제목·그림이 중요하다.
+ * 검색 결과에는 필요 없어 noindex(로그인과 같음). 본문은 자바스크립트가 안 도는 미리보기 로봇용 요약.
+ */
+export function installMeta(): PageMeta {
+  const heading = DICTIONARY.installApp.ko;
+  const description = `비지트홀리코리아를 휴대폰 홈 화면에 추가하는 방법 — ${DICTIONARY.installPageSub.ko}`;
+  return {
+    path: '/install',
+    // 카톡 미리보기 첫 줄 — 받는 사람이 무엇을 하는 링크인지 바로 알게
+    title: DICTIONARY.installShareText.ko,
+    description,
+    image: ogCardUrl(heading, '비지트홀리코리아 · 앱처럼 바로 열기'),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: heading,
+      description,
+      inLanguage: 'ko',
+    },
+    bodyHtml: `<h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>`,
+    noindex: true,
+  };
+}
+
 export function loginMeta(): PageMeta {
   return {
     path: '/login',

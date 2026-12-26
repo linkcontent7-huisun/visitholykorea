@@ -26,6 +26,11 @@ export const paths = {
   faq: '/faq',
   guide: '/guide',
   /**
+   * 홈 화면에 추가 안내 — 카톡·문자로 보내는 링크(2026-12-26). 받는 사람의 브라우저에 맞는 방법이 바로 뜬다.
+   * `shared/lib/install-guide.ts` 의 INSTALL_PATH 와 같아야 한다(시험이 지킴).
+   */
+  install: '/install',
+  /**
    * 고요 속으로 — 공모전 대표 기능. 관광지·지역 검색 → 예상 붐빔 → 비교적 한적한 성지.
    * 예전 「붐빔 피하기」(/alternatives)와 같은 기능이라 하나로 합쳤다(2026-09-14). 옛 주소는 리다이렉트.
    */

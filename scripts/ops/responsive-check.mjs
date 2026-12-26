@@ -16,6 +16,7 @@ const PAGES = [
   ['성탄 카드', '/christmas'],
   ['성탄 카드 받는 화면', '/christmas?from=kakao&n=순례자&p=평화를%20빕니다'],
   ['관리자 로그인', '/admin'],
+  ['홈 화면 추가 안내', '/install'],
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

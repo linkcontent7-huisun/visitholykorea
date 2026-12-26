@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { InstallBanner } from '@/shared/components/ui/InstallBanner';
+import { SearchInstallHint } from '@/shared/components/ui/SearchInstallHint';
 import { useFillSignupLanguage } from '@/features/auth/hooks/use-fill-lang';
 import { pingVisitOncePerDay } from '@/features/counters/lib/visit-ping';
 import { UpdateBanner } from '@/shared/components/ui/UpdateBanner';
@@ -76,6 +77,8 @@ export function AppLayout() {
       </main>
 
       {KEEP_BOTTOM_NAV_ON_MOBILE && <BottomNav />}
+      {/* 구글·네이버 검색으로 처음 온 휴대폰에 한 번만 — 홈 화면 추가 안내(2026-12-26) */}
+      <SearchInstallHint pathname={pathname} />
       <UpdateBanner />
     </div>
   );
