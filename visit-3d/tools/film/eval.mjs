@@ -12,7 +12,7 @@ for (let i = 0; i < 60; i++) { try { const l = await (await fetch(`http://127.0.
 await new Promise((r) => ws.addEventListener('open', r));
 ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, timeout: 400000 }); return r.result?.result?.value ?? JSON.stringify(r.result?.exceptionDetails ?? r); };
+const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, timeout: 110000 }); return r.result?.result?.value ?? JSON.stringify(r.result?.exceptionDetails ?? r); };
 await send('Page.enable'); await send('Page.navigate', { url }); await sleep(5000);
 const t0 = Date.now();
 await ev(`document.getElementById('nick').value='시험'; document.getElementById('enter').click(); new Promise(async r=>{let k=0; while(!(window.__vhk&&__vhk.space)&&k<300){await new Promise(q=>setTimeout(q,100));k++} r(k)})`);
