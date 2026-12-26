@@ -167,7 +167,11 @@ export function InstallGuide({ compact = false }: { compact?: boolean }) {
                 </figure>
               )}
               <figure className="flex flex-col items-center gap-1">
-                <InstallMenuIllustration hereLabel={t('installSpotHere')} />
+                <InstallMenuIllustration
+                  hereLabel={t('installSpotHere')}
+                  addLabel={t('installApp')}
+                  bookmarkLabel={t('installMenuBookmark')}
+                />
                 <StepBadge n={2} />
               </figure>
             </div>
