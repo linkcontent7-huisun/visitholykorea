@@ -37,7 +37,7 @@ describe('InstallGuide', () => {
     vi.unstubAllGlobals();
   });
 
-  it('안드로이드 네이버 앱: 오른쪽 아래 ≡ 그림 + 「크롬에서 열기」, ⋮ 문구는 없다', () => {
+  it('안드로이드 네이버 앱: 네이버 막대 ═ 그림 + 올라온 메뉴 그림 + 「크롬에서 열기」, ⋮ 문구는 없다', () => {
     asBrowser(
       'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.2; 14)',
     );
@@ -45,10 +45,45 @@ describe('InstallGuide', () => {
     expect(container.querySelector('[data-guide-kind="android-naver"]')).not.toBeNull();
     const spot = screen.getByTestId('install-spot');
     expect(spot.dataset.spot).toBe('bottom-right');
-    expect(spot.dataset.glyph).toBe('lines');
+    expect(spot.dataset.glyph).toBe('lines-two');
+    expect(spot.dataset.toolbar).toBe('naver');
+    expect(screen.getByTestId('install-menu')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /크롬에서 열기/ })).toBeInTheDocument();
-    expect(screen.getByText(/「홈 화면에 추가」를 누르세요/)).toBeInTheDocument();
+    expect(screen.getAllByText(/즐겨찾기 저장/).length).toBeGreaterThan(0);
     expect(container.textContent).not.toContain('⋮');
+  });
+
+  it('🔒 네이버 앱 2번 그림: 막대가 아니라 「홈 화면에 추가」·「즐겨찾기 저장」 글자가 보인다 (2026-12-27 사장님 요청)', () => {
+    asBrowser(
+      'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.2; 14)',
+    );
+    renderGuide();
+    expect(screen.getByTestId('install-menu-add').textContent).toBe('홈 화면에 추가');
+    expect(screen.getByTestId('install-menu-bookmark').textContent).toBe('즐겨찾기 저장');
+  });
+
+  it('🔒 네이버 앱: 안내가 떠 있는 동안 주소창은 첫 화면(/), 닫으면 원래 주소 — 홈 화면 아이콘이 홈을 열게', () => {
+    asBrowser(
+      'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.2; 14)',
+    );
+    window.history.replaceState(null, '', '/install');
+    const { unmount } = renderGuide();
+    expect(window.location.pathname).toBe('/');
+    expect(document.title).toBe('비지트홀리코리아');
+    unmount();
+    expect(window.location.pathname).toBe('/install');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('카카오톡 안에서는 주소를 바꾸지 않는다 — 다른 브라우저로 옮길 /install 주소가 필요하다', () => {
+    asBrowser(
+      'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36;KAKAOTALK 2410550',
+    );
+    window.history.replaceState(null, '', '/install');
+    const { unmount } = renderGuide();
+    expect(window.location.pathname).toBe('/install');
+    unmount();
+    window.history.replaceState(null, '', '/');
   });
 
   it('안드로이드 카카오톡: 카톡 안에서는 안 된다는 안내 + 「다른 브라우저로 열기」', () => {

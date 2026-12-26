@@ -1,5 +1,7 @@
+// 🔒 2026-12-27 사장님 지시: 「홈 화면 추가」 코드는 사장님 허락 없이 고치지 않는다. 이유·지킴이 시험은 docs/40-knowledge/보호-목록.md
 import { Check, Copy, ExternalLink, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useShortcutPointsHome } from '@/shared/hooks/use-shortcut-points-home';
 import { useSettings } from '@/shared/i18n/use-settings';
 import {
   subscribeInstallState,
@@ -15,6 +17,7 @@ import {
   type GuideKind,
 } from '@/shared/lib/install-guide';
 import { copyText } from '@/shared/lib/map-links';
+import { InstallMenuIllustration } from './InstallMenuIllustration';
 import { InstallSpotIllustration } from './InstallSpotIllustration';
 
 /** 설치 가능 여부가 늦게 바뀌어도(beforeinstallprompt 가 나중에 옴) 다시 고른다 */
@@ -36,8 +39,10 @@ function useGuideKind(): GuideKind {
  * 글자는 큼직하게(text-base 이상) — 어르신이 많이 쓰는 화면이다.
  */
 export function InstallGuide({ compact = false }: { compact?: boolean }) {
-  const { t } = useSettings();
+  const { language, t } = useSettings();
   const kind = useGuideKind();
+  // 안내가 떠 있는 동안 주소창을 첫 화면(/)으로 — 바로가기 아이콘이 홈을 열게(2026-12-27 사장님 질문)
+  useShortcutPointsHome(language === 'ko' ? '비지트홀리코리아' : 'Visit Holy Korea');
   const [result, setResult] = useState<InstallResult | null>(null);
   const [copied, setCopied] = useState<boolean | null>(null);
   const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
@@ -146,13 +151,39 @@ export function InstallGuide({ compact = false }: { compact?: boolean }) {
       )}
 
       {spec.stepKeys.length > 0 && (
-        <div className="flex items-start gap-3">
-          {spec.spot && (
-            <InstallSpotIllustration
-              at={spec.spot.at}
-              glyph={spec.spot.glyph}
-              hereLabel={t('installSpotHere')}
-            />
+        <div className={spec.menuSheet ? 'flex flex-col gap-3' : 'flex items-start gap-3'}>
+          {/* 그림이 두 장(누를 단추 → 올라온 메뉴)이면 나란히 위에, 한 장이면 단계 옆에 */}
+          {spec.menuSheet ? (
+            <div className="flex justify-center gap-3" data-testid="install-illustrations">
+              {spec.spot && (
+                <figure className="flex flex-col items-center gap-1">
+                  <InstallSpotIllustration
+                    at={spec.spot.at}
+                    glyph={spec.spot.glyph}
+                    toolbar={spec.spot.toolbar}
+                    hereLabel={t('installSpotHere')}
+                  />
+                  <StepBadge n={1} />
+                </figure>
+              )}
+              <figure className="flex flex-col items-center gap-1">
+                <InstallMenuIllustration
+                  hereLabel={t('installSpotHere')}
+                  addLabel={t('installApp')}
+                  bookmarkLabel={t('installMenuBookmark')}
+                />
+                <StepBadge n={2} />
+              </figure>
+            </div>
+          ) : (
+            spec.spot && (
+              <InstallSpotIllustration
+                at={spec.spot.at}
+                glyph={spec.spot.glyph}
+                toolbar={spec.spot.toolbar}
+                hereLabel={t('installSpotHere')}
+              />
+            )
           )}
           <div className="min-w-0 flex-1">
             {!compact && (
@@ -163,12 +194,7 @@ export function InstallGuide({ compact = false }: { compact?: boolean }) {
             <ol className="flex flex-col gap-2">
               {spec.stepKeys.map((key, i) => (
                 <li key={key} className="flex gap-2 text-base leading-snug text-app-text">
-                  <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-blue text-sm font-bold text-white"
-                    aria-hidden
-                  >
-                    {i + 1}
-                  </span>
+                  <StepBadge n={i + 1} />
                   <span className="min-w-0">{t(key)}</span>
                 </li>
               ))}
@@ -180,5 +206,16 @@ export function InstallGuide({ compact = false }: { compact?: boolean }) {
 
       {!openOutsideFirst && openBlock}
     </div>
+  );
+}
+
+function StepBadge({ n }: { n: number }) {
+  return (
+    <span
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-blue text-sm font-bold text-white"
+      aria-hidden
+    >
+      {n}
+    </span>
   );
 }

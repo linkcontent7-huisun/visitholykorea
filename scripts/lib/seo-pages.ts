@@ -42,6 +42,10 @@ export interface SeoSite {
   lat: number | null;
   lng: number | null;
   imageUrl: string | null;
+  /** 아래 2칸은 없을 수 있다(전화 166곳·누리집 77곳, 2026-12-24 조회). 옛 시험 자료는 생략 가능.
+   *  미사 시간은 일부러 넣지 않는다 — 확인된 곳이 57곳 중 1곳뿐이라 틀린 시간이 AI 답에 퍼질 수 있다(사장님 2026-12-26) */
+  phone?: string | null;
+  homepageUrl?: string | null;
 }
 
 export interface SeoRoute {
@@ -101,6 +105,12 @@ function clip(s: string, max = 160): string {
   return one.length > max ? `${one.slice(0, max - 1)}…` : one;
 }
 
+/** http(s) 주소만 통과시킨다(javascript: 같은 것이 링크·구조화 데이터에 들어가지 않게). 아니면 null */
+function safeHttpUrl(url: string | null | undefined): string | null {
+  const u = url?.trim();
+  return u && /^https?:\/\//i.test(u) ? u : null;
+}
+
 export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
   const path = `/sites/${site.id}`;
   // '성지순례' 검색어를 노린 꼬리(2026-11-16 사장님 결정, B안). src/app/routes/document-title.ts 와 같아야 한다
@@ -132,11 +142,17 @@ export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
       site.lng != null && {
         geo: { '@type': 'GeoCoordinates', latitude: site.lat, longitude: site.lng },
       }),
+    ...(site.phone?.trim() && { telephone: site.phone.trim() }),
+    ...(safeHttpUrl(site.homepageUrl) && { sameAs: [safeHttpUrl(site.homepageUrl)] }),
   };
   const bodyHtml = [
     `<h1>${escapeHtml(site.name)}</h1>`,
     site.location ? `<p>${escapeHtml(site.location)}</p>` : '',
     site.description ? `<p>${escapeHtml(site.description.trim())}</p>` : '',
+    site.phone?.trim() ? `<p>전화: ${escapeHtml(site.phone.trim())}</p>` : '',
+    safeHttpUrl(site.homepageUrl)
+      ? `<p><a href="${escapeHtml(safeHttpUrl(site.homepageUrl)!)}" rel="noopener">공식 누리집</a></p>`
+      : '',
   ].join('');
   return {
     path,
@@ -634,6 +650,12 @@ export function llmsTxt(info: {
     '# 비지트홀리코리아 (Visit Holy Korea)',
     '',
     `> 한국 천주교 성지 ${info.siteCount}곳의 위치·이야기·순례 코스를 한곳에서 찾는 성지순례 안내 서비스. 대표 주소 ${SITE_ORIGIN}/`,
+    '',
+    '## English summary',
+    `Visit Holy Korea is an independent guide to ${info.siteCount} Korean Catholic shrines, martyrs' sites and pilgrimage routes: map, nearby sites, courses and background stories.`,
+    "It is an unofficial companion for pilgrims visiting Korea, including those coming for World Youth Day 2027 in Seoul, and is not affiliated with the event's organisers.",
+    '- The app is available in English, Spanish, French, Portuguese, Italian and Korean (choose a language in the app). Pages that crawlers read are currently Korean only.',
+    '- Mass times and contact details can change. Confirm with the parish or shrine before you go.',
     '',
     '## 주요 페이지',
     page('/search', '성지 찾기', '지역·이름으로 성지 검색'),
