@@ -25,7 +25,7 @@ export async function bumpSignup(event: SignupEvent, language: string): Promise<
 }
 
 /**
- * 카드 화면의 «가입하고 …» 단추 → 가입까지 (20261227120000 SQL). 못 세도 가입은 그대로.
+ * 카드 화면의 «가입하고 …» 단추 → 가입까지 (20261227130000 SQL). 못 세도 가입은 그대로.
  * card_join_open: 단추 누름 · card_join_done: 그 길로 와서 이메일 가입을 끝냄
  */
 export async function bumpCardJoin(event: 'card_join_open' | 'card_join_done'): Promise<void> {

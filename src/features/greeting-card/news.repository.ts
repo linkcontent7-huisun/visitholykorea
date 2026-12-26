@@ -3,7 +3,7 @@ import { supabase } from '@/shared/api/supabase';
 /**
  * «새 성지 소식 받기» — 광고성 정보 수신에 직접 동의한 이메일만 따로 담는다(정보통신망법 제50조 사전 동의).
  * 카드에 적은 이름·기도는 여기에 쓰지 않는다(다른 목적의 정보를 홍보에 쓰지 않는다).
- * 표·함수(20261227120000 SQL)가 아직 없으면 newsReady 가 false 라 신청 칸을 아예 띄우지 않는다.
+ * 표·함수(20261227130000 SQL)가 아직 없으면 newsReady 가 false 라 신청 칸을 아예 띄우지 않는다.
  */
 export type NewsSource = 'christmas' | 'newyear';
 

@@ -7143,6 +7143,15 @@ export const DICTIONARY = {
     pt: 'Não é o botão “Mais” (≡) deste site: é ═ na barra do Naver bem embaixo',
     it: 'Non è il pulsante “Altro” (≡) di questo sito: è ═ nella barra di Naver in fondo',
   },
+  // 2번 그림 별 줄 글자(2026-12-27). 2단계 문구의 「즐겨찾기 저장」과 같은 말
+  installMenuBookmark: {
+    ko: '즐겨찾기 저장',
+    en: 'Save bookmark',
+    es: 'Guardar favorito',
+    fr: 'Enregistrer le favori',
+    pt: 'Salvar favorito',
+    it: 'Salva preferito',
+  },
   installIntroKakao: {
     ko: '카카오톡 안에서는 홈 화면에 바로 추가할 수 없어요. 다른 브라우저로 옮겨서 추가해 주세요.',
     en: 'You can’t add it to the home screen inside KakaoTalk. Open it in another browser first.',
