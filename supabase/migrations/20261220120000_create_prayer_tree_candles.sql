@@ -1,6 +1,8 @@
 -- 3D 기도 트리의 봉헌초 (사장님 결정 2026-12-20, 기본안: 로그인 없이 · 기기 열쇠로 «내 초» 찾기)
 -- 초는 켠 뒤 7일에 걸쳐 줄어들다 꺼진다. 다시 와서 «살피면» 하루 한 번 시간이 늘어난다(최대 켠 날부터 7일 치를 다시 채운 만큼).
--- 표는 직접 읽고 쓰지 못한다(RLS, 정책 없음) — 아래 세 함수로만. 운영 적용은 사장님이 SQL 편집기에서 실행한다.
+-- 표는 직접 읽고 쓰지 못한다(RLS, 정책 없음) — 아래 함수로만. 운영 적용은 사장님 승낙 뒤.
+-- 2026-12-27 고침: 처음 판은 tree_summary 가 아직 없는 prayer_tree_envelopes 를 먼저 읽어 «relation does not exist» 로 통째로 실패했다
+--   (그래서 운영에 한 번도 적용되지 않았다). 봉투 표를 요약 함수보다 먼저 만든다. 내용은 그대로.
 
 create table if not exists public.prayer_tree_candles (
   id uuid primary key default gen_random_uuid(),
@@ -15,6 +17,22 @@ create table if not exists public.prayer_tree_candles (
 create index if not exists prayer_tree_candles_tree_idx on public.prayer_tree_candles (tree, expires_at desc);
 create index if not exists prayer_tree_candles_owner_idx on public.prayer_tree_candles (tree, owner_key);
 alter table public.prayer_tree_candles enable row level security;
+
+-- 기도 봉투: 편지지에 쓴 기도(200자)를 봉투에 넣어 트리에 건다. 기본은 비공개(트리에는 봉투 모양만, 본인만 읽음).
+-- 공개를 켠 글만 다른 순례자가 읽는다. 본인이 지울 수 있고, 공개 글은 신고가 3번 쌓이면 자동으로 숨긴다.
+create table if not exists public.prayer_tree_envelopes (
+  id uuid primary key default gen_random_uuid(),
+  tree text not null,
+  owner_key text not null,
+  display_name text not null check (char_length(display_name) between 1 and 12),
+  body text not null check (char_length(body) between 2 and 200),
+  is_public boolean not null default false,
+  hidden boolean not null default false,
+  reports int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists prayer_tree_envelopes_tree_idx on public.prayer_tree_envelopes (tree, created_at desc);
+alter table public.prayer_tree_envelopes enable row level security;
 
 -- 트리 요약: 초 집계 + 최근 초 + 내 초 + 기도 봉투(트리에 걸린 모양, 내 봉투 글, 공개한 다른 순례자 글)
 create or replace function public.tree_summary(p_tree text, p_key text)
@@ -67,22 +85,6 @@ begin
   get diagnostics n = row_count;
   return n;
 end $$;
-
--- 기도 봉투: 편지지에 쓴 기도(200자)를 봉투에 넣어 트리에 건다. 기본은 비공개(트리에는 봉투 모양만, 본인만 읽음).
--- 공개를 켠 글만 다른 순례자가 읽는다. 본인이 지울 수 있고, 공개 글은 신고가 3번 쌓이면 자동으로 숨긴다.
-create table if not exists public.prayer_tree_envelopes (
-  id uuid primary key default gen_random_uuid(),
-  tree text not null,
-  owner_key text not null,
-  display_name text not null check (char_length(display_name) between 1 and 12),
-  body text not null check (char_length(body) between 2 and 200),
-  is_public boolean not null default false,
-  hidden boolean not null default false,
-  reports int not null default 0,
-  created_at timestamptz not null default now()
-);
-create index if not exists prayer_tree_envelopes_tree_idx on public.prayer_tree_envelopes (tree, created_at desc);
-alter table public.prayer_tree_envelopes enable row level security;
 
 create or replace function public.tree_envelope_add(p_tree text, p_key text, p_body text, p_name text, p_public boolean)
 returns uuid language plpgsql security definer set search_path = public as $$
