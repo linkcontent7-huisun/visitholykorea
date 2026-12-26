@@ -15,9 +15,9 @@ const HEADER_H = { base: 60, lg: 72 };
 /**
  * 상단 내비게이션 — "웹 서비스형" 셸의 얼굴.
  *
- * 로고 + 글자크기 + 언어 + 로그인, 이 넷만 둔다(2026-09-17) — 「기록」·「성지 일정」·「더보기」는
- * 로그인해야 의미가 있는 메뉴라 헤더에 다시 두지 않는다. 이동은 하단 탭(`BottomNav`)과
- * 더보기 화면(`MenuPage`)이 이미 맡고 있다.
+ * 로고 + 글자크기 + 미카엘 + 언어, PC(lg 이상)에선 여기에 「기록」·더보기·로그인을 더한다.
+ * PC 는 하단 탭(`BottomNav`)이 스스로 숨으므로(`lg:hidden`) 하단 탭이 늘 보여 주는 「기록」을
+ * 여기서 똑같이 늘 보여 준다(2026-12-26, 아래 「기록」 주석 참고).
  *
  * 홈 화면만 투명 + `fixed` (2026-09-17 저녁) — 아래 100vw 히어로 슬라이드 위에 얹혀서 사진이
  * 헤더 뒤로 비친다. `sticky` 가 아니라 `BottomNav` 와 같은 `fixed` 를 쓴다 — 이 앱은 body 가
@@ -157,21 +157,22 @@ export function TopNav() {
               PC 에 아예 없었다 — 언어·글자 크기·FAQ·약관처럼 로그인과 무관한 항목이
               더보기 안에 있는데도 막혀 있었다. */}
             <div className="hidden items-center gap-[8px] lg:flex">
-              {session && (
-                // 「기록」은 이 서비스의 중심이라(9/16 결정, BottomNav 의 솟은 버튼과 같은
-                // 이유) 남색 채움으로 강조한다(사장님 지적, 2026-09-18) — 로그인해야
-                // 의미가 있어 로그인 상태에서만 보인다.
-                <Link
-                  to={paths.records}
-                  className={`flex h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-blue px-[14px] text-[14px] font-bold text-white transition-shadow hover:bg-brand-blue/90 ${
-                    transparent ? 'shadow-lg shadow-black/25' : ''
-                  }`}
-                  id="topnav-records"
-                >
-                  <BookOpen size={16} aria-hidden />
-                  {t('record')}
-                </Link>
-              )}
+              {/* 「기록」은 이 서비스의 중심이라(9/16 결정, BottomNav 의 솟은 버튼과 같은 이유)
+                남색 채움으로 강조한다(2026-09-18). 처음엔 «로그인해야 의미가 있다»며 로그인
+                상태에서만 보였는데, 그러면 PC 로 처음 온 사람은 기록 단추를 아예 못 봤다 —
+                폰 하단 탭은 로그인과 상관없이 늘 보인다(사장님 지적, 2026-12-26). 이제 PC 도
+                늘 보인다. 로그인 전에 누르면 폰 탭과 똑같이 기록 화면이 「무엇을 하는 곳인지
+                + 로그인」 안내를 보여 주고, 로그인하면 `navigate(-1)` 로 기록 화면에 돌아온다. */}
+              <Link
+                to={paths.records}
+                className={`flex h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-blue px-[14px] text-[14px] font-bold text-white transition-shadow hover:bg-brand-blue/90 ${
+                  transparent ? 'shadow-lg shadow-black/25' : ''
+                }`}
+                id="topnav-records"
+              >
+                <BookOpen size={16} aria-hidden />
+                {t('record')}
+              </Link>
               <Link
                 to={paths.menu}
                 aria-label={t('moreTab')}
