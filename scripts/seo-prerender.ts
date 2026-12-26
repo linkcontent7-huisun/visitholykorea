@@ -124,8 +124,10 @@ async function main() {
       lat: number | null;
       lng: number | null;
       image_url: string | null;
+      phone: string | null;
+      homepage_url: string | null;
     }>(
-      'holy_sites?select=id,name,seo_title,seo_description,description,location,region_province,lat,lng,image_url&order=name',
+      'holy_sites?select=id,name,seo_title,seo_description,description,location,region_province,lat,lng,image_url,phone,homepage_url&order=name',
     )
   ).map<SeoSite>((r) => ({
     id: r.id,
@@ -138,6 +140,8 @@ async function main() {
     lat: r.lat,
     lng: r.lng,
     imageUrl: r.image_url,
+    phone: r.phone,
+    homepageUrl: r.homepage_url,
   }));
   const routes = await fetchRows<SeoRoute>(
     'pilgrimage_routes?select=slug,title,subtitle,description&order=sort_order',
