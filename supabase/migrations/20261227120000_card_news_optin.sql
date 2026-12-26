@@ -47,7 +47,12 @@ $$;
 revoke all on function public.bump_counter_internal(text) from public, anon, authenticated;
 
 -- 2) 계절 카드 만들기(성탄·새해 같은 표, 숫자는 따로) ------------------------------------------
--- 성탄 카드 함수(create_christmas_gift)는 그대로 둔다 — 이미 배포된 앱이 부른다.
+-- 성탄 카드 함수(create_christmas_gift)는 그대로 둔다(80자) — 이미 배포된 앱이 부른다.
+-- 새해 인사카드는 기도를 150자까지 받는다(사장님 2026-12-27 «150자»). 같은 표라 표의 글자 수 제한만 150 으로 넓힌다.
+alter table public.christmas_gifts drop constraint if exists christmas_gifts_prayer_check;
+alter table public.christmas_gifts add constraint christmas_gifts_prayer_check
+  check (char_length(prayer) between 1 and 150);
+
 create or replace function public.create_card_gift(p_kind text, p_name text, p_prayer text)
 returns text language plpgsql security definer set search_path = public as $$
 declare
@@ -57,7 +62,9 @@ begin
   if p_kind not in ('christmas', 'newyear') then
     raise exception 'bad_kind';
   end if;
-  if p_prayer is null or char_length(btrim(p_prayer)) < 1 or char_length(p_prayer) > 80 then
+  -- 성탄 80자, 새해 150자
+  if p_prayer is null or char_length(btrim(p_prayer)) < 1
+     or char_length(p_prayer) > (case when p_kind = 'newyear' then 150 else 80 end) then
     raise exception 'bad_prayer';
   end if;
   if (select count(*) from christmas_gifts where created_at > now() - interval '1 minute') >= 120 then

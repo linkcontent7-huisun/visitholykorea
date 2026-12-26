@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Sheep } from './Sheep';
 
 /**
  * 새해 카드 무대 (2026-12-27) — 성탄 카드처럼 SVG 한 장을 시간표로 움직인다(3D·WebGL 없음).
- * 해를 누르면 ① 해가 언덕 위로 떠오르며 하늘이 밤에서 새벽빛으로 ② 줄에 달린 초롱이 왼쪽부터 켜지고
- * 언덕 위 작은 성당 창에 불이 들어온다 ③ (받은 카드) 복주머니 끈이 풀리며 기도 쪽지가 나와 펼쳐진다.
+ * 가운데 아기 양(2027 정미년 양띠, 성탄 카드의 트리 자리)이나 해를 누르면 ① 해가 언덕 위로 떠오르며
+ * 하늘이 밤에서 새벽빛으로(양이 해를 올려다본다) ② 줄에 달린 초롱이 왼쪽부터 켜지고 언덕 위 작은 성당 창에
+ * 불이 들어온다 ③ (받은 카드) 양 옆 복주머니 끈이 풀리며 기도 쪽지가 나와 펼쳐진다.
  * 그림은 전부 직접 그렸다(특정 성당·작품을 본뜨지 않은 일반적인 작은 성당). 시간(ms)은 «해를 누른 때»부터.
  */
 export const NY_RISE = 2400;
@@ -81,6 +83,11 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
   const open = full ? ease((t - NY_OPEN) / 700) : 0;
   const note = full ? ease((t - NY_NOTE) / 900) : 0;
   const sparkle = full ? Math.max(0, (t - NY_OPEN) / 2600) : 0;
+  // 기도 쪽지 크기 — 새해 인사카드는 150자까지라(사장님 12-27) 글이 길면 쪽지를 키우고 글자를 줄인다
+  const len = prayer.length;
+  const H = len <= 60 ? 156 : len <= 100 ? 190 : 240;
+  // 한글은 글자 폭이 넓어 같은 글자 수라도 더 작게, 라틴 문자는 2px 크게
+  const fs = (len <= 40 ? 20 : len <= 80 ? 17 : 14.5) + (/[\uac00-\ud7a3]/.test(prayer) ? 0 : 2);
 
   return (
     <svg viewBox="0 0 400 470" role="group" aria-label={label} className="scene">
@@ -142,7 +149,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
       />
 
       {/* 언덕 위 작은 성당(일반적인 모양) */}
-      <g transform="translate(332 318)">
+      <g transform="translate(62 324) scale(.85)">
         <rect x="-26" y="-4" width="52" height="40" fill="#f2ead8" />
         <path d="M-32 -2 L0 -28 L32 -2z" fill="#8a3b2e" />
         <rect x="-5" y="-60" width="10" height="34" fill="#f2ead8" />
@@ -178,8 +185,15 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
         );
       })}
 
+      {/* 아기 양 — 성탄 카드의 트리 자리(가운데). 불이 켜지면 살짝 들썩이고, 가끔 눈을 깜빡인다 */}
+      <g
+        transform={`translate(200 ${(366 - (lit(5) > 0 ? Math.abs(Math.sin(t / 420)) * 4 : 0)).toFixed(1)}) scale(1.18)`}
+      >
+        <Sheep look={rise} blink={started && t % 3200 < 160} />
+      </g>
+
       {/* 복주머니 */}
-      <g transform="translate(200 420)">
+      <g transform="translate(318 426) scale(.72)">
         <ellipse cx="0" cy="34" rx="58" ry="8" fill="#000" opacity=".25" />
         <path
           d="M-46 4 C-60 30 -40 40 0 40 C40 40 60 30 46 4 C40 -6 24 -10 0 -10 C-24 -10 -40 -6 -46 4z"
@@ -213,8 +227,8 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
             return (
               <circle
                 key={i}
-                cx={200 + Math.cos(a) * r}
-                cy={400 + Math.sin(a) * r * 0.6 - 60 * sparkle}
+                cx={318 + Math.cos(a) * r * 0.7}
+                cy={410 + Math.sin(a) * r * 0.5 - 60 * sparkle}
                 r={2.2 * (1 - sparkle) + 0.6}
                 opacity={1 - sparkle}
               />
@@ -226,24 +240,24 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
       {/* 기도 쪽지 */}
       {note > 0 && prayer && (
         <g
-          transform={`translate(200 ${(380 - 150 * note).toFixed(1)}) scale(${(0.4 + 0.6 * note).toFixed(3)})`}
+          transform={`translate(${(318 - 118 * note).toFixed(1)} ${(410 - 180 * note).toFixed(1)}) scale(${(0.3 + 0.7 * note).toFixed(3)})`}
         >
-          <circle r={130} fill="#ffe9a8" opacity={0.12} />
+          <circle r={H / 2 + 50} fill="#ffe9a8" opacity={0.12} />
           <rect
             x="-150"
-            y="-78"
+            y={-H / 2}
             width="300"
-            height="156"
+            height={H}
             rx="10"
             fill="url(#nypaper)"
             stroke="#c9a566"
             strokeWidth="1.5"
           />
-          <rect x="-150" y="-78" width="300" height="10" rx="5" fill="#c4323f" />
-          <foreignObject x="-134" y="-60" width="268" height="128">
+          <rect x="-150" y={-H / 2} width="300" height="10" rx="5" fill="#c4323f" />
+          <foreignObject x="-136" y={-H / 2 + 16} width="272" height={H - 28}>
             <div
               style={{
-                height: 128,
+                height: H - 28,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -252,8 +266,8 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
                 color: '#3b2410',
                 fontFamily: "'Gowun Batang','Nanum Myeongjo',serif",
                 fontWeight: 700,
-                fontSize: prayer.length > 50 ? 17 : 20,
-                lineHeight: 1.6,
+                fontSize: fs,
+                lineHeight: len > 100 ? 1.5 : 1.6,
                 wordBreak: 'keep-all',
                 overflowWrap: 'anywhere',
               }}
@@ -263,7 +277,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
           </foreignObject>
         </g>
       )}
-      {/* 누르는 곳 — 해 둘레를 넉넉히(손가락), 언덕·초롱보다 위에 */}
+      {/* 누르는 곳 — 양과 해 둘레를 넉넉히(손가락), 언덕·초롱보다 위에 */}
       {!started && (
         <g
           className="sun"
@@ -279,7 +293,8 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
           }}
           style={{ cursor: 'pointer' }}
         >
-          <circle cx="200" cy={sunY} r="74" fill="transparent" />
+          <circle cx="200" cy={sunY} r="64" fill="transparent" />
+          <circle cx="200" cy="372" r="80" fill="transparent" />
         </g>
       )}
     </svg>

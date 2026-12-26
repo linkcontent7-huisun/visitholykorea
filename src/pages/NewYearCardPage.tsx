@@ -9,7 +9,7 @@ import {
   cleanName,
   cleanPrayer,
   DEFAULT_NAME,
-  PRAYER_MAX,
+  NEW_YEAR_PRAYER_MAX as PRAYER_MAX,
 } from '@/features/christmas-card/name';
 import { fillPlaceholders } from '@/shared/i18n/dictionary';
 import { useSettings } from '@/shared/i18n/use-settings';
@@ -40,7 +40,10 @@ export default function NewYearCardPage() {
   }, [code]);
   const rawName = useMemo(() => cleanName(gift ? gift.name : params.get('n')), [params, gift]);
   const name = rawName === DEFAULT_NAME ? t('nyDefaultName') : rawName;
-  const received = useMemo(() => cleanPrayer(gift ? gift.prayer : params.get('p')), [params, gift]);
+  const received = useMemo(
+    () => cleanPrayer(gift ? gift.prayer : params.get('p'), PRAYER_MAX),
+    [params, gift],
+  );
   const loadingGift = !!code && gift === undefined;
   const missingGift = !!code && gift === null;
   const full = !!received;
@@ -49,7 +52,7 @@ export default function NewYearCardPage() {
   const lit = time >= NY_LIGHT;
   const finished = time >= end;
 
-  const [prayer, setPrayer] = useState(() => cleanPrayer(params.get('draft')));
+  const [prayer, setPrayer] = useState(() => cleanPrayer(params.get('draft'), PRAYER_MAX));
   const [draft, setDraft] = useState(() => {
     const n = cleanName(params.get('n'));
     return !code && !params.get('p') && n !== DEFAULT_NAME ? n : '';
@@ -64,7 +67,7 @@ export default function NewYearCardPage() {
 
   const makeLink = async () => {
     const n = cleanName(draft) === DEFAULT_NAME ? '' : cleanName(draft);
-    const clean = cleanPrayer(prayer);
+    const clean = cleanPrayer(prayer, PRAYER_MAX);
     const key = `${n}\u0000${clean}`;
     const had = made.current.get(key);
     if (had) {
@@ -78,7 +81,7 @@ export default function NewYearCardPage() {
     // 미리보기 글의 언어를 위해 보낸 사람 언어를 꼬리에 붙인다(/ny/코드/en). 한국어는 붙이지 않는다.
     const url = c
       ? `${window.location.origin}/ny/${c}${language === 'ko' ? '' : `/${language}`}`
-      : cardUrl(n, 'share', clean, '/newyear');
+      : cardUrl(n, 'share', clean, '/newyear', PRAYER_MAX);
     if (c) made.current.set(key, url);
     setLink(url);
     setNotice(c ? '' : t('nyLongLink'));
@@ -158,7 +161,7 @@ export default function NewYearCardPage() {
       {received ? (
         finished && (
           <section className="send">
-            <p className="blessing">
+            <p className={received.length > 80 ? 'blessing long' : 'blessing'}>
               {fillPlaceholders(t('nyFrom'), { name })}
               <br />“{received}”
             </p>
@@ -211,7 +214,7 @@ export default function NewYearCardPage() {
           />
           <button
             type="button"
-            disabled={!cleanPrayer(prayer) || making}
+            disabled={!cleanPrayer(prayer, PRAYER_MAX) || making}
             onClick={() => void makeLink()}
           >
             {t('nyPack')}
@@ -287,7 +290,8 @@ const CSS = `
 .nyc .linkbox{height:40px;font-size:13px;color:#b9c4e0;text-overflow:ellipsis}
 .nyc .notice{font-size:13px;color:#b9c4e0;margin:0;word-break:break-word}
 .nyc .hint{color:#b9c4e0;font-size:15px;margin:8px 0;text-align:center}
-.nyc .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px}
+.nyc .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px;word-break:keep-all;overflow-wrap:anywhere}
+.nyc .blessing.long{font-size:16px}
 .nyc .foot{font-size:12px;color:#8e9bbd;text-align:center;margin-top:14px;max-width:340px;line-height:1.5}
 @keyframes nypulse{0%,100%{opacity:.35}50%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.nyc .halo{animation:none}}

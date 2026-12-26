@@ -15,16 +15,79 @@ const el = (type: string, style: Record<string, unknown>, children?: unknown): N
 });
 const box = (style: Record<string, unknown>) => el('div', { position: 'absolute', ...style });
 
+const c = (
+  cx: number,
+  cy: number,
+  r: number,
+  fill: string,
+  extra: Record<string, unknown> = {},
+) => ({
+  type: 'circle',
+  props: { cx, cy, r, fill, ...extra },
+});
+const e = (
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  fill: string,
+  extra: Record<string, unknown> = {},
+) => ({
+  type: 'ellipse',
+  props: { cx, cy, rx, ry, fill, ...extra },
+});
+const path = (d: string, fill: string, extra: Record<string, unknown> = {}) => ({
+  type: 'path',
+  props: { d, fill, ...extra },
+});
+/** 아기 양 도형 — src/features/greeting-card/Sheep.tsx 와 같은 좌표(서버 함수는 src 를 못 불러와 사본) */
+const SHEEP = [
+  ...[-26, -10, 10, 26].map((x) => ({
+    type: 'rect',
+    props: { x: x - 5, y: 30, width: 10, height: 26, rx: 5, fill: '#4a3a31' },
+  })),
+  e(0, 4, 46, 34, '#fbf7ee'),
+  ...(
+    [
+      [-38, 2, 22],
+      [-22, -16, 24],
+      [0, -22, 25],
+      [22, -16, 24],
+      [38, 2, 22],
+      [28, 20, 22],
+      [0, 26, 25],
+      [-28, 20, 22],
+    ] as [number, number, number][]
+  ).map(([x, y, r]) => c(x, y, r, '#fbf7ee', { stroke: '#e9dfca', strokeWidth: 1.5 })),
+  e(0, 4, 40, 28, '#fbf7ee'),
+  e(-27, -6, 13, 7, '#e7bfa3', { transform: 'rotate(-24 -27 -6)' }),
+  e(27, -6, 13, 7, '#e7bfa3', { transform: 'rotate(24 27 -6)' }),
+  e(0, 2, 20, 23, '#f7e3d1'),
+  c(-9, -20, 9, '#fbf7ee'),
+  c(9, -20, 9, '#fbf7ee'),
+  c(0, -25, 9, '#fbf7ee'),
+  e(-7, -3, 3.6, 4.6, '#3a2a22'),
+  e(7, -3, 3.6, 4.6, '#3a2a22'),
+  c(-6, -4.6, 1.3, '#fff'),
+  c(8, -4.6, 1.3, '#fff'),
+  c(-13, 9, 4, '#f4a6a0'),
+  c(13, 9, 4, '#f4a6a0'),
+  e(0, 9, 3, 2, '#c98c7a'),
+  path('M-4 13 q4 4 8 0', 'none', { stroke: '#a8705f', strokeWidth: 1.6 }),
+  path('M-18 21 Q0 30 18 21 L18 28 Q0 37 -18 28z', '#c4323f'),
+  path('M8 27 l7 15 l-9 -2z', '#c4323f'),
+];
+
 const LINES = {
   ko: {
     a: '{name} 님이',
     b: '새해 기도를 보냈어요',
     anonA: '새해 기도가',
     anonB: '도착했어요',
-    emptyA: '새해 복 많이',
-    emptyB: '받으세요',
+    emptyA: '근하신년',
+    emptyB: '새해 복 많이 받으세요',
     sub: '복주머니를 열어 보세요',
-    subEmpty: '해를 눌러 새해 기도를 보내 보세요',
+    subEmpty: '아기 양을 눌러 새해 인사를 보내 보세요',
   },
   en: {
     a: '{name} sent you',
@@ -34,7 +97,7 @@ const LINES = {
     emptyA: 'Happy',
     emptyB: 'New Year',
     sub: 'Open the lucky pouch',
-    subEmpty: 'Tap the sun and send a prayer',
+    subEmpty: 'Tap the little lamb to send New Year wishes',
   },
   es: {
     a: '{name} te envió',
@@ -44,7 +107,7 @@ const LINES = {
     emptyA: 'Feliz',
     emptyB: 'Año Nuevo',
     sub: 'Abre la bolsita de la suerte',
-    subEmpty: 'Toca el sol y envía una oración',
+    subEmpty: 'Toca el corderito y envía tus felicitaciones',
   },
   fr: {
     a: '{name} vous envoie',
@@ -54,7 +117,7 @@ const LINES = {
     emptyA: 'Bonne',
     emptyB: 'année',
     sub: 'Ouvrez la bourse porte-bonheur',
-    subEmpty: 'Touchez le soleil et envoyez une prière',
+    subEmpty: 'Touchez le petit agneau pour envoyer vos vœux',
   },
   pt: {
     a: '{name} enviou',
@@ -64,7 +127,7 @@ const LINES = {
     emptyA: 'Feliz',
     emptyB: 'Ano Novo',
     sub: 'Abra a bolsinha da sorte',
-    subEmpty: 'Toque o sol e envie uma oração',
+    subEmpty: 'Toque no cordeirinho e envie felicitações',
   },
   it: {
     a: '{name} ti ha inviato',
@@ -74,7 +137,7 @@ const LINES = {
     emptyA: 'Buon',
     emptyB: 'anno',
     sub: 'Apri il sacchetto portafortuna',
-    subEmpty: 'Tocca il sole e invia una preghiera',
+    subEmpty: 'Tocca l’agnellino e invia i tuoi auguri',
   },
 } as const;
 
@@ -133,16 +196,16 @@ export async function GET(req: Request): Promise<Response> {
     [
       // 해
       box({
-        left: 760,
-        top: 250,
+        left: 790,
+        top: 140,
         width: 240,
         height: 240,
         borderRadius: 120,
         background: 'rgba(255,214,107,0.35)',
       }),
       box({
-        left: 800,
-        top: 290,
+        left: 830,
+        top: 180,
         width: 160,
         height: 160,
         borderRadius: 80,
@@ -166,11 +229,11 @@ export async function GET(req: Request): Promise<Response> {
         background: '#1b2a4c',
       }),
       // 작은 성당(일반 모양)
-      box({ left: 1010, top: 330, width: 90, height: 80, background: '#f2ead8' }),
-      box({ left: 1046, top: 270, width: 18, height: 60, background: '#f2ead8' }),
-      box({ left: 1053, top: 236, width: 4, height: 34, background: '#e8c86a' }),
-      box({ left: 1043, top: 246, width: 24, height: 4, background: '#e8c86a' }),
-      box({ left: 1043, top: 360, width: 24, height: 50, borderRadius: 12, background: '#ffcf6b' }),
+      box({ left: 1090, top: 330, width: 90, height: 80, background: '#f2ead8' }),
+      box({ left: 1126, top: 270, width: 18, height: 60, background: '#f2ead8' }),
+      box({ left: 1133, top: 236, width: 4, height: 34, background: '#e8c86a' }),
+      box({ left: 1123, top: 246, width: 24, height: 4, background: '#e8c86a' }),
+      box({ left: 1123, top: 360, width: 24, height: 50, borderRadius: 12, background: '#ffcf6b' }),
       // 지붕(삼각형)
       {
         type: 'svg',
@@ -178,7 +241,7 @@ export async function GET(req: Request): Promise<Response> {
           width: 120,
           height: 40,
           viewBox: '0 0 120 40',
-          style: { position: 'absolute', left: 995, top: 296 },
+          style: { position: 'absolute', left: 1075, top: 296 },
           children: [{ type: 'path', props: { d: 'M0 40 L60 4 L120 40z', fill: '#8a3b2e' } }],
         },
       },
@@ -189,25 +252,36 @@ export async function GET(req: Request): Promise<Response> {
         box({ left: x, top: 92, width: 36, height: 46, borderRadius: 14, background: c }),
         box({ left: x, top: 104, width: 36, height: 20, background: '#ffd98a' }),
       ]),
+      // 아기 양(2027 정미년 양띠) — 직접 그린 원·타원(화면의 Sheep.tsx 와 같은 모양)
+      {
+        type: 'svg',
+        props: {
+          width: 260,
+          height: 230,
+          viewBox: '-65 -50 130 120',
+          style: { position: 'absolute', left: 780, top: 330 },
+          children: SHEEP,
+        },
+      },
       // 복주머니
       box({
-        left: 610,
-        top: 470,
-        width: 150,
-        height: 120,
-        borderRadius: 60,
+        left: 1040,
+        top: 510,
+        width: 110,
+        height: 88,
+        borderRadius: 44,
         background: '#c4323f',
       }),
-      box({ left: 640, top: 452, width: 90, height: 30, borderRadius: 15, background: '#d84452' }),
-      box({ left: 636, top: 476, width: 98, height: 10, borderRadius: 5, background: '#2e5fa8' }),
+      box({ left: 1062, top: 496, width: 66, height: 22, borderRadius: 11, background: '#d84452' }),
+      box({ left: 1058, top: 514, width: 74, height: 8, borderRadius: 4, background: '#2e5fa8' }),
       el(
         'div',
         {
           position: 'absolute',
-          left: 660,
-          top: 512,
+          left: 1070,
+          top: 532,
           width: 50,
-          fontSize: 40,
+          fontSize: 30,
           color: '#ffe6a6',
           display: 'flex',
           justifyContent: 'center',
