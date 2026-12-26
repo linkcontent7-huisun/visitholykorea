@@ -71,12 +71,14 @@ export function AppLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className={`flex-1 outline-none ${KEEP_BOTTOM_NAV_ON_MOBILE ? 'pb-[70px] lg:pb-0' : ''}`}
+        className={`flex-1 outline-none ${KEEP_BOTTOM_NAV_ON_MOBILE && pathname !== paths.install ? 'pb-[70px] lg:pb-0' : ''}`}
       >
         <Outlet />
       </main>
 
-      {KEEP_BOTTOM_NAV_ON_MOBILE && <BottomNav />}
+      {/* 홈 화면 추가 안내(/install)에서는 하단 탭을 숨긴다 — 네이버·삼성 인터넷·카카오톡은 맨 아래에
+          자기 막대가 있어, 우리 「더보기」(≡)와 겹쳐 보이면 안내의 단추를 잘못 누른다(2026-12-26 사장님 폰) */}
+      {KEEP_BOTTOM_NAV_ON_MOBILE && pathname !== paths.install && <BottomNav />}
       {/* 구글·네이버 검색으로 처음 온 휴대폰에 한 번만 — 홈 화면 추가 안내(2026-12-26) */}
       <SearchInstallHint pathname={pathname} />
       <UpdateBanner />

@@ -91,9 +91,13 @@ describe('detectGuideKind', () => {
 });
 
 describe('guideSpec — 단추 자리', () => {
-  it('네이버 앱(안드로이드)은 ⋮ 가 아니라 오른쪽 아래 ≡ 를 짚고, 크롬으로 여는 단추를 준다', () => {
+  it('네이버 앱(안드로이드)은 맨 아래 네이버 막대의 ═(줄 두 개)를 짚고, 올라온 메뉴 그림과 크롬 단추를 준다', () => {
     const spec = guideSpec('android-naver')!;
-    expect(spec.spot).toEqual({ at: 'bottom-right', glyph: 'lines' });
+    // 2026-12-26 사장님 폰: 막대 없이 ≡ 만 그렸더니 바로 위 우리 «더보기»를 눌렀다
+    expect(spec.spot).toEqual({ at: 'bottom-right', glyph: 'lines-two', toolbar: 'naver' });
+    expect(spec.menuSheet).toBe('naver');
+    expect(DICTIONARY.installStepNaver1.ko).toContain('맨 아래 네이버 막대');
+    expect(DICTIONARY.installStepNaver2.ko).toContain('즐겨찾기 저장');
     expect(spec.action).toBe('open-chrome');
     // 사장님이 찾지 못했던 옛 문구(⋮)가 네이버 안내에 섞이지 않는다
     for (const key of spec.stepKeys) expect(DICTIONARY[key].ko).not.toContain('⋮');
@@ -101,18 +105,36 @@ describe('guideSpec — 단추 자리', () => {
 
   it('크롬은 오른쪽 위 ⋮, 삼성 인터넷은 오른쪽 아래 ≡', () => {
     expect(guideSpec('android-chrome')!.spot).toEqual({ at: 'top-right', glyph: 'dots-vertical' });
-    expect(guideSpec('android-samsung')!.spot).toEqual({ at: 'bottom-right', glyph: 'lines' });
+    expect(guideSpec('android-samsung')!.spot).toEqual({
+      at: 'bottom-right',
+      glyph: 'lines',
+      toolbar: 'generic',
+    });
   });
 
   it('사파리 26 은 ⋯(더 보기), 그 전 판은 아래 가운데 공유 단추를 그린다', () => {
     expect(guideSpec('ios-safari', UA.safari26)!.spot).toEqual({
       at: 'bottom-right',
       glyph: 'dots-horizontal',
+      toolbar: 'safari',
     });
     expect(guideSpec('ios-safari', UA.safari17)!.spot).toEqual({
       at: 'bottom-center',
       glyph: 'share',
+      toolbar: 'center',
     });
+  });
+
+  it('아래 막대에 단추가 있는 브라우저는 모두 «맨 아래 … 막대»라고 적는다 — 사이트 하단 탭과 헷갈리지 않게', () => {
+    for (const key of [
+      'installStepNaver1',
+      'installStepSamsung1',
+      'installStepKakaoAndroid1',
+      'installStepKakaoIos1',
+      'installStepSafari1',
+    ] as const) {
+      expect(DICTIONARY[key].ko, key).toContain('맨 아래');
+    }
   });
 
   it('아이폰 네이버 앱·다른 앱 안은 주소 복사 단추', () => {
@@ -136,6 +158,38 @@ describe('다른 브라우저로 여는 주소', () => {
 
   it('shared 의 INSTALL_PATH 와 라우트 주소가 같다', () => {
     expect(INSTALL_PATH).toBe(paths.install);
+  });
+});
+
+describe('🔒 홈 화면 아이콘은 첫 화면(/)을 연다', () => {
+  it('설치(PWA)의 start_url 이 / 다 — 크롬·삼성 인터넷 «설치»는 이 주소로 열린다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const config = readFileSync(resolve(__dirname, '../../../vite.config.ts'), 'utf-8');
+    expect(config).toMatch(/start_url:\s*'\/'/);
+    expect(config).toMatch(/scope:\s*'\/'/);
+  });
+});
+
+describe('🔒 사장님 허락 없이 수정 금지 표시', () => {
+  it('홈 화면 추가 파일마다 첫 줄에 🔒 표시가 있다 — 지우려면 사장님 허락이 먼저다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const root = resolve(__dirname, '../../..');
+    for (const f of [
+      'src/shared/lib/install-guide.ts',
+      'src/shared/lib/install-prompt.ts',
+      'src/shared/hooks/use-shortcut-points-home.ts',
+      'src/shared/components/ui/InstallGuide.tsx',
+      'src/shared/components/ui/InstallSpotIllustration.tsx',
+      'src/shared/components/ui/InstallMenuIllustration.tsx',
+      'src/shared/components/ui/InstallShareSheet.tsx',
+      'src/shared/components/ui/SearchInstallHint.tsx',
+      'src/shared/components/ui/InstallBanner.tsx',
+      'src/pages/InstallPage.tsx',
+    ]) {
+      expect(readFileSync(resolve(root, f), 'utf-8'), f).toContain('🔒 2026-12-27');
+    }
   });
 });
 

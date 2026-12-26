@@ -1,3 +1,4 @@
+// 🔒 2026-12-27 사장님 지시: 「홈 화면 추가」 코드는 사장님 허락 없이 고치지 않는다. 이유·지킴이 시험은 docs/40-knowledge/보호-목록.md
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInstallState } from '@/shared/hooks/use-install-state';
