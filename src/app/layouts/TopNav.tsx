@@ -159,8 +159,9 @@ export function TopNav() {
             <div className="hidden items-center gap-[8px] lg:flex">
               {/* 「기록」 — 폰 하단 탭의 솟은 둥근 단추(`BottomNav`)를 PC 헤더로 옮긴 모양
                 (사장님 지시, 2026-12-26 «모바일처럼 다른 버튼과 다르게 돋보이게»).
-                - 다른 헤더 단추(44px 네모)보다 큰 60px 동그라미 + 아이콘 위·글자 아래 + 그림자.
-                  헤더 높이 72px 안에 들어가게 60px 로 맞췄다(72px 은 지도 화면이 빼서 쓰는 값이라 못 바꾼다).
+                - 다른 헤더 단추(44px 네모)보다 큰 64px 동그라미 + 아이콘 위·글자 아래 + 그림자.
+                  헤더 높이 72px 안에 들어가는 가장 큰 크기다(72px 은 지도 화면이 빼서 쓰는 값이라 못 바꾼다).
+                  바로 옆 «로그인»은 테두리 단추로 낮춰 «기록»이 헤더에서 가장 눈에 띄게 한다.
                 - 평소엔 흰 바탕 + 남색 테두리, 기록 화면에 들어가면 남색으로 채운다 — 폰과 같은 규칙
                   («홈이 선택된 건지 기록이 선택된 건지 헷갈린다» 9/16 지적).
                 - 흰 바탕이 불투명해 홈의 사진(투명 헤더) 위에서도 그대로 읽힌다. 거기선 그림자만 더 진하게.
@@ -174,17 +175,17 @@ export function TopNav() {
               >
                 {({ isActive }) => (
                   <span
-                    className={`flex h-[60px] w-[60px] flex-col items-center justify-center gap-[2px] rounded-full transition-transform hover:-translate-y-[1px] active:scale-95 ${
+                    className={`flex h-[64px] w-[64px] flex-col items-center justify-center gap-[2px] rounded-full transition-transform hover:-translate-y-[1px] active:scale-95 ${
                       transparent
                         ? 'shadow-[0_6px_18px_rgba(0,0,0,0.45)]'
                         : 'shadow-[0_6px_18px_rgba(31,47,85,0.28)]'
                     } ${
                       isActive
                         ? 'border-[3px] border-white bg-brand-blue text-white'
-                        : 'border-[2.5px] border-brand-blue bg-white text-brand-blue'
+                        : 'border-[3px] border-brand-blue bg-white text-brand-blue'
                     }`}
                   >
-                    <BookOpen size={22} aria-hidden />
+                    <BookOpen size={24} strokeWidth={2.25} aria-hidden />
                     <span
                       className={`font-bold leading-none ${
                         // 「Registro」(es·pt, 8자)는 동그라미보다 넓다 — 폰과 같이 긴 글자만 줄인다
@@ -212,12 +213,16 @@ export function TopNav() {
                 <Menu size={20} aria-hidden />
               </Link>
               {!session && (
-                // 원래도 불투명한 남색 버튼이라 사진 위에서도 그대로 두고, 그림자만 살짝 더한다.
+                // 로그인은 테두리 단추 — 남색 채움이면 옆의 둥근 «기록»과 무게가 같아져 «기록»이
+                // 덜 돋보인다(사장님 «로그인도 바꿔», 2026-12-26). 흰 헤더에선 남색 테두리·남색 글자,
+                // 홈 사진 위(투명)에선 옆 단추들처럼 흰 테두리·흰 글자(그림자)로 읽히게 한다.
                 <Link
                   to={paths.login}
-                  className={`flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg bg-brand-blue px-5 text-[15px] font-bold text-white transition-shadow ${
-                    transparent ? 'shadow-lg shadow-black/25' : ''
-                  }`}
+                  className={
+                    transparent
+                      ? 'flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border-[1.5px] border-white/80 bg-transparent px-5 text-[15px] font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] transition-colors hover:bg-white/15 focus-visible:outline-white'
+                      : 'flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border-[1.5px] border-brand-blue bg-white px-5 text-[15px] font-bold text-brand-blue transition-colors hover:bg-app-bg'
+                  }
                   id="topnav-login"
                 >
                   {t('login')}

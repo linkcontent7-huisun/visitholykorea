@@ -68,4 +68,11 @@ describe('TopNav 「기록」 단추', () => {
     const inside = renderNav(paths.records).container.querySelectorAll('#topnav-records > span');
     expect(inside[inside.length - 1]?.className).toContain('bg-brand-blue');
   });
+
+  // 2026-12-26 «로그인도 바꿔»: 로그인은 테두리 단추 — 남색 채움이면 «기록»이 덜 돋보인다
+  it('로그인 단추는 남색으로 채우지 않는다', () => {
+    const login = renderNav(paths.search).container.querySelector('#topnav-login');
+    expect(login?.className).toContain('border-brand-blue');
+    expect(login?.className).not.toContain('bg-brand-blue');
+  });
 });
