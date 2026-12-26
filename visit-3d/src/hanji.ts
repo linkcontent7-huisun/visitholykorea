@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AvatarDef, AvatarRig } from './avatars.ts';
 
-type Hat = 'hwagwan' | 'samo' | 'jeongjagwan' | 'bokgeon' | 'jokduri' | 'gat' | 'satgat' | 'veil' | 'nunveil' | 'sangtu' | 'jjok' | 'daenggi' | 'cap' | 'long';
+type Hat = 'hwagwan' | 'samo' | 'jeongjagwan' | 'bokgeon' | 'jokduri' | 'gat' | 'satgat' | 'veil' | 'nunveil' | 'sangtu' | 'jjok' | 'daenggi' | 'cap' | 'long'
+  | 'shaggy' | 'paeraengi' | 'misabo' | 'ballcap' | 'beanie' | 'curls' | 'bob';
 const HOLD_ITEMS = false; // 캐릭터가 무언가를 들게 하려면 사장님 허락 뒤에만 true
 type Hold = '' | 'rosary' | 'flower' | 'book' | 'candle' | 'staff' | 'cane' | 'sword' | 'flag' | 'horn';
 interface Look {
@@ -37,6 +38,20 @@ interface Look {
   gatkkeun?: boolean;
   cross?: boolean;
   plain?: boolean;
+  /** 다양한 순례자(2026-12-27): 바지 차림(값 = 바지 빛깔). 있으면 몸이 «윗옷 + 두 다리»가 된다 */
+  pants?: number;
+  /** 지금 옷(점퍼·카디건): 깃·고름 대신 여밈 줄을 그린다 */
+  modern?: boolean;
+  /** 얼굴·손 한지 빛깔(기본은 소색 한지). 사람마다 종이 빛깔을 달리해 여러 나라 순례객을 나타낸다 */
+  paper?: number;
+  hair?: number;
+  beard?: number;
+  /** 등에 진 것: 지게(옹기) · 포대기로 업은 아기 · 배낭 */
+  back?: 'jige' | 'baby' | 'pack';
+  scarf?: number;
+  /** 휠체어를 타고 순례한다 */
+  wheel?: boolean;
+  shoe?: number;
 }
 
 // 캐릭터 15명 → 한지 인형 차림. 순서 · id 는 avatars.ts 와 같다(별명 끝 번호로 서로 알린다)
@@ -61,6 +76,16 @@ const LOOKS: Record<string, Look> = {
   jangot:   { robe: false, hat: 'daenggi', top: 0x2fae68, skirt: 0xe0507a, ribbon: 0xf2efe8, hold: '' },                             // 초록 저고리 + 분홍 치마, 댕기머리 처녀
   scholar:  { robe: true, hat: 'jeongjagwan', top: 0xa9c8f2, belt: 0x3a2f8a, ribbon: 0x3a2f8a, hold: '' },                          // 연청 도포 + 정자관(선비)
   pilgrim:  { robe: true, hat: 'satgat', top: 0x3fa89c, belt: 0xd9344c, ribbon: 0xd9344c, bundle: true, hold: 'staff' },
+  // ── 다양한 순례자(2026-12-27 사장님 «갓 쓴 양반도 더벅머리 총각도 없다 — 다양성이 부족해»). 근거는 docs/40-knowledge/3d-캐릭터-복식-근거.md ──
+  yangban:  { robe: true, hat: 'gat', gatkkeun: true, top: 0xf4efe2, belt: 0x3d5a80, ribbon: 0x3d5a80, beard: 0x2b2420, hold: '' },   // 흰 도포 + 청색 세조대 + 흑립(갓) · 갓끈 + 수염
+  chonggak: { robe: false, pants: 0xece2c8, hat: 'shaggy', top: 0x8fb3d9, vest: 0x8a5a2e, ribbon: 0x3d5a80, shoe: 0xc9a85a, hold: '' }, // 더벅머리 + 땋아 내린 머리(검은 댕기) · 쪽빛 저고리 · 소색 바지 · 갈색 조끼 · 짚신
+  onggi:    { robe: false, pants: 0xe8dcc0, hat: 'paeraengi', top: 0xb87a4a, ribbon: 0x6b4a2e, back: 'jige', shoe: 0xc9a85a, hold: '' },  // 옹기 진 교우: 감물색 저고리 · 패랭이 · 지게에 옹기
+  misabo:   { robe: false, modern: true, hat: 'misabo', top: 0xe58fa5, skirt: 0x4a5a7a, hold: '' },                                    // 미사보 쓴 교우: 분홍 카디건 · 남색 치마 · 흰 미사보
+  abroad1:  { robe: false, modern: true, pants: 0x2f4a7a, hat: 'curls', hair: 0x1c1410, top: 0xe2483a, scarf: 0xffc21a, paper: 0x8a5a3a, back: 'pack', shoe: 0xfbf7ec, hold: '' },   // 외국인 순례객(짙은 닥종이 빛)
+  abroad2:  { robe: false, modern: true, pants: 0x5a6a4a, hat: 'ballcap', top: 0x2fa0c8, scarf: 0xfbf7ec, paper: 0xc8915a, back: 'pack', shoe: 0x3a3f5a, hold: '' },                  // 외국인 순례객(황토 한지 빛) · 모자
+  abroad3:  { robe: false, modern: true, pants: 0x3a3f5a, hat: 'bob', hair: 0xd9b060, top: 0xffd23a, scarf: 0xd9344c, paper: 0xf6e4d6, back: 'pack', shoe: 0xd9344c, hold: '' },   // 외국인 순례객(흰 한지 빛) · 노란 비옷
+  wheel:    { robe: false, modern: true, pants: 0x3a4a6a, hat: 'beanie', top: 0x5fb87a, scarf: 0xfbf7ec, wheel: true, shoe: 0x2b2420, hold: '' },  // 휠체어 순례자 · 털모자
+  podaegi:  { robe: false, hat: 'jjok', top: 0xa5d3e8, skirt: 0x7b4f9a, ribbon: 0xd9344c, back: 'baby', hold: '' },                          // 아기를 포대기로 업은 엄마
 };
 
 // ── 한복 단계(2026-12-21 사장님 확정: 엄마·아빠·여자아이에 덧입힘, 묵주 없음·복주머니, 십자가 패 둠) ──
@@ -196,15 +221,29 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
   root.add(body);
   body.scale.setScalar(UNIT * (L.child ? 0.72 : def.id === 'grandma' || def.id === 'grandpa' ? 0.95 : 1));
   const man = L.robe;
-  const TOP_Y = 1.1, R0 = man ? 0.36 : 0.4, R1 = 0.1;
+  const legs = L.pants !== undefined;
+  // 바지 차림은 윗옷이 엉덩이까지만(JY 부터) 오고 그 아래는 두 다리
+  const TOP_Y = 1.1, JY = legs ? 0.56 : 0, R0 = legs ? (L.modern ? 0.2 : 0.24) : man ? 0.36 : 0.4, R1 = 0.1;
+  const SKIN = L.paper ?? PAPER;
 
   // ── 몸: 위로 좁아지는 원뿔 하나 + 옷 그림 ──
   let mat = bodyMats.get(key);
   if (!mat) {
     let tex = texCache.get(key);
     if (!tex) {
-      tex = bodyTex([[R0, 0], [R1, TOP_Y]], (p) => {
-        if (man) {
+      tex = bodyTex([[R0, JY], [R1, TOP_Y]], (p) => {
+        if (legs) {
+          p.band(JY, TOP_Y, css(L.top));
+          p.folds(JY + 0.01, JY + 0.3, 10, 0.08);
+          p.band(JY, JY + 0.04, shadeCss(L.top, 0.7));
+          if (L.modern) {
+            p.line([[0, TOP_Y - 0.01], [0, JY]], shadeCss(L.top, 0.45), 2, 0.8);      // 지퍼 · 단추 여밈
+            p.band(TOP_Y - 0.035, TOP_Y, shadeCss(L.top, 0.8));                        // 목깃
+          } else if (L.vest) {
+            p.band(JY + 0.12, 1.04, css(L.vest));                                         // 조끼
+            p.poly([[-0.04, JY + 0.12], [0.04, JY + 0.12], [0.03, 1.04], [-0.03, 1.04]], css(L.top));
+          }
+        } else if (man) {
           p.band(0, TOP_Y, css(L.top));
           p.folds(0.03, 0.7, 12, 0.1);
           p.band(0, 0.07, shadeCss(L.top, 0.62));
@@ -231,7 +270,9 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
           }
         }
         if (L.collar === 'roman') p.poly([[-0.02, 1.095], [0.02, 1.095], [0.02, 1.06], [-0.02, 1.06]], WHITE);  // 로만 칼라
-        else {
+        else if (L.modern) {
+          if (!legs) { p.poly([[-0.03, 1.095], [0.03, 1.095], [0, 1.0]], WHITE); p.line([[0, 1.0], [0, 0.89]], shadeCss(L.top, 0.5), 2, 0.8); }   // 카디건: 흰 블라우스 깃 + 단추 줄
+        } else {
           paintCollar(p, 1.095, 0.94, 0.03, 0.026);
           paintRibbon(p, 0.004, 0.935, man ? 0.2 : 0.26, css(L.ribbon ?? 0xb23a2e));
         }
@@ -242,16 +283,62 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
     bodyMats.set(key, mat);
   }
   // thetaStart 0 → 그림 가운데(u 0.5)가 -Z(앞)에 온다
-  const bodyGeo = new THREE.CylinderGeometry(R1, R0, TOP_Y, 12, 1, true, 0);
-  bodyGeo.translate(0, TOP_Y / 2, 0);
+  const bodyGeo = new THREE.CylinderGeometry(R1, R0, TOP_Y - JY, 12, 1, true, 0);
+  bodyGeo.translate(0, JY + (TOP_Y - JY) / 2, 0);
   const cone = new THREE.Mesh(bodyGeo, mat);
   cone.castShadow = true; cone.receiveShadow = true;
   body.add(cone);
 
+  // 두 다리(바지 차림): 엉덩이(회전) → 허벅지 → 무릎(회전) → 정강이 → 신. 한복 바지는 넉넉하고 발목을 대님으로 묶는다
+  let legL: THREE.Object3D | undefined, legR: THREE.Object3D | undefined, kneeL: THREE.Object3D | undefined, kneeR: THREE.Object3D | undefined;
+  if (legs) {
+    const baggy = !L.modern, pc = L.pants!, shoe = L.shoe ?? INK;
+    const flat = (rt: number, rb: number, len: number) => new THREE.CylinderGeometry(rt, rb, len, 7).scale(1, 1, 0.85);
+    for (const sd of [-1, 1]) {
+      const hip = new THREE.Group(); hip.position.set(sd * 0.08, JY + 0.03, 0); body.add(hip);
+      const th = new Batch();
+      th.add(flat(baggy ? 0.1 : 0.075, baggy ? 0.085 : 0.065, 0.3), pc, 0, -0.15, 0);
+      hip.add(th.mesh()!);
+      const knee = new THREE.Group(); knee.position.set(0, -0.3, 0); hip.add(knee);
+      const sh = new Batch();
+      sh.add(flat(baggy ? 0.085 : 0.064, baggy ? 0.05 : 0.052, 0.26), pc, 0, -0.13, 0);
+      if (baggy) sh.add(flat(0.052, 0.052, 0.025), L.ribbon ?? 0x6b5a48, 0, -0.245, 0);      // 대님
+      sh.add(new THREE.BoxGeometry(0.085, 0.045, 0.17), shoe, 0, -0.28, -0.035);               // 신(짚신 · 운동화)
+      knee.add(sh.mesh()!);
+      if (sd < 0) { legL = hip; kneeL = knee; } else { legR = hip; kneeR = knee; }
+    }
+  }
+
+  // 휠체어: 몸(흔들림)과 따로 뿌리에 단다. 큰 바퀴는 걸음 대신 굴러간다
+  let wheels: THREE.Object3D[] | undefined;
+  if (L.wheel) {
+    const chair = new THREE.Group(); chair.scale.setScalar(UNIT); root.add(chair);
+    const frame = new Batch(), METAL = 0x5a6370, SEAT = 0x2b3442;
+    frame.add(new THREE.BoxGeometry(0.42, 0.05, 0.4), SEAT, 0, 0.42, -0.13);                   // 앉는 자리
+    frame.add(new THREE.BoxGeometry(0.42, 0.4, 0.04), SEAT, 0, 0.66, 0.09, -0.12);             // 등받이
+    for (const sd of [-1, 1]) {
+      frame.add(new THREE.CylinderGeometry(0.014, 0.014, 0.56, 5), METAL, sd * 0.21, 0.66, 0.12, -0.12);   // 등받이 기둥 · 미는 손잡이
+      frame.add(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 5), METAL, sd * 0.21, 0.38, -0.12, Math.PI / 2);   // 아래 틀
+      frame.add(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 5), METAL, sd * 0.17, 0.25, -0.38, 0.35);   // 발판 기둥
+      frame.add(new THREE.TorusGeometry(0.055, 0.016, 5, 10).rotateY(Math.PI / 2), 0x23262b, sd * 0.17, 0.055, -0.4);   // 앞 작은 바퀴
+    }
+    frame.add(new THREE.BoxGeometry(0.34, 0.02, 0.12), METAL, 0, 0.1, -0.44);                  // 발판
+    chair.add(frame.mesh()!);
+    wheels = [-1, 1].map((sd) => {
+      const w = new Batch();
+      w.add(new THREE.TorusGeometry(0.28, 0.022, 6, 22), 0x23262b);                             // 타이어
+      w.add(new THREE.TorusGeometry(0.31, 0.008, 4, 22), 0xb9c0c8);                             // 손으로 미는 테
+      for (let k = 0; k < 3; k++) w.add(new THREE.BoxGeometry(0.54, 0.012, 0.008), 0xb9c0c8, 0, 0, 0, 0, 0, (k * Math.PI) / 3);   // 바퀴살
+      const g = new THREE.Group(); g.position.set(sd * 0.26, 0.29, 0.0); g.rotation.y = Math.PI / 2;
+      const m = w.mesh()!; g.add(m); chair.add(g);
+      return m;
+    });
+  }
+
   // 어깨 덮개 · 목 · 봇짐 · 날개 뿌리 — 몸과 함께 움직이는 단단한 부품
   const torso = new Batch();
   torso.add(new THREE.CylinderGeometry(0.058, R1, 0.035, 12), L.top, 0, TOP_Y + 0.017, 0);
-  torso.add(new THREE.CylinderGeometry(0.05, 0.058, 0.1, 7), PAPER, 0, TOP_Y + 0.07, 0);
+  torso.add(new THREE.CylinderGeometry(0.05, 0.058, 0.1, 7), SKIN, 0, TOP_Y + 0.07, 0);
   if (L.bundle) {                                                                     // 등에 멘 봇짐
     torso.add(new THREE.BoxGeometry(0.26, 0.2, 0.13), 0xb9985a, 0, 0.86, 0.2, 0.12);
     torso.add(new THREE.BoxGeometry(0.03, 0.03, 0.34), 0x4e3524, -0.09, 0.98, 0.04, 0.4);
@@ -266,6 +353,26 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
   if (L.cross) {                                                                        // 십자가 패(연출): 가슴 앞 금빛 작은 십자가
     torso.add(new THREE.BoxGeometry(0.014, 0.075, 0.008), 0xe0b040, 0, 0.99, -0.138);
     torso.add(new THREE.BoxGeometry(0.045, 0.014, 0.008), 0xe0b040, 0, 1.005, -0.138);
+  }
+  if (L.scarf !== undefined) torso.add(new THREE.TorusGeometry(0.075, 0.03, 5, 12).rotateX(Math.PI / 2), L.scarf, 0, TOP_Y + 0.03, 0);   // 목도리 · 순례 머플러
+  if (L.back === 'pack') {                                                              // 배낭
+    torso.add(new THREE.BoxGeometry(0.26, 0.32, 0.13), 0x3a4658, 0, 0.84, 0.2, 0.08);
+    torso.add(new THREE.BoxGeometry(0.2, 0.12, 0.05), 0x55607a, 0, 0.76, 0.28, 0.08);
+  } else if (L.back === 'jige') {                                                       // 지게 + 옹기 두 개
+    const W = 0x8a6a40;
+    for (const sd of [-1, 1]) torso.add(new THREE.BoxGeometry(0.035, 1.05, 0.035), W, sd * 0.13, 0.62, 0.22, 0.06);
+    for (const yy of [0.45, 0.7]) torso.add(new THREE.BoxGeometry(0.3, 0.03, 0.03), W, 0, yy, 0.23);
+    torso.add(new THREE.BoxGeometry(0.3, 0.025, 0.16), W, 0, 0.44, 0.31);                // 짐 받침
+    torso.add(new THREE.SphereGeometry(0.13, 9, 7).scale(1, 1.2, 1), 0x6a3f24, 0, 0.6, 0.32);   // 큰 옹기(배부른 항아리)
+    torso.add(new THREE.CylinderGeometry(0.07, 0.08, 0.04, 9), 0x5a3420, 0, 0.76, 0.32);
+    torso.add(new THREE.SphereGeometry(0.085, 8, 6).scale(1, 1.15, 1), 0x7a4a2a, 0.02, 0.86, 0.3);  // 작은 옹기
+    for (const sd of [-1, 1]) torso.add(new THREE.BoxGeometry(0.03, 0.4, 0.03), 0x6b4a2e, sd * 0.09, 0.9, -0.02, 0.35);   // 멜빵
+  } else if (L.back === 'baby') {                                                       // 포대기로 업은 아기
+    const PD = 0xf3a5b8;
+    torso.add(new THREE.SphereGeometry(0.14, 9, 7).scale(1, 1.15, 0.8), PD, 0, 0.92, 0.17);   // 포대기에 싸인 아기 몸
+    torso.add(new THREE.SphereGeometry(0.085, 9, 7), PAPER, 0, 1.11, 0.19);                   // 아기 머리
+    torso.add(new THREE.SphereGeometry(0.088, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.5), HAIR, 0, 1.12, 0.19);
+    torso.add(new THREE.CylinderGeometry(0.205, 0.215, 0.07, 12, 1, true), PD, 0, 0.9, 0.02);   // 가슴을 두른 포대기 끈
   }
   body.add(torso.mesh()!);
 
@@ -294,7 +401,7 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
   const head = new THREE.Group(); head.position.set(0, 1.33, 0); body.add(head);
   if (L.child) head.scale.setScalar(1.2);
   const hb = new Batch();
-  hb.add(new THREE.SphereGeometry(0.17, 10, 8), PAPER);
+  hb.add(new THREE.SphereGeometry(0.17, 10, 8), SKIN);
   const cap = () => hb.add(new THREE.SphereGeometry(0.182, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), HAIR, 0, 0.005, 0, 0.3);
   switch (L.hat) {
     case 'gat':                                                                       // 갓
@@ -370,6 +477,58 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
       hb.add(new THREE.BoxGeometry(0.03, 0.1, 0.014), 0xd9344c, -0.035, -0.74, 0.215, 0, 0, 0.3);
       hb.add(new THREE.BoxGeometry(0.03, 0.1, 0.014), 0xd9344c, 0.035, -0.74, 0.215, 0, 0, -0.3);
       break;
+    case 'shaggy': {                                                                  // 더벅머리 총각: 덥수룩한 앞·옆머리 + 땋아 늘인 머리 끝에 검은 제비부리댕기
+      const hc = L.hair ?? HAIR;
+      cap();
+      for (let k = 0; k < 9; k++) {                                                   // 이마·귀 위로 삐죽삐죽 내려온 머리 다발
+        const a = -1.2 + k * 0.3;
+        hb.add(new THREE.ConeGeometry(0.045, 0.12, 4), hc, Math.sin(a) * 0.17, 0.06 - Math.abs(a) * 0.02, -Math.cos(a) * 0.15, Math.PI - 0.5, 0, -a * 0.6);
+      }
+      for (let k = 0; k < 7; k++) hb.add(new THREE.ConeGeometry(0.05, 0.1, 4), hc, Math.cos(k * 0.9) * 0.12, 0.14, Math.sin(k * 0.9) * 0.12 + 0.03, Math.cos(k * 0.9) * 0.6, 0, -Math.sin(k * 0.9) * 0.6);   // 정수리에서 삐친 머리
+      hb.add(new THREE.SphereGeometry(0.06, 8, 6), hc, 0, -0.03, 0.17);
+      hb.add(new THREE.BoxGeometry(0.075, 0.2, 0.06), hc, 0, -0.17, 0.19, -0.1);
+      hb.add(new THREE.BoxGeometry(0.065, 0.2, 0.052), hc, 0, -0.36, 0.2, -0.08);
+      hb.add(new THREE.BoxGeometry(0.075, 0.12, 0.016), 0x1c1a19, 0, -0.5, 0.215);   // 검은 댕기(총각)
+      hb.add(new THREE.BoxGeometry(0.03, 0.09, 0.014), 0x1c1a19, -0.035, -0.58, 0.215, 0, 0, 0.3);
+      hb.add(new THREE.BoxGeometry(0.03, 0.09, 0.014), 0x1c1a19, 0.035, -0.58, 0.215, 0, 0, -0.3);
+      break;
+    }
+    case 'paeraengi':                                                                 // 패랭이(대오리로 엮은 갓, 장사꾼·일꾼)
+      cap();
+      hb.add(new THREE.CylinderGeometry(0.28, 0.28, 0.014, 12), 0xc9a85a, 0, 0.11, 0);
+      hb.add(new THREE.CylinderGeometry(0.1, 0.16, 0.16, 9), 0xc9a85a, 0, 0.19, 0);
+      hb.add(new THREE.CylinderGeometry(0.162, 0.162, 0.03, 9), 0x2b2420, 0, 0.13, 0);   // 띠
+      break;
+    case 'misabo':                                                                    // 미사보: 흰 레이스 천을 정수리에서 어깨까지 덮어쓴다
+      hb.add(new THREE.SphereGeometry(0.18, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), 0x9a948a, 0, 0.005, 0, 0.3);   // 희끗한 머리
+      hb.add(new THREE.SphereGeometry(0.205, 11, 7, 0, Math.PI * 2, 0, Math.PI * 0.62), 0xfbf7ec, 0, 0.0, 0.03, 0.75);
+      hb.add(new THREE.CylinderGeometry(0.19, 0.25, 0.2, 11, 1, true, Math.PI * 1.32, Math.PI * 1.36), 0xfbf7ec, 0, -0.17, 0.04);   // 어깨로 흘러내린 자락(얼굴 앞은 연다 — 원통 각 π 가 앞)
+      break;
+    case 'ballcap':                                                                   // 챙 모자
+      cap();
+      hb.add(new THREE.SphereGeometry(0.188, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.45), 0xffc21a, 0, 0.015, 0, 0.15);
+      hb.add(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 10, 1, false, Math.PI * 0.5, Math.PI).scale(1, 1, 1.3), 0xffc21a, 0, 0.075, -0.13, 0.12);   // 앞챙
+      break;
+    case 'beanie':                                                                    // 털모자
+      cap();
+      hb.add(new THREE.SphereGeometry(0.19, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.48), 0xd9344c, 0, 0.03, 0, 0.12);
+      hb.add(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 11), 0xb02a3c, 0, 0.04, 0, 0.12);
+      hb.add(new THREE.SphereGeometry(0.045, 6, 5), 0xfbf7ec, 0, 0.22, 0.02);
+      break;
+    case 'curls': {                                                                   // 짧은 곱슬머리
+      const hc = L.hair ?? HAIR;
+      for (let k = 0; k < 14; k++) {
+        const a = k * 0.9, b = 0.25 + (k % 4) * 0.28;
+        hb.add(new THREE.SphereGeometry(0.055, 6, 4), hc, Math.cos(a) * Math.sin(b) * 0.16, Math.cos(b) * 0.16 + 0.02, Math.sin(a) * Math.sin(b) * 0.16 + 0.02);
+      }
+      break;
+    }
+    case 'bob': {                                                                     // 단발머리
+      const hc = L.hair ?? HAIR;
+      hb.add(new THREE.SphereGeometry(0.19, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5), hc, 0, 0.01, 0.01, 0.3);
+      hb.add(new THREE.CylinderGeometry(0.19, 0.2, 0.17, 11, 1, true, Math.PI * 1.3, Math.PI * 1.4), hc, 0, -0.06, 0.02);   // 얼굴 앞(원통 각 π)은 연다
+      break;
+    }
     case 'long':                                                                      // 길게 늘어뜨린 머리(천사)
       cap();
       {
@@ -403,6 +562,10 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
     const m = onHead(0, -0.062, 0.002);
     hb.add(new THREE.TorusGeometry(0.03, 0.0048, 4, 9, Math.PI), LIP, m.x, m.y + 0.012, m.z, m.rx, m.ry, Math.PI);          // 입: 은은한 미소(∪)
   }
+  if (L.beard !== undefined) {                                                        // 수염: 턱 아래로 늘어진 한 갈래 + 콧수염
+    hb.add(new THREE.ConeGeometry(0.05, 0.16, 6).scale(1, 1, 0.6), L.beard, 0, -0.19, -0.12, Math.PI + 0.25);
+    hb.add(new THREE.BoxGeometry(0.075, 0.01, 0.01), L.beard, 0, -0.04, -0.163);
+  }
   head.add(hb.mesh()!);
 
   // ── 팔: 납작하게 접은 소매. 어깨(회전) → 벌림(고정) → 팔꿈치 → 손 ──
@@ -422,7 +585,7 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
     if (L.child && !L.wings && !L.plain) stripes.slice(2).forEach((c, i) => lo.add(sleeve(0.067 + i * 0.011, 0.067 + (i + 1) * 0.011, 0.075), c, 0, -0.035 - i * 0.075, 0));
     else lo.add(sleeve(0.068, 0.092, 0.14), L.top, 0, -0.07, 0);
     lo.add(sleeve(0.094, 0.097, 0.04), cuffHex, 0, -0.16, 0);                       // 끝동
-    lo.add(new THREE.SphereGeometry(0.034, 7, 5), PAPER, 0, -0.21, 0);              // 손
+    lo.add(new THREE.SphereGeometry(0.034, 7, 5), SKIN, 0, -0.21, 0);               // 손
     el.add(lo.mesh()!);
     const hand = new THREE.Object3D(); hand.position.set(0, -0.23, 0); el.add(hand);
     return { sh, el, hand };
@@ -482,5 +645,5 @@ export function buildHanji(def: AvatarDef, tier?: number): AvatarRig {
     body.add(halo);
   }
 
-  return { root, body, halo, armL: aL.sh, armR: aR.sh, elbowL: aL.el, elbowR: aR.el, handL: aL.hand, handR: aR.hand, head, wingL, wingR, def, phase: Math.random() * 6, idle: Math.random() * 10 };
+  return { root, body, halo, legL, legR, kneeL, kneeR, wheels, seated: L.wheel ? 1 : 0, armL: aL.sh, armR: aR.sh, elbowL: aL.el, elbowR: aR.el, handL: aL.hand, handR: aR.hand, head, wingL, wingR, def, phase: Math.random() * 6, idle: Math.random() * 10 };
 }

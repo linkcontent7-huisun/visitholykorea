@@ -59,6 +59,16 @@ export const AVATARS: AvatarDef[] = [
   { id: 'official', name: '관리', emoji: '🎩', robe: true, skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0x2c5fb8, bottom: 0x2c5fb8, accent: 0xe0b040, scale: 1.0 },
   { id: 'jangot', name: '댕기 처녀', emoji: '🧕', skin: 0xeed0b4, hair: 0x1c1410, hairStyle: 'bun', top: 0x2fae68, bottom: 0xe0507a, accent: 0xf2efe8, scale: 0.97 },
   { id: 'scholar', name: '선비', emoji: '📜', robe: true, skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0xa9c8f2, bottom: 0xa9c8f2, accent: 0x3a2f8a, scale: 1.0 },
+  // 다양한 순례자(2026-12-27) — 번호는 이 뒤로만 붙인다(앞 번호를 바꾸면 다른 사람 화면의 캐릭터가 바뀐다). 차림은 hanji.ts LOOKS
+  { id: 'yangban', name: '갓 쓴 양반', emoji: '🎩', robe: true, skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0xf4efe2, bottom: 0xf4efe2, accent: 0x3d5a80, beard: 0x2b2420, scale: 1.0 },
+  { id: 'chonggak', name: '더벅머리 총각', emoji: '🧑‍🌾', skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'short', top: 0x8fb3d9, bottom: 0xece2c8, accent: 0x8a5a2e, scale: 0.98 },
+  { id: 'onggi', name: '옹기 진 교우', emoji: '🏺', skin: 0xd9b48e, hair: 0x15120f, hairStyle: 'short', top: 0xb87a4a, bottom: 0xe8dcc0, accent: 0x6b4a2e, scale: 1.0 },
+  { id: 'misabo', name: '미사보 쓴 교우', emoji: '🙏', skin: 0xe0bd9e, hair: 0x9a948a, hairStyle: 'veil', top: 0xe58fa5, bottom: 0x4a5a7a, accent: 0xfbf7ec, scale: 0.94 },
+  { id: 'abroad1', name: '외국인 순례객 1', emoji: '🌍', skin: 0x8a5a3a, hair: 0x1c1410, hairStyle: 'curly', top: 0xe2483a, bottom: 0x2f4a7a, accent: 0xffc21a, backpack: true, scale: 1.0 },
+  { id: 'abroad2', name: '외국인 순례객 2', emoji: '🌏', skin: 0xc8915a, hair: 0x15120f, hairStyle: 'cap', top: 0x2fa0c8, bottom: 0x5a6a4a, accent: 0xfbf7ec, backpack: true, scale: 1.0 },
+  { id: 'abroad3', name: '외국인 순례객 3', emoji: '🌎', skin: 0xf6e4d6, hair: 0xd9b060, hairStyle: 'long', top: 0xffd23a, bottom: 0x3a3f5a, accent: 0xd9344c, backpack: true, scale: 0.97 },
+  { id: 'wheel', name: '휠체어 순례자', emoji: '♿', skin: 0xe2c2a0, hair: 0x15120f, hairStyle: 'cap', top: 0x5fb87a, bottom: 0x3a4a6a, accent: 0xfbf7ec, scale: 1.0 },
+  { id: 'podaegi', name: '아기 업은 엄마', emoji: '👶', skin: 0xe8c8aa, hair: 0x32221a, hairStyle: 'bun', top: 0xa5d3e8, bottom: 0x7b4f9a, accent: 0xd9344c, scale: 0.97 },
 ];
 
 const byId = new Map(AVATARS.map((a, i) => [a.id, i]));
@@ -206,6 +216,10 @@ export interface AvatarRig {
   holdRope?: boolean;
   /** v3-8: 손잡이를 끌어내리는 정도(0 위 … 1 맨 아래). holdRope 일 때 팔이 그만큼 내려온다 */
   pullAmt?: number;
+  /** 휠체어 큰 바퀴(걸음 대신 굴러간다) — 2026-12-27 */
+  wheels?: THREE.Object3D[];
+  /** 1이면 늘 앉아 있다(휠체어) */
+  seated?: number;
 }
 
 /** 동작을 시작한다(같은 동작이 진행 중이면 처음부터 다시). k: 세기 — 종 줄은 1이면 힘껏(몸이 떠오른다), 0.45면 헛당김 */
@@ -515,6 +529,10 @@ function keepBack(g: THREE.BufferGeometry, zMin = -0.02): THREE.BufferGeometry {
  * 팔꿈치는 팔이 앞으로 갈 때 더 굽고, 무릎은 다리를 앞으로 들어 올릴 때 굽는다. 몸은 한 걸음에 두 번 오르내리고,
  * 어깨는 골반과 반대로 살짝 비틀린다. 서 있을 때는 숨쉬듯 아주 조금 움직인다.
  */
+/** 한지 인형에서 앉은 자세일 때 몸을 내리는 높이(서 있는 엉덩이 0.59 → 휠체어·의자 자리 0.47, 한지 단위 × 키 비율 1.13) */
+const SEAT_DROP = 0.13;
+/** v3 한지 인형의 바지 다리인가(v2 의 다리는 옛 앉기 값을 그대로 쓴다) */
+const isHanjiLegs = (rig: AvatarRig) => !!rig.legL && rig.legL.parent === rig.body && rig.legL.children.length === 2;
 export function animateAvatar(rig: AvatarRig, dt: number, speed: number, t: number, sitting = false) {
   const sc = rig.def.scale;
   const walk = THREE.MathUtils.clamp(speed / 1.6, 0, 1);       // 0 = 서 있음, 1 = 보통 걸음 이상
@@ -526,7 +544,12 @@ export function animateAvatar(rig: AvatarRig, dt: number, speed: number, t: numb
   const amp = walk * (0.42 + run * 0.35);
   const ease = (x: number) => x; // 직선 그대로(사인이 이미 부드럽다)
 
-  if (rig.legL && rig.legR) {
+  const seat = !!rig.seated || (sitting && isHanjiLegs(rig));
+  if (rig.legL && rig.legR && seat) {
+    // 한지 인형의 바지 다리(2026-12-27): 앉으면 허벅지를 앞으로 눕히고 정강이를 내린다(+x 가 앞)
+    rig.legL.rotation.x = rig.legR.rotation.x = 1.5;
+    if (rig.kneeL && rig.kneeR) rig.kneeL.rotation.x = rig.kneeR.rotation.x = -1.5;
+  } else if (rig.legL && rig.legR) {
     if (sitting) { rig.legL.rotation.x = rig.legR.rotation.x = -1.45; if (rig.kneeL && rig.kneeR) rig.kneeL.rotation.x = rig.kneeR.rotation.x = 1.45; }
     else {
       rig.legL.rotation.x = ease(sw) * amp; rig.legR.rotation.x = -ease(sw) * amp;
@@ -570,6 +593,19 @@ export function animateAvatar(rig: AvatarRig, dt: number, speed: number, t: numb
   if (rig.skirt) { rig.skirt.rotation.x = walk * 0.04; rig.skirt.rotation.z = Math.sin(p) * 0.02 * walk; }
   // 날개: 펼친 채로 둔다(파닥이지 않음) — 걸음에 몸이 흔들리는 만큼만 함께 움직인다
   if (rig.wingL && rig.wingR) { rig.wingL.rotation.set(0, 0, 0); rig.wingR.rotation.set(0, 0, 0); }
+  if (seat) {
+    // 앉은 자세: 엉덩이가 자리 높이로 내려오고, 오르내림·앞기울임은 없다
+    rig.body.position.y = -SEAT_DROP + Math.sin(rig.idle * 1.6) * 0.003;
+    rig.body.rotation.x = 0; rig.body.rotation.y = 0;
+  }
+  if (rig.wheels) {
+    // 휠체어: 바퀴가 나아간 거리만큼 굴러가고, 두 손이 바퀴 테를 민다
+    for (const w of rig.wheels) w.rotation.z -= (speed * dt) / 0.33;
+    const push = Math.sin(rig.phase * 1.4);
+    rig.armL.rotation.x = rig.armR.rotation.x = 0.25 + push * 0.35 * walk;
+    rig.armL.rotation.z = -0.25; rig.armR.rotation.z = 0.25;
+    rig.elbowL.rotation.x = rig.elbowR.rotation.x = 0.35 + Math.max(0, push) * 0.3 * walk;
+  }
   if (rig.halo) rig.halo.rotation.z = Math.sin(t * 0.7) * 0.05;
   if (rig.balloon) rig.balloon.position.x = 0.05 + Math.sin(t * 1.3) * 0.06;
   // 기도: 두 손을 가슴 앞에 모은다(십자성호 «가슴» 자세를 양팔에 마주 놓는다 — 확정된 십자성호 열쇠 값은 그대로 두고 읽기만 한다)
