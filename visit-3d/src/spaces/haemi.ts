@@ -40,7 +40,10 @@ export function buildHaemi(M: Mats, opts: { light?: boolean } = {}): SpaceBuild 
   const granite = std(0xb8b5ae, 0.85);               // 화강석 외벽
   const graniteLight = std(0xdedad2, 0.8);
   const tileRoof = std(0x4f565e, 0.55, { metalness: 0.2, side: THREE.DoubleSide });   // 기와지붕(DB 대표 사진: 둥근 몸체·기와) [추론: 색]
-  const white = std(0xf1eee8, 0.7);                  // 흰 순교탑·탑
+  const white = std(0xf1eee8, 0.7);                  // 흰 순교탑
+  const towerTile = std(0xd9d4c6, 0.85);             // 팔각탑 외벽: 연한 베이지 석재 타일(코리아넷 사진 07·16 — 모양 참고만)
+  const darkGlass = std(0x2b2f33, 0.4);
+  const woodDark = std(0x6b4a2f, 0.7);
   const water = new THREE.MeshStandardMaterial({ color: 0x4d6f86, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85 });
   const grave = std(0x7d8a6a, 1);                    // 풀 덮인 무덤
   const stoneStatue = std(0xcfc8ba, 0.8);
@@ -88,10 +91,18 @@ export function buildHaemi(M: Mats, opts: { light?: boolean } = {}): SpaceBuild 
     // 문틀(문 양옆 기둥)
     for (const s of [-1, 1]) kit.add(box(0.8, h, 0.8), graniteLight, { pos: [x + r, h / 2, z + s * 2.6], collide: true });
     kit.add(box(0.8, 3, 5.6), graniteLight, { pos: [x + r, h - 1.5, z] });
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r + 2.2, 5.5, 40, 1, true), tileRoof); cone.position.set(x, h + 2.75, z); cone.castShadow = true; kit.root.add(cone);
-    kit.add(cyl(r + 1.8, r + 1.8, 0.4, 40), granite, { pos: [x, h + 0.2, z] });         // 처마 받침 고리
+    // 문은 벽 높이의 반쯤(사진: 둥근 아치 문, 위는 석재 벽) — 4.6 m 위는 막는다. 아치 모양은 단순화해 네모로 둔다.
+    kit.add(box(0.8, h - 3 - 4.6, 5.6), granite, { pos: [x + r, (4.6 + h - 3) / 2, z], collide: true });
+    // 문 위 흰 예수상(사진 01: 처마 아래 벽면에 두 팔을 벌린 흰 상) — 모양은 단순화
+    statue(kit, M, null, { pos: v3(x + r + 0.5, h - 4.4, z), yaw: Math.PI / 2, scale: 1.7, mat: std(0xf4f2ec, 0.6), base: graniteLight, baseH: 0.3, baseW: 0.7, arms: 'open' });
+    // 윗단: 목조 기둥이 둘러선 어두운 띠 + 그 위 한옥식 지붕(사진 01: 석재 몸통 위에 목조 기둥 층과 기와 처마)
+    const UP = 2.6;
+    kit.add(cyl(r - 0.9, r - 0.9, UP, 40), darkGlass, { pos: [x, h + UP / 2, z] });
+    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; kit.add(box(0.35, UP, 0.35), woodDark, { pos: [x + Math.cos(a) * (r - 0.5), h + UP / 2, z + Math.sin(a) * (r - 0.5)] }); }
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r + 2.4, 4.2, 40, 1, true), tileRoof); cone.position.set(x, h + UP + 2.1, z); cone.castShadow = true; kit.root.add(cone);
+    kit.add(cyl(r + 1.8, r + 1.8, 0.4, 40), woodDark, { pos: [x, h + 0.2, z] });         // 처마 받침 고리
     kit.add(cyl(r - 0.2, r - 0.2, 0.3, 40), std(0xe9e4d8, 0.9), { pos: [x, h - 0.15, z] }); // 안쪽 천장판
-    crossPost(kit, M.gold, v3(x, h + 5.4, z), 2.8, false);
+    crossPost(kit, M.gold, v3(x, h + 2.6 + 4.1, z), 2.8, false);
     // 안: 제대·십자가·신자석(동쪽 문에서 서쪽 제대를 본다)
     kit.add(box(5, 0.35, 8), M.marble, { pos: [x - r + 3.6, 0.47, z], collide: true });
     const altar = kit.add(box(1.2, 1.0, 2.6), M.marble, { pos: [x - r + 3.6, 1.15, z], collide: true });
@@ -114,10 +125,17 @@ export function buildHaemi(M: Mats, opts: { light?: boolean } = {}): SpaceBuild 
 
   // ── 팔각탑 + 대성당과 잇는 다리(다리 밑이 길이다 — 높이 5 m 이상) ──
   { const { x, z, r, h } = TOWER;
-    const tw = kit.add(cyl(r, r + 0.5, h, 8), white, { pos: [x, h / 2, z], collide: true });
+    const tw = kit.add(cyl(r, r + 0.5, h, 8), towerTile, { pos: [x, h / 2, z], collide: true });
     kit.add(cyl(r + 0.3, r + 0.3, 0.5, 8), graniteLight, { pos: [x, 0.25, z], collide: true });
     kit.add(cyl(r + 0.2, r - 0.4, 1.2, 8), graniteLight, { pos: [x, h + 0.6, z] });
-    crossPost(kit, M.gold, v3(x, h + 1.2, z), 3.4, false);
+    // 작은 네모 창이 나선으로 오른다(사진 07·16) + 꼭대기 전망 등롱과 한옥식 기와 처마·십자가
+    for (let j = 0; j < 9; j++) {
+      const y = 3.5 + j * 2.9, rad = r + 0.5 - 0.5 * (y / h), th = ((j % 8) + 0.5) * Math.PI / 4, ap = rad * Math.cos(Math.PI / 8) + 0.04;
+      kit.add(box(0.5, 0.6, 0.12), darkGlass, { pos: [x + Math.sin(th) * ap, y, z + Math.cos(th) * ap], rot: [0, th, 0] });
+    }
+    kit.add(cyl(1.7, 1.9, 1.9, 8), darkGlass, { pos: [x, h + 2.15, z] });
+    kit.add(new THREE.ConeGeometry(r + 1.0, 1.7, 8, 1, true), tileRoof, { pos: [x, h + 3.9, z] });
+    crossPost(kit, M.gold, v3(x, h + 4.7, z), 3.0, false);
     reg.add([tw], { kind: 'info', id: 'haemi-tower', title: '팔각탑', badge: '🗼 팔각탑', anchor: v3(x, 2.5, z + r),
       body: '대성당과 다리로 이어진 높은 탑입니다. 여덟 면은 «진복팔단(참행복 여덟 가지)»의 말씀과 교회를 지켜 주시는 파수꾼이신 주님을 상징합니다. 다리를 지붕 삼아 걸으면 왼쪽에 성지 기념관, 오른쪽에 십자가의 길이 시작되는 진둠벙이 있습니다.\n\n※ 높이와 모양은 개략입니다.' });
     // 다리: 탑과 대성당 사이(z) 높이 5.0~5.5 m, 폭 5 m — 아래로 길이 지난다
