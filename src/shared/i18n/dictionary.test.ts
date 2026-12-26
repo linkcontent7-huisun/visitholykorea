@@ -48,6 +48,8 @@ describe('DICTIONARY', () => {
     'textSizeSmall',
     'textSizeMedium',
     'textSizeLarge',
+    // 네이버 밴드(BAND) — 서비스 이름. 새해 카드에서 한국어 화면에만 뜬다
+    'nyBand',
   ]);
 
   it('네 외국어 칸이 서로 똑같으면 번역이 안 된 것이다 (고유명사 예외 제외)', () => {

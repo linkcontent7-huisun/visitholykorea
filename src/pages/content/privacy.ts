@@ -65,12 +65,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: '모든 통신은 HTTPS 로 암호화됩니다. 비밀번호는 해시로만 저장하고, 데이터베이스는 계정별 접근 제한(행 수준 보안)을 두어 본인 것만 읽고 쓸 수 있습니다. 외부 API 키는 서버에만 두고 브라우저에 내보내지 않습니다.',
       },
       {
+        title: '성탄·새해 카드와 새 성지 소식 받기',
+        body: '성탄·새해 카드는 로그인 없이 보낼 수 있습니다. 링크로 열어 볼 수 있도록 보내는 사람이 적은 이름(9자까지)과 기도(80자까지)만 서버에 30일 동안 보관하고, 그 뒤에는 지웁니다. 받는 사람의 이름이나 연락처는 받지 않으며, 카드에 적은 내용은 홍보에 쓰지 않습니다.\n「새 성지 소식 받기」는 광고성 정보 수신에 직접 체크한 경우에만 신청됩니다. 수집 항목: 이메일, 화면 언어, 신청한 곳(성탄·새해 카드), 동의 시각과 그때 보인 동의 문구 · 목적: 새 성지·순례 소식과 계절 카드 안내 메일 발송(한 달에 두 번 이내) · 보유 기간: 수신을 거부할 때까지(거부하면 바로 삭제). 동의하지 않아도 카드는 그대로 이용할 수 있습니다. 「소식 그만 받기」 화면이나 메일 안의 수신 거부 링크로 로그인 없이 언제든 끊을 수 있습니다. 이 정보도 Supabase(일본 도쿄) 서버에 보관됩니다.',
+      },
+      {
         title: '개인정보 보호책임자 · 문의',
         body: '개인정보 보호책임자: Visit Holy Korea 운영팀(대표) · visitholykorea@gmail.com\n개인정보 관련 문의·고충·권리 행사 요청은 위 이메일로 보내 주세요.',
       },
       {
         title: '시행일과 개정 이력',
-        body: '이 안내는 2026년 9월 21일부터 시행합니다.\n· 2026-08-18 첫 공개\n· 2026-09-21 국외 이전·이용자 권리·자동 저장 항목·보호책임자·안전조치 추가\n· 2026-11-12 AI 가이드 질문·답의 익명 보관(답변 개선·재학습용) 추가',
+        body: '이 안내는 2026년 9월 21일부터 시행합니다.\n· 2026-08-18 첫 공개\n· 2026-09-21 국외 이전·이용자 권리·자동 저장 항목·보호책임자·안전조치 추가\n· 2026-11-12 AI 가이드 질문·답의 익명 보관(답변 개선·재학습용) 추가\n· 2026-12-27 성탄·새해 카드 보관 내용과 새 성지 소식 받기(수신 동의) 추가',
       },
     ],
   },
@@ -119,12 +123,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: 'All traffic is encrypted with HTTPS. Passwords are stored only as hashes, and the database enforces per-account access control (row-level security) so you can read and write only your own data. External API keys are kept on the server and never shipped to the browser.',
       },
       {
+        title: 'Christmas and New Year cards, and shrine news',
+        body: 'You can send Christmas and New Year cards without signing in. So that the link can open the card, we keep only the sender’s name (up to 9 characters) and prayer (up to 80 characters) on our server for 30 days, then delete them. We do not collect the recipient’s name or contact details, and card contents are never used for promotion.\n“Get news about Korean shrines” is signed up only when you tick the promotional-email consent box yourself. We collect: email, app language, where you signed up (Christmas or New Year card), and the time and wording of your consent · Purpose: sending news about shrines and pilgrimages and seasonal card announcements (up to twice a month) · Kept until you unsubscribe (then deleted at once). You can use the cards without agreeing. Unsubscribe anytime, without signing in, on the “Stop news emails” page or from the link in each email. This information is also stored on Supabase servers in Tokyo, Japan.',
+      },
+      {
         title: 'Privacy officer · Contact',
         body: 'Privacy officer: Visit Holy Korea operations team (representative) · visitholykorea@gmail.com\nSend privacy inquiries, complaints and requests to exercise your rights to this address.',
       },
       {
         title: 'Effective date and revisions',
-        body: 'This notice takes effect on September 21, 2026.\n· 2026-08-18 first published\n· 2026-09-21 added international transfers, your rights, automatic storage, privacy officer and security measures\n· 2026-11-12 added anonymous retention of AI guide questions and answers (to improve and retrain the guide)',
+        body: 'This notice takes effect on September 21, 2026.\n· 2026-08-18 first published\n· 2026-09-21 added international transfers, your rights, automatic storage, privacy officer and security measures\n· 2026-11-12 added anonymous retention of AI guide questions and answers (to improve and retrain the guide)\n· 2026-12-27 added Christmas and New Year card storage and shrine news (email consent)',
       },
     ],
   },
@@ -173,12 +181,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: 'Todo el tráfico se cifra con HTTPS. Las contraseñas se guardan solo como hash y la base de datos aplica control de acceso por cuenta (seguridad a nivel de fila), de modo que solo puedes leer y escribir tus propios datos. Las claves de API externas se guardan en el servidor y nunca se envían al navegador.',
       },
       {
+        title: 'Tarjetas de Navidad y Año Nuevo, y noticias de santuarios',
+        body: 'Puedes enviar tarjetas de Navidad y Año Nuevo sin iniciar sesión. Para que el enlace pueda abrir la tarjeta, guardamos en nuestro servidor solo el nombre del remitente (hasta 9 caracteres) y la oración (hasta 80) durante 30 días, y luego los borramos. No pedimos el nombre ni el contacto del destinatario, y el contenido de las tarjetas nunca se usa para promoción.\n«Recibe noticias de los santuarios» solo se activa si marcas tú mismo la casilla de consentimiento a correos promocionales. Datos: correo, idioma de la app, dónde te suscribiste (tarjeta de Navidad o de Año Nuevo), y la hora y el texto del consentimiento · Finalidad: enviar noticias de santuarios y peregrinaciones y avisos de tarjetas de temporada (hasta dos veces al mes) · Se guardan hasta que te des de baja (y se borran enseguida). Puedes usar las tarjetas sin aceptar. Date de baja cuando quieras, sin iniciar sesión, en la página «Dejar de recibir noticias» o desde el enlace de cada correo. Estos datos también se guardan en servidores de Supabase en Tokio (Japón).',
+      },
+      {
         title: 'Responsable de privacidad · Contacto',
         body: 'Responsable de privacidad: equipo de operaciones de Visit Holy Korea (representante) · visitholykorea@gmail.com\nEnvía a esta dirección tus consultas, reclamaciones y solicitudes para ejercer tus derechos.',
       },
       {
         title: 'Fecha de vigencia y revisiones',
-        body: 'Este aviso entra en vigor el 21 de septiembre de 2026.\n· 2026-08-18 primera publicación\n· 2026-09-21 se añaden transferencias internacionales, tus derechos, almacenamiento automático, responsable de privacidad y medidas de seguridad\n· 2026-11-12 se añade la conservación anónima de preguntas y respuestas del guía de IA (para mejorarlo y reentrenarlo)',
+        body: 'Este aviso entra en vigor el 21 de septiembre de 2026.\n· 2026-08-18 primera publicación\n· 2026-09-21 se añaden transferencias internacionales, tus derechos, almacenamiento automático, responsable de privacidad y medidas de seguridad\n· 2026-11-12 se añade la conservación anónima de preguntas y respuestas del guía de IA (para mejorarlo y reentrenarlo)\n· 2026-12-27 se añaden el almacenamiento de las tarjetas de Navidad y Año Nuevo y las noticias de santuarios (consentimiento por correo)',
       },
     ],
   },
@@ -227,12 +239,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: 'Tout le trafic est chiffré en HTTPS. Les mots de passe sont stockés uniquement sous forme de hachage et la base de données applique un contrôle d’accès par compte (sécurité au niveau des lignes), de sorte que vous ne pouvez lire et écrire que vos propres données. Les clés d’API externes restent sur le serveur et ne sont jamais envoyées au navigateur.',
       },
       {
+        title: 'Cartes de Noël et du Nouvel An, et nouvelles des sanctuaires',
+        body: 'Vous pouvez envoyer des cartes de Noël et du Nouvel An sans vous connecter. Pour que le lien puisse ouvrir la carte, nous conservons seulement le nom de l’expéditeur (9 caractères max.) et la prière (80 caractères max.) sur notre serveur pendant 30 jours, puis nous les supprimons. Nous ne demandons ni le nom ni les coordonnées du destinataire, et le contenu des cartes n’est jamais utilisé à des fins promotionnelles.\n« Recevez des nouvelles des sanctuaires » n’est activé que si vous cochez vous-même la case de consentement aux e-mails promotionnels. Données : e-mail, langue de l’appli, lieu d’inscription (carte de Noël ou du Nouvel An), heure et texte du consentement · Finalité : envoi de nouvelles des sanctuaires et des pèlerinages et d’annonces de cartes de saison (deux fois par mois au plus) · Conservées jusqu’au désabonnement (puis supprimées aussitôt). Vous pouvez utiliser les cartes sans accepter. Désabonnez-vous à tout moment, sans connexion, sur la page « Ne plus recevoir les nouvelles » ou via le lien de chaque e-mail. Ces données sont aussi stockées sur les serveurs Supabase à Tokyo (Japon).',
+      },
+      {
         title: 'Responsable de la confidentialité · Contact',
         body: 'Responsable de la confidentialité : équipe d’exploitation de Visit Holy Korea (représentant) · visitholykorea@gmail.com\nAdressez vos questions, réclamations et demandes d’exercice de vos droits à cette adresse.',
       },
       {
         title: 'Date d’entrée en vigueur et révisions',
-        body: 'Le présent avis entre en vigueur le 21 septembre 2026.\n· 2026-08-18 première publication\n· 2026-09-21 ajout des transferts internationaux, de vos droits, des données enregistrées automatiquement, du responsable de la confidentialité et des mesures de sécurité\n· 2026-11-12 ajout de la conservation anonyme des questions et réponses du guide IA (pour l’améliorer et le réentraîner)',
+        body: 'Le présent avis entre en vigueur le 21 septembre 2026.\n· 2026-08-18 première publication\n· 2026-09-21 ajout des transferts internationaux, de vos droits, des données enregistrées automatiquement, du responsable de la confidentialité et des mesures de sécurité\n· 2026-11-12 ajout de la conservation anonyme des questions et réponses du guide IA (pour l’améliorer et le réentraîner)\n· 2026-12-27 ajout de la conservation des cartes de Noël et du Nouvel An et des nouvelles des sanctuaires (consentement par e-mail)',
       },
     ],
   },
@@ -281,12 +297,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: 'Todo o tráfego é criptografado com HTTPS. As senhas são armazenadas apenas como hash e o banco de dados aplica controle de acesso por conta (segurança em nível de linha), de modo que você só pode ler e gravar seus próprios dados. As chaves de APIs externas ficam no servidor e nunca são enviadas ao navegador.',
       },
       {
+        title: 'Cartões de Natal e Ano Novo, e notícias dos santuários',
+        body: 'Você pode enviar cartões de Natal e Ano Novo sem fazer login. Para que o link possa abrir o cartão, guardamos em nosso servidor apenas o nome do remetente (até 9 caracteres) e a oração (até 80) por 30 dias, e depois os apagamos. Não pedimos o nome nem o contato do destinatário, e o conteúdo dos cartões nunca é usado para promoção.\n«Receba notícias dos santuários» só é ativado se você mesmo marcar a caixa de consentimento para e-mails promocionais. Dados: e-mail, idioma do app, onde se cadastrou (cartão de Natal ou de Ano Novo), e a hora e o texto do consentimento · Finalidade: envio de notícias de santuários e peregrinações e avisos de cartões sazonais (até duas vezes por mês) · Guardados até você cancelar (e apagados na hora). Você pode usar os cartões sem concordar. Cancele quando quiser, sem login, na página «Parar de receber notícias» ou pelo link de cada e-mail. Esses dados também ficam nos servidores da Supabase em Tóquio (Japão).',
+      },
+      {
         title: 'Responsável pela privacidade · Contato',
         body: 'Responsável pela privacidade: equipe de operações do Visit Holy Korea (representante) · visitholykorea@gmail.com\nEnvie dúvidas, reclamações e pedidos de exercício de direitos para este endereço.',
       },
       {
         title: 'Data de vigência e revisões',
-        body: 'Este aviso entra em vigor em 21 de setembro de 2026.\n· 2026-08-18 primeira publicação\n· 2026-09-21 inclusão de transferências internacionais, seus direitos, dados salvos automaticamente, responsável pela privacidade e medidas de segurança\n· 2026-11-12 inclusão da guarda anônima de perguntas e respostas do guia de IA (para melhorá-lo e treiná-lo novamente)',
+        body: 'Este aviso entra em vigor em 21 de setembro de 2026.\n· 2026-08-18 primeira publicação\n· 2026-09-21 inclusão de transferências internacionais, seus direitos, dados salvos automaticamente, responsável pela privacidade e medidas de segurança\n· 2026-11-12 inclusão da guarda anônima de perguntas e respostas do guia de IA (para melhorá-lo e treiná-lo novamente)\n· 2026-12-27 inclusão da guarda dos cartões de Natal e Ano Novo e das notícias dos santuários (consentimento por e-mail)',
       },
     ],
   },
@@ -335,12 +355,16 @@ export const PRIVACY: Record<Language, PrivacyContent> = {
         body: 'Tutto il traffico è cifrato con HTTPS. Le password sono conservate solo come hash e il database applica un controllo di accesso per account (sicurezza a livello di riga), così puoi leggere e scrivere solo i tuoi dati. Le chiavi delle API esterne restano sul server e non vengono mai inviate al browser.',
       },
       {
+        title: 'Biglietti di Natale e Capodanno, e notizie sui santuari',
+        body: 'Puoi inviare biglietti di Natale e Capodanno senza accedere. Perché il link possa aprire il biglietto, conserviamo sul nostro server solo il nome del mittente (max 9 caratteri) e la preghiera (max 80) per 30 giorni, poi li cancelliamo. Non chiediamo il nome né i contatti del destinatario, e il contenuto dei biglietti non viene mai usato per promozioni.\n«Ricevi notizie sui santuari» si attiva solo se spunti tu la casella di consenso alle e-mail promozionali. Dati: e-mail, lingua dell’app, dove ti sei iscritto (biglietto di Natale o di Capodanno), ora e testo del consenso · Scopo: invio di notizie su santuari e pellegrinaggi e avvisi dei biglietti stagionali (al massimo due volte al mese) · Conservati fino alla disiscrizione (poi cancellati subito). Puoi usare i biglietti anche senza accettare. Disiscriviti quando vuoi, senza accedere, dalla pagina «Non ricevere più notizie» o dal link in ogni e-mail. Questi dati sono conservati anche sui server Supabase a Tokyo (Giappone).',
+      },
+      {
         title: 'Responsabile della privacy · Contatti',
         body: 'Responsabile della privacy: team operativo di Visit Holy Korea (rappresentante) · visitholykorea@gmail.com\nInvia a questo indirizzo richieste, reclami e istanze per l’esercizio dei tuoi diritti.',
       },
       {
         title: 'Data di entrata in vigore e revisioni',
-        body: 'La presente informativa entra in vigore il 21 settembre 2026.\n· 2026-08-18 prima pubblicazione\n· 2026-09-21 aggiunti trasferimenti internazionali, i tuoi diritti, dati salvati automaticamente, responsabile della privacy e misure di sicurezza\n· 2026-11-12 aggiunta la conservazione anonima di domande e risposte della guida IA (per migliorarla e riaddestrarla)',
+        body: 'La presente informativa entra in vigore il 21 settembre 2026.\n· 2026-08-18 prima pubblicazione\n· 2026-09-21 aggiunti trasferimenti internazionali, i tuoi diritti, dati salvati automaticamente, responsabile della privacy e misure di sicurezza\n· 2026-11-12 aggiunta la conservazione anonima di domande e risposte della guida IA (per migliorarla e riaddestrarla)\n· 2026-12-27 aggiunti la conservazione dei biglietti di Natale e Capodanno e le notizie sui santuari (consenso via e-mail)',
       },
     ],
   },

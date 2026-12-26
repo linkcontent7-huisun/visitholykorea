@@ -24,11 +24,40 @@ export async function bumpSignup(event: SignupEvent, language: string): Promise<
   }
 }
 
+/**
+ * 카드 화면의 «가입하고 …» 단추 → 가입까지 (20261227120000 SQL). 못 세도 가입은 그대로.
+ * card_join_open: 단추 누름 · card_join_done: 그 길로 와서 이메일 가입을 끝냄
+ */
+export async function bumpCardJoin(event: 'card_join_open' | 'card_join_done'): Promise<void> {
+  try {
+    await supabase.rpc('bump_counter', { p_key: event });
+  } catch {
+    /* 숫자를 못 세도 가입은 그대로 */
+  }
+}
+
+/** 카드 화면에서 가입 창으로 갔다는 표시(이 탭에만). 가입을 끝내면 card_join_done 을 센다. */
+export const CARD_JOIN_FLAG = 'vhk.join-from-card';
+
 export async function bumpVisit(): Promise<void> {
   try {
     await supabase.rpc('bump_counter', { p_key: 'visit' });
   } catch {
     /* 숫자를 못 세도 앱은 그대로 */
+  }
+}
+
+/** 계절 카드(새해 등) 총수 — 관리자이거나 공개 스위치가 켜졌을 때만, 아니면 null(SQL 적용 전에도 null). */
+export async function fetchSeasonCardTotal(
+  key: 'christmas_card' | 'newyear_card',
+): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.rpc('get_season_card_total', { p_key: key });
+    if (error || data == null) return null;
+    const n = Number(data);
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
   }
 }
 

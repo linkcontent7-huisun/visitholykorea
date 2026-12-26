@@ -16,6 +16,8 @@
     },
     { "source": "/g/:g", "destination": "/api/christmas-card?g=:g" },
     { "source": "/c/:d", "destination": "/api/christmas-card?d=:d" },
+    { "source": "/ny/:g", "destination": "/api/newyear-card?g=:g" },
+    { "source": "/ny/:g/:l", "destination": "/api/newyear-card?g=:g&l=:l" },
     { "source": "/((?!api/).*)", "destination": "/spa.html" }
   ],
   "headers": [
