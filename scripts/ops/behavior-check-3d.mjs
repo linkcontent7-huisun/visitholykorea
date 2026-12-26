@@ -23,7 +23,9 @@ const browser = await puppeteer.launch({
     '--mute-audio',
     '--ignore-gpu-blocklist',
     // CI(GPU 없음)에서는 SOFTWARE_GL=1 로 소프트웨어 WebGL(SwiftShader)을 쓴다. 맥북은 기본 GPU
-    ...(process.env.SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
+    ...(process.env.SOFTWARE_GL === '1'
+      ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+      : []),
   ],
 });
 fs.mkdirSync(OUT, { recursive: true });
@@ -34,7 +36,8 @@ const rec = (W, name, ok, info = '') => {
 };
 
 // 화면에 나는 «진짜 오류»만 센다 — 방 연결을 일부러 막았으므로 그 실패·자원 불러오기 실패는 제외
-const IGNORE = /Failed to load resource|matchmake|WebSocket|ERR_|net\]|favicon|Bad Gateway|supabase|\[candles\]|GPU stall|swiftshader|GL Driver/i;
+const IGNORE =
+  /Failed to load resource|matchmake|WebSocket|ERR_|net\]|favicon|Bad Gateway|supabase|\[candles\]|GPU stall|swiftshader|GL Driver/i;
 
 async function openWorld(W) {
   const ctx = await browser.createBrowserContext();
@@ -43,7 +46,8 @@ async function openWorld(W) {
   const navs = [];
   page.on('pageerror', (e) => errors.push('EXC ' + String(e.message).slice(0, 200)));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORE.test(m.text())) errors.push('console ' + m.text().slice(0, 200));
+    if (m.type() === 'error' && !IGNORE.test(m.text()))
+      errors.push('console ' + m.text().slice(0, 200));
   });
   await page.setViewport({
     width: W,
@@ -55,12 +59,18 @@ async function openWorld(W) {
   page.on('request', (r) => {
     const u = r.url();
     // 내가 연 3D 주소 밖으로 나가는 문서 이동(종료 단추 등)은 기록만 하고 막는다
-    if (r.isNavigationRequest() && r.frame() === page.mainFrame() && !u.startsWith(BASE) && r.resourceType() === 'document') {
+    if (
+      r.isNavigationRequest() &&
+      r.frame() === page.mainFrame() &&
+      !u.startsWith(BASE) &&
+      r.resourceType() === 'document'
+    ) {
       navs.push(u);
       return r.abort();
     }
     if (/\/matchmake/.test(u)) return r.abort();
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) && /supabase\.co|\/api\//.test(u)) return r.abort();
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(r.method()) && /supabase\.co|\/api\//.test(u))
+      return r.abort();
     r.continue();
   });
   await page.goto(BASE + '?nointro&entry', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -93,17 +103,27 @@ const clickSel = (page, sel) =>
 
 // 카드 안 단추를 글자로 찾아 누른다
 const clickCardButton = (page, re, scope = '#card button') =>
-  page.evaluate((src, sc) => {
-    const rx = new RegExp(src);
-    const b = [...document.querySelectorAll(sc)].find((x) => rx.test(x.textContent) && !x.disabled);
-    if (!b) return false;
-    b.click();
-    return true;
-  }, re, scope);
+  page.evaluate(
+    (src, sc) => {
+      const rx = new RegExp(src);
+      const b = [...document.querySelectorAll(sc)].find(
+        (x) => rx.test(x.textContent) && !x.disabled,
+      );
+      if (!b) return false;
+      b.click();
+      return true;
+    },
+    re,
+    scope,
+  );
 
 const spaceId = (page) => page.evaluate(() => window.__vhk.space.id);
 const waitSpace = (page, id) =>
-  page.waitForFunction((i) => window.__vhk.space && window.__vhk.space.id === i, { timeout: ENTER_MS }, id);
+  page.waitForFunction(
+    (i) => window.__vhk.space && window.__vhk.space.id === i,
+    { timeout: ENTER_MS },
+    id,
+  );
 
 async function menuOpen(page, phone) {
   if (!phone) return;
@@ -136,7 +156,11 @@ async function candleTest(W, page, label, pick) {
   const cardOpen = await page.evaluate(() => !document.getElementById('card').hidden);
   rec(W, `${label}: 초 카드가 열린다`, cardOpen);
   if (!cardOpen) return;
-  const picked = await clickCardButton(page, '^(?!.*(직접|로그인|기도 지향 쓰기|이 기도로|더보기|닫기))', '#cardActions button');
+  const picked = await clickCardButton(
+    page,
+    '^(?!.*(직접|로그인|기도 지향 쓰기|이 기도로|더보기|닫기))',
+    '#cardActions button',
+  );
   rec(W, `${label}: 기도를 골라 누를 수 있다`, picked);
   await sleep(2500);
   const after = await page.evaluate(() => window.__vhk.space.candles.filter((c) => c.lit).length);
@@ -152,7 +176,7 @@ async function candleTest(W, page, label, pick) {
     if (p.z > 1) return { off: true };
     return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight };
   });
-  if (spot && !spot.off && spot.x > 20 && spot.y > 20 && spot.x < (W - 20) && spot.y < 760) {
+  if (spot && !spot.off && spot.x > 20 && spot.y > 20 && spot.x < W - 20 && spot.y < 760) {
     const shot = await page.screenshot({ encoding: 'base64' });
     const black = await page.evaluate(
       async (b64, sx, sy) => {
@@ -174,10 +198,20 @@ async function candleTest(W, page, label, pick) {
       spot.x,
       spot.y,
     );
-    rec(W, `${label}: 촛불 둘레에 까만 네모가 없다`, black < 0.25, `순검정 ${(black * 100).toFixed(0)}%`);
+    rec(
+      W,
+      `${label}: 촛불 둘레에 까만 네모가 없다`,
+      black < 0.25,
+      `순검정 ${(black * 100).toFixed(0)}%`,
+    );
     fs.writeFileSync(`${OUT}/${W}-${label.replace(/\s/g, '')}-초.png`, Buffer.from(shot, 'base64'));
   } else {
-    rec(W, `${label}: 촛불 둘레에 까만 네모가 없다`, true, '불꽃이 화면 밖이거나 초가 안 켜져 픽셀은 못 봄(초 켜짐은 바로 위 항목이 판정)');
+    rec(
+      W,
+      `${label}: 촛불 둘레에 까만 네모가 없다`,
+      true,
+      '불꽃이 화면 밖이거나 초가 안 켜져 픽셀은 못 봄(초 켜짐은 바로 위 항목이 판정)',
+    );
   }
 }
 
@@ -210,7 +244,12 @@ for (const W of WIDTHS) {
         spVis: !!document.getElementById('btnSpace').offsetParent,
         aria: document.getElementById('btnMenu').getAttribute('aria-expanded'),
       }));
-      rec(W, '폰: «3D 성지순례 종료»가 보인다', txt.endVis && /3D 성지순례 종료/.test(txt.end), txt.end.trim());
+      rec(
+        W,
+        '폰: «3D 성지순례 종료»가 보인다',
+        txt.endVis && /3D 성지순례 종료/.test(txt.end),
+        txt.end.trim(),
+      );
       rec(W, '폰: «장소 이동»이 보인다', txt.spVis && /장소 이동/.test(txt.sp), txt.sp.trim());
       rec(W, '폰: 펼치면 aria-expanded=true', txt.aria === 'true');
       await page.screenshot({ path: `${OUT}/${W}-메뉴펼침.png` });
@@ -221,10 +260,26 @@ for (const W of WIDTHS) {
       rec(W, 'PC: «☰ 메뉴»는 숨어 있다', !(await visible(page, '#btnMenu')));
       const pos = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
-        const a = r('btnEnd'), b = r('btnSpace'), c = r('btnTour');
-        return { ay: a.top, by: b.top, cy: c.top, ax: a.left, bx: b.left, cx: c.left, w: a.width, h: a.height };
+        const a = r('btnEnd'),
+          b = r('btnSpace'),
+          c = r('btnTour');
+        return {
+          ay: a.top,
+          by: b.top,
+          cy: c.top,
+          ax: a.left,
+          bx: b.left,
+          cx: c.left,
+          w: a.width,
+          h: a.height,
+        };
       });
-      const row = Math.abs(pos.ay - pos.by) < 12 && Math.abs(pos.ay - pos.cy) < 12 && pos.ax !== pos.bx && pos.w > 0 && pos.h > 0;
+      const row =
+        Math.abs(pos.ay - pos.by) < 12 &&
+        Math.abs(pos.ay - pos.cy) < 12 &&
+        pos.ax !== pos.bx &&
+        pos.w > 0 &&
+        pos.h > 0;
       rec(W, 'PC: 위쪽 단추줄이 가로로 한 줄에 보인다', row, JSON.stringify(pos));
       await page.screenshot({ path: `${OUT}/${W}-단추줄.png` });
     }
@@ -236,8 +291,17 @@ for (const W of WIDTHS) {
     const list = await page.evaluate(() =>
       [...document.querySelectorAll('#card button')].map((b) => b.textContent.trim()),
     );
-    rec(W, '장소 이동 창에 «명동대성당 지하성당»이 있다', list.some((t) => /명동대성당 지하성당/.test(t)), list.join(' | ').slice(0, 120));
-    rec(W, '장소 이동 창에 «대흥동성당»이 있다', list.some((t) => /대흥동성당/.test(t)));
+    rec(
+      W,
+      '장소 이동 창에 «명동대성당 지하성당»이 있다',
+      list.some((t) => /명동대성당 지하성당/.test(t)),
+      list.join(' | ').slice(0, 120),
+    );
+    rec(
+      W,
+      '장소 이동 창에 «대흥동성당»이 있다',
+      list.some((t) => /대흥동성당/.test(t)),
+    );
     rec(W, '폰: 메뉴 안 단추를 누르면 목록이 접힌다', !phone || !(await visible(page, '#tools')));
     await page.screenshot({ path: `${OUT}/${W}-장소이동.png` });
     await clickCardButton(page, '^🗺️ 명동대성당 지하성당');
@@ -286,12 +350,27 @@ for (const W of WIDTHS) {
     await menuOpen(page, phone);
     const href = await page.evaluate(() => document.getElementById('btnEnd').href);
     const u = new URL(href);
-    rec(W, '종료 단추가 메인 사이트 처음 화면을 가리킨다', u.pathname === '/' && !u.pathname.startsWith('/visit'), href);
+    rec(
+      W,
+      '종료 단추가 메인 사이트 처음 화면을 가리킨다',
+      u.pathname === '/' && !u.pathname.startsWith('/visit'),
+      href,
+    );
     await clickSel(page, '#btnEnd');
     await sleep(1200);
-    rec(W, '종료 단추를 누르면 3D 밖으로 이동을 시도한다', navs.some((x) => new URL(x).pathname === '/'), navs.join(',').slice(0, 100));
+    rec(
+      W,
+      '종료 단추를 누르면 3D 밖으로 이동을 시도한다',
+      navs.some((x) => new URL(x).pathname === '/'),
+      navs.join(',').slice(0, 100),
+    );
 
-    rec(W, '화면 오류(콘솔 error·예외)가 없다', errors.length === 0, errors.slice(0, 3).join(' ; '));
+    rec(
+      W,
+      '화면 오류(콘솔 error·예외)가 없다',
+      errors.length === 0,
+      errors.slice(0, 3).join(' ; '),
+    );
   } catch (e) {
     rec(W, '시험 자체가 멈춤', false, String(e).slice(0, 200));
     try {
@@ -304,5 +383,7 @@ for (const W of WIDTHS) {
 await browser.close();
 const bad = rows.filter((r) => !r.ok);
 fs.writeFileSync(`${OUT}/결과.json`, JSON.stringify(rows, null, 1));
-console.log(`\n3D 동작 점검: 통과 ${rows.length - bad.length} / ${rows.length}, 실패 ${bad.length}`);
+console.log(
+  `\n3D 동작 점검: 통과 ${rows.length - bad.length} / ${rows.length}, 실패 ${bad.length}`,
+);
 process.exit(bad.length ? 1 : 0);
