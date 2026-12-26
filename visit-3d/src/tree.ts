@@ -2,6 +2,7 @@
 // 로그인 없이 쓴다: 기기에 저장된 무작위 열쇠로 «내 초·내 봉투» 를 찾는다(기기를 바꾸면 못 찾는다).
 // 표·함수가 아직 없거나(운영 DB 적용 전, 미리보기) 접속이 안 되면 «이 기기에서만 보이는 임시 저장» 으로 물러나 그대로 눌러 볼 수 있게 한다(mode === 'local').
 import { sb } from './candles.ts';
+import { cleanXmas, xmasVisible, type XmasCard } from './xmasCards.ts';
 
 export const TREE = 'myeongdong';
 export interface TreeCandle { intention: number; display_name: string; lit_at: string; expires_at: string; mine: boolean }
@@ -115,3 +116,16 @@ export function remaining(iso: string): string {
 }
 /** 켜진 정도 0~1 (켠 뒤 7일 동안 줄어든다) */
 export const lifeOf = (c: { expires_at: string }) => Math.max(0, Math.min(1, (Date.parse(c.expires_at) - Date.now()) / (7 * DAY)));
+
+// 성탄 카드 기도 봉투(사장님 2026-12-27) — 사장님이 고른 기도만 담긴 표를 읽는 함수(get_tree_christmas_cards). 이름·코드는 없다.
+// 한 번 불러온 목록은 공간을 옮겨도 다시 부르지 않는다. 함수가 아직 없거나(운영 적용 전·미리보기) 접속이 안 되면 빈 목록 — 가짜 봉투는 걸지 않는다.
+let xmasLoad: Promise<XmasCard[]> | null = null;
+export function christmasCards(): Promise<XmasCard[]> {
+  if (!xmasVisible()) return Promise.resolve([]);
+  return (xmasLoad ??= (async () => {
+    const c = sb(); if (!c) return [];
+    const { data, error } = await c.rpc('get_tree_christmas_cards', { p_tree: TREE });
+    if (error) { console.info('[tree] 성탄 카드 기도 봉투 없음', error.message); return []; }
+    return cleanXmas(data);
+  })());
+}

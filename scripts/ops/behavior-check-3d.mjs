@@ -125,6 +125,122 @@ const waitSpace = (page, id) =>
     id,
   );
 
+// 성탄 카드 기도 봉투(2026-12-27, 1월 22일까지): CI 빌드에는 운영 DB 주소가 없으므로 시험용 기도 4개를 직접 걸어
+// «봉투가 걸린다 → 누른 봉투의 기도가 열린다 → 다음 기도 → 트리 카드에 읽기 단추» 를 확인한다(화면에는 이 시험에서만 걸린다)
+async function xmasTest(W, page) {
+  const FX = ['기도 하나', '기도 둘', '기도 셋', '기도 넷'].map((b, i) => ({ id: i + 1, body: b }));
+  const hung = await page
+    .evaluate((l) => {
+      const V = window.__vhk;
+      // 트리 앞으로 옮겨 선다(머리 위 표지는 22 m 안에서만 보인다)
+      const t = V.space.interactables.find((x) => x.id === 'prayer-tree');
+      if (t)
+        V.player.place(
+          new V.player.pos.constructor(t.anchor.x + 2, t.anchor.y - 1.6, t.anchor.z + 3),
+          0,
+        );
+      V.hangXmas(l);
+      return !!V.space.interactables.find((x) => x.id === 'xmas-card');
+    }, FX)
+    .then(async (ia) => {
+      await sleep(1500); // 머리 위 표지는 다음 그림 때 문서에 붙는다
+      const badge = await page.evaluate(() =>
+        [...document.querySelectorAll('.badge')].some((b) =>
+          /성탄 카드 기도 4통/.test(b.textContent),
+        ),
+      );
+      return { ia, badge };
+    });
+  if (Date.now() >= Date.parse('2027-01-23T00:00:00+09:00')) {
+    rec(W, '성탄 카드 봉투: 1월 22일 뒤에는 걸리지 않는다', !hung.ia);
+    return;
+  }
+  rec(
+    W,
+    '성탄 카드 봉투: 트리에 걸리고 머리 위 표지가 뜬다',
+    hung.ia && hung.badge,
+    JSON.stringify(hung),
+  );
+  if (!hung.ia) return;
+  // 실제로 화면에서 봉투를 «맞힐» 수 있는지(빈 경계 때문에 광선이 빗나가던 12/27 사고를 막는 시험) — 트리 정면에 카메라를 두고 봉투 자리로 광선을 쏜다
+  const aim = await page.evaluate(async () => {
+    const V = window.__vhk;
+    const ia = V.space.interactables.find((x) => x.id === 'xmas-card');
+    const t = V.space.interactables.find((x) => x.id === 'prayer-tree');
+    const cx = t.anchor.x - 5.4,
+      cz = t.anchor.z,
+      gy = t.anchor.y - 1.6;
+    window.__cam = { p: [cx, gy + 4.5, cz + 13], t: [cx, gy + 5.2, cz] };
+    await new Promise((r) => setTimeout(r, 800));
+    const im = V.space.pickables.find((o) => o.userData.ia === ia);
+    const M = new V.camera.matrixWorld.constructor();
+    const p = new V.player.pos.constructor();
+    let hit = 0;
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, M);
+      p.setFromMatrixPosition(M).project(V.camera);
+      const r = V.farPick(((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight);
+      if (r && r.ia === ia && r.hit.instanceId === i) hit++;
+    }
+    window.__cam = null;
+    return hit;
+  });
+  rec(W, '성탄 카드 봉투: 화면에서 봉투를 눌러 맞힐 수 있다', aim > 0, `${aim}/4`);
+  const read = () =>
+    page.evaluate(() => ({
+      open: !document.getElementById('card').hidden,
+      title: document.getElementById('cardTitle').textContent,
+      body:
+        document.getElementById('cardBody')?.textContent ??
+        document.getElementById('card').textContent,
+      r: document.getElementById('card').getBoundingClientRect().toJSON(),
+    }));
+  await page.evaluate(() => {
+    const V = window.__vhk;
+    const ia = V.space.interactables.find((x) => x.id === 'xmas-card');
+    V.act({ ia, hit: { distance: 1, instanceId: 2 } });
+  });
+  await sleep(500);
+  let c = await read();
+  rec(
+    W,
+    '성탄 카드 봉투: 누른 봉투의 기도가 열린다',
+    c.open && /3 \/ 4/.test(c.title) && c.body.includes('기도 셋'),
+    c.title,
+  );
+  rec(
+    W,
+    '성탄 카드 봉투: 카드가 화면 폭 안에 들어온다',
+    c.r.left >= -1 && c.r.right <= W + 1,
+    `${Math.round(c.r.left)}~${Math.round(c.r.right)}`,
+  );
+  await page.screenshot({ path: `${OUT}/${W}-성탄카드-봉투.png` });
+  await clickCardButton(page, '다음 기도', '#cardActions button');
+  await sleep(300);
+  c = await read();
+  rec(
+    W,
+    '성탄 카드 봉투: «다음 기도»로 넘어간다',
+    /4 \/ 4/.test(c.title) && c.body.includes('기도 넷'),
+    c.title,
+  );
+  await clickSel(page, '#cardClose');
+  await page.evaluate(() => {
+    const V = window.__vhk;
+    const ia = V.space.interactables.find((x) => x.id === 'prayer-tree');
+    if (ia) V.act({ ia, hit: { distance: 1 } });
+  });
+  await sleep(1500);
+  const btn = await page.evaluate(() =>
+    [...document.querySelectorAll('#cardActions button')].some((b) =>
+      /성탄 카드 기도 읽기 \(4\)/.test(b.textContent),
+    ),
+  );
+  rec(W, '성탄 카드 봉투: 기도 트리 카드에 «성탄 카드 기도 읽기» 단추가 있다', btn);
+  await clickSel(page, '#cardClose');
+  await sleep(300);
+}
+
 async function menuOpen(page, phone) {
   if (!phone) return;
   if (!(await visible(page, '#tools'))) {
@@ -344,6 +460,7 @@ for (const W of WIDTHS) {
     if ((await spaceId(page)) === 'cathedral') {
       await sleep(1500);
       await candleTest(W, page, '제대 봉헌대', "i.title.includes('제대')");
+      await xmasTest(W, page);
     }
 
     // ⑥ 종료 단추: 3D 밖(메인 사이트 «/»)으로 나가는 길
