@@ -29,9 +29,9 @@ vi.mock('@/features/ai-guide/components/AiGuideSheet', () => ({ AiGuideSheet: ()
 vi.mock('@/shared/i18n/LanguagePicker', () => ({ LanguagePicker: () => null }));
 vi.mock('@/shared/i18n/TextSizePicker', () => ({ TextSizePicker: () => null }));
 
-function renderNav() {
+function renderNav(at: string = paths.search) {
   return render(
-    <MemoryRouter initialEntries={[paths.search]}>
+    <MemoryRouter initialEntries={[at]}>
       <TopNav />
     </MemoryRouter>,
   );
@@ -58,5 +58,14 @@ describe('TopNav 「기록」 단추', () => {
     expect(container.querySelector('#topnav-records')).not.toBeNull();
     expect(container.querySelector('#topnav-login')).toBeNull();
     expect(screen.getByText(DICTIONARY.record.ko)).toBeTruthy();
+  });
+
+  // 2026-12-26: 폰의 솟은 둥근 단추처럼 — 평소엔 흰 바탕 + 남색 테두리, 기록 화면에선 남색 채움
+  it('기록 화면에서만 남색으로 채운다', () => {
+    const outside = renderNav(paths.search).container.querySelector('#topnav-records > span');
+    expect(outside?.className).toContain('bg-white');
+    expect(outside?.className).toContain('rounded-full');
+    const inside = renderNav(paths.records).container.querySelectorAll('#topnav-records > span');
+    expect(inside[inside.length - 1]?.className).toContain('bg-brand-blue');
   });
 });
