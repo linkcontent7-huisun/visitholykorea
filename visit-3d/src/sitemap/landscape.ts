@@ -768,7 +768,9 @@ export function buildLandscape(site: LandscapeData, opts: LandscapeOptions = {})
   if (skipBuild('shrubs') && skipBuild('shrubBranches')) shrubs.length = 0;
   for (const s of shrubs) plantings.push({ p: s.p, sp: s.c === 0x4a5a2a || s.c === 0x5b6b30 ? 'shrubGreen' : 'shrubRed', h: s.s * 2.1 });
   // 2026-11-22 가볍게: 칸(100 m)으로 나누지 않고 같은 나무는 한 번에 그린다 — 그리는 횟수가 칸 수만큼 줄고 모습은 같다
-  const planted = plantTrees(plantings, H, detail === 0, 77, tc, 1e6);
+  // 2026-12-10: 위 1e6 은 칸이 아니라 «가까운 나무 반경» 자리에 들어가 130 m 칸 나누기가 그대로였다.
+  //   반경 1e6(지금 모습)은 두고, 휴대폰(가볍게)에서만 칸을 하나로 묶는다 — 컴퓨터(높게)는 그림자 패스가 칸 건너뛰기를 쓰므로 그대로
+  const planted = plantTrees(plantings, H, detail === 0, 77, tc, 1e6, 130, detail === 0);
   group.add(planted.group);
   stats.leafCards = planted.cards;
   // 낙엽 카펫 · 풀 포기
