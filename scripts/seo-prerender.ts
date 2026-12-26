@@ -28,7 +28,7 @@ import {
   robotsTxt,
   routeMeta,
   siteMeta,
-  enSiteMeta,
+  localSiteMeta,
   siteAlternates,
   type SeoSiteTranslation,
   sitemapXml,
@@ -147,35 +147,49 @@ async function main() {
     'pilgrimage_routes?select=slug,title,subtitle,description&order=sort_order',
   );
 
-  // 영어 번역 — 번역이 없는 성지는 영어 페이지·hreflang 을 만들지 않는다
-  const enRows = await fetchRows<{
-    site_id: string;
-    name: string;
-    description: string | null;
-    address_romanized: string | null;
-    translation_status: string;
-  }>(
-    'holy_site_translations?select=site_id,name,description,address_romanized,translation_status&language=eq.en&limit=2000',
-  );
-  const en = new Map<string, SeoSiteTranslation>(
-    enRows
-      .filter((r) => r.name?.trim() && r.description?.trim())
-      .map((r) => [
-        r.site_id,
-        {
-          siteId: r.site_id,
-          name: r.name,
-          description: r.description,
-          addressRomanized: r.address_romanized,
-          status: r.translation_status,
-        },
-      ]),
-  );
-  const enSites = sites.filter((s) => en.has(s.id));
+  // 외국어 번역 — 번역이 없는 성지는 그 언어 페이지·hreflang 을 만들지 않는다
+  const LANGS = ['en', 'es'] as const;
+  const trans = new Map<(typeof LANGS)[number], Map<string, SeoSiteTranslation>>();
+  for (const lang of LANGS) {
+    const rows = await fetchRows<{
+      site_id: string;
+      name: string;
+      description: string | null;
+      address_romanized: string | null;
+      translation_status: string;
+    }>(
+      `holy_site_translations?select=site_id,name,description,address_romanized,translation_status&language=eq.${lang}&limit=2000`,
+    );
+    trans.set(
+      lang,
+      new Map(
+        rows
+          .filter((r) => r.name?.trim() && r.description?.trim())
+          .map((r) => [
+            r.site_id,
+            {
+              siteId: r.site_id,
+              name: r.name,
+              description: r.description,
+              addressRomanized: r.address_romanized,
+              status: r.translation_status,
+            },
+          ]),
+      ),
+    );
+  }
+  /** 이 성지에 번역이 있는 언어들 */
+  const langsOf = (id: string) => LANGS.filter((l) => trans.get(l)!.has(id));
+  const localSites = (lang: (typeof LANGS)[number]) =>
+    sites.filter((s) => trans.get(lang)!.has(s.id));
 
   for (const meta of [
-    ...sites.map((s) => siteMeta(s, en.has(s.id))),
-    ...enSites.map((s) => enSiteMeta(s, en.get(s.id)!)),
+    ...sites.map((s) => siteMeta(s, langsOf(s.id))),
+    ...LANGS.flatMap((lang) =>
+      localSites(lang).map((s) =>
+        localSiteMeta(s, trans.get(lang)!.get(s.id)!, lang, langsOf(s.id)),
+      ),
+    ),
     ...routes.map(routeMeta),
     guideMeta(),
     ...REGIONS.map((r) => regionMeta(r, sites)),
@@ -198,23 +212,22 @@ async function main() {
     ...REGIONS.map((r) => `/region/${r}`),
     ...routes.map((r) => `/routes/${r.slug}`),
     ...sites.map((s) => `/sites/${s.id}`),
-    ...enSites.map((s) => `/en/sites/${s.id}`),
+    ...LANGS.flatMap((lang) => localSites(lang).map((s) => `/${lang}/sites/${s.id}`)),
     // 세례명 카드(468개)는 sitemap 에서 뺐다(2026-12-20 사장님 승낙) — 성지 213곳이 신호의 대부분이 되게.
     // 카드 페이지 HTML 은 그대로 있어 공유 링크 미리보기는 계속 된다.
   ];
   // 모든 주소에 같은 «빌드한 날»을 단다 — 주소별 실제 수정일은 아니다
   const alternates = Object.fromEntries(
-    enSites.flatMap((s) => {
-      const alts = siteAlternates(s.id);
-      return [
-        [`/sites/${s.id}`, alts],
-        [`/en/sites/${s.id}`, alts],
-      ];
+    sites.flatMap((s) => {
+      const langs = langsOf(s.id);
+      if (langs.length === 0) return [];
+      const alts = siteAlternates(s.id, langs);
+      return [`/sites/${s.id}`, ...langs.map((l) => `/${l}/sites/${s.id}`)].map((p) => [p, alts]);
     }),
   );
   write('sitemap.xml', sitemapXml(paths, new Date().toISOString().slice(0, 10), alternates));
   console.log(
-    `[seo] 성지 ${sites.length}곳(영어 ${enSites.length}곳) · 코스 ${routes.length}개 HTML, sitemap ${paths.length}개 주소`,
+    `[seo] 성지 ${sites.length}곳(영어 ${localSites('en').length}·스페인어 ${localSites('es').length}곳) · 코스 ${routes.length}개 HTML, sitemap ${paths.length}개 주소`,
   );
 }
 
