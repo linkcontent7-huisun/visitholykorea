@@ -83,10 +83,13 @@ export interface SeoSiteTranslation {
 }
 
 /** 영어 페이지 주소 짝 — 한국어 쪽과 영어 쪽이 서로를 가리킨다 */
-export function siteAlternates(id: string): NonNullable<PageMeta['alternates']> {
+export function siteAlternates(
+  id: string,
+  langs: readonly string[] = ['en'],
+): NonNullable<PageMeta['alternates']> {
   return [
     { hreflang: 'ko', path: `/sites/${id}` },
-    { hreflang: 'en', path: `/en/sites/${id}` },
+    ...langs.map((l) => ({ hreflang: l, path: `/${l}/sites/${id}` })),
     { hreflang: 'x-default', path: `/sites/${id}` },
   ];
 }
@@ -111,7 +114,7 @@ function safeHttpUrl(url: string | null | undefined): string | null {
   return u && /^https?:\/\//i.test(u) ? u : null;
 }
 
-export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
+export function siteMeta(site: SeoSite, langs: readonly string[] = []): PageMeta {
   const path = `/sites/${site.id}`;
   // '성지순례' 검색어를 노린 꼬리(2026-11-16 사장님 결정, B안). src/app/routes/document-title.ts 와 같아야 한다
   const title = `${site.seoTitle?.trim() || site.name} | 천주교 성지순례 · 비지트홀리코리아`;
@@ -161,7 +164,7 @@ export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
     image,
     jsonLd,
     bodyHtml,
-    ...(hasEnglish && { alternates: siteAlternates(site.id) }),
+    ...(langs.length > 0 && { alternates: siteAlternates(site.id, langs) }),
   };
 }
 
@@ -169,12 +172,42 @@ export function siteMeta(site: SeoSite, hasEnglish = false): PageMeta {
  * 성지 영어 정적 페이지(`/en/sites/<id>`). DB 영어 번역을 쓴다.
  * 기계 번역이면 본문에 «기계 번역» 사실을 밝히고, 한국어 원문 링크를 단다. 미사 시간 등 바뀌는 정보는 넣지 않는다.
  */
-export function enSiteMeta(site: SeoSite, tr: SeoSiteTranslation): PageMeta {
-  const path = `/en/sites/${site.id}`;
+/** 영어·스페인어 정적 페이지 문구 — 기계 번역이면 그렇게 밝힌다 */
+const LOCAL_TEXT = {
+  en: {
+    tail: 'Korean Catholic Pilgrimage Site · Visit Holy Korea',
+    fallback: (n: string) => `${n} — a Catholic pilgrimage site in Korea`,
+    machine:
+      'Machine-translated from Korean; it may contain errors. Please check with the site or your diocese before you travel.',
+    original: 'Korean original (한국어)',
+  },
+  es: {
+    tail: 'Santuario católico de peregrinación en Corea · Visit Holy Korea',
+    fallback: (n: string) => `${n} — santuario católico de peregrinación en Corea`,
+    machine:
+      'Traducido automáticamente del coreano; puede contener errores. Consulte con el santuario o con su diócesis antes de viajar.',
+    original: 'Original en coreano (한국어)',
+  },
+} as const;
+export type LocalLang = keyof typeof LOCAL_TEXT;
+
+/**
+ * 성지 외국어 정적 페이지(`/<lang>/sites/<id>`). DB 번역을 쓴다.
+ * 기계 번역이면 본문에 «기계 번역» 사실을 밝히고, 한국어 원문 링크를 단다. 미사 시간 등 바뀌는 정보는 넣지 않는다.
+ * `langs` 는 이 성지에 번역이 있는 모든 언어 — hreflang 짝을 한국어·다른 언어 쪽과 같게 맞춘다.
+ */
+export function localSiteMeta(
+  site: SeoSite,
+  tr: SeoSiteTranslation,
+  lang: LocalLang,
+  langs: readonly string[] = [lang],
+): PageMeta {
+  const L = LOCAL_TEXT[lang];
+  const path = `/${lang}/sites/${site.id}`;
   const name = tr.name.trim() || site.name;
-  const title = `${name} | Korean Catholic Pilgrimage Site · Visit Holy Korea`;
+  const title = `${name} | ${L.tail}`;
   const text = tr.description?.trim() || '';
-  const description = clip(text || `${name} — a Catholic pilgrimage site in Korea`);
+  const description = clip(text || L.fallback(name));
   const image = site.imageUrl
     ? absoluteUrl(site.imageUrl)
     : ogCardUrl(name, tr.addressRomanized || site.regionProvince);
@@ -185,7 +218,7 @@ export function enSiteMeta(site: SeoSite, tr: SeoSiteTranslation): PageMeta {
     alternateName: site.name,
     description,
     url: `${SITE_ORIGIN}${path}`,
-    inLanguage: 'en',
+    inLanguage: lang,
     image,
     ...((tr.addressRomanized || site.location) && {
       address: {
@@ -204,10 +237,8 @@ export function enSiteMeta(site: SeoSite, tr: SeoSiteTranslation): PageMeta {
     `<h1>${escapeHtml(name)}</h1>`,
     tr.addressRomanized ? `<p>${escapeHtml(tr.addressRomanized)}</p>` : '',
     text ? `<p>${escapeHtml(text)}</p>` : '',
-    machine
-      ? '<p><em>Machine-translated from Korean; it may contain errors. Please check with the site or your diocese before you travel.</em></p>'
-      : '',
-    `<p><a href="/sites/${escapeHtml(site.id)}">Korean original (한국어)</a> · <a href="/">Visit Holy Korea</a></p>`,
+    machine ? `<p><em>${L.machine}</em></p>` : '',
+    `<p><a href="/sites/${escapeHtml(site.id)}">${L.original}</a> · <a href="/">Visit Holy Korea</a></p>`,
   ].join('');
   return {
     path,
@@ -216,9 +247,18 @@ export function enSiteMeta(site: SeoSite, tr: SeoSiteTranslation): PageMeta {
     image,
     jsonLd,
     bodyHtml,
-    lang: 'en',
-    alternates: siteAlternates(site.id),
+    lang,
+    alternates: siteAlternates(site.id, langs),
   };
+}
+
+/** 영어 페이지(옛 이름 유지) */
+export function enSiteMeta(
+  site: SeoSite,
+  tr: SeoSiteTranslation,
+  langs: readonly string[] = ['en'],
+): PageMeta {
+  return localSiteMeta(site, tr, 'en', langs);
 }
 
 /** 「성지순례, 처음이라면」 안내 글 — '성지순례' 검색어를 노린다(2026-11-16) */

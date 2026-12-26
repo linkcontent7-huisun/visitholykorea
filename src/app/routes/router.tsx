@@ -46,15 +46,15 @@ function ChristmasShortLink({ kind }: { kind: 'g' | 'c' }) {
   return <Navigate to={`/christmas?${q.toString()}`} replace />;
 }
 /**
- * 검색 결과로 들어오는 영어 주소(`/en/sites/<id>`) — 영어로 바꾼 뒤 앱의 성지 화면으로 보낸다.
- * 정적 영어 페이지(scripts/seo-prerender.ts)가 같은 주소에 있으므로, 앱이 뜨면 404 가 아니라 상세로 간다.
+ * 검색 결과로 들어오는 외국어 주소(`/en/sites/<id>`, `/es/sites/<id>`) — 그 언어로 바꾼 뒤 앱의 성지 화면으로 보낸다.
+ * 정적 페이지(scripts/seo-prerender.ts)가 같은 주소에 있으므로, 앱이 뜨면 404 가 아니라 상세로 간다.
  */
-function EnglishSiteEntry() {
+function LocalizedSiteEntry({ language }: { language: 'en' | 'es' }) {
   const { siteId = '' } = useParams();
   const { setLanguage } = useSettings();
   useEffect(() => {
-    setLanguage('en');
-  }, [setLanguage]);
+    setLanguage(language);
+  }, [setLanguage, language]);
   return <Navigate to={paths.siteDetail(siteId)} replace />;
 }
 const ChristmasCardPage = lazy(() => import('@/pages/ChristmasCardPage'));
@@ -187,7 +187,8 @@ export const router = createBrowserRouter([
       // 성탄 카드 — 3D 를 부르지 않는 가벼운 한 장(2026-12-22)
       { path: '/christmas', element: withSuspense(<ChristmasCardPage />) },
       // 성탄 선물 짧은 링크 — 보통은 서버가 처리하지만, 옛 서비스워커가 앱 셸을 내줘도 «길을 찾을 수 없습니다» 로 가지 않게 앱 안에서도 같은 곳으로 옮긴다(2026-12-24)
-      { path: '/en/sites/:siteId', element: <EnglishSiteEntry /> },
+      { path: '/en/sites/:siteId', element: <LocalizedSiteEntry language="en" /> },
+      { path: '/es/sites/:siteId', element: <LocalizedSiteEntry language="es" /> },
       { path: '/g/:code', element: <ChristmasShortLink kind="g" /> },
       { path: '/c/:code', element: <ChristmasShortLink kind="c" /> },
       // 심사 중에는 제출판에서 관리자 주소까지 막았다(T-013). 10/31 동결 해제 — 사장님이 미사 시간 등을

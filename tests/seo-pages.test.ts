@@ -13,6 +13,7 @@ import {
   routeMeta,
   siteMeta,
   enSiteMeta,
+  localSiteMeta,
   siteAlternates,
   sitemapXml,
   toolPageMeta,
@@ -245,7 +246,7 @@ describe('영어 성지 페이지', () => {
 
   it('한국어 쪽은 영어가 있을 때만 hreflang 을 단다', () => {
     expect(siteMeta(site).alternates).toBeUndefined();
-    expect(siteMeta(site, true).alternates).toEqual(siteAlternates(site.id));
+    expect(siteMeta(site, ['en']).alternates).toEqual(siteAlternates(site.id));
   });
 
   it('sitemap 에 언어 짝이 들어간다', () => {
@@ -281,5 +282,38 @@ describe('성지 페이지 사실 칸 — 전화·누리집, 미사 시간은 �
 
   it('칸이 없는 옛 자료도 그대로 돌아간다', () => {
     expect(renderPage(template, siteMeta(site))).not.toContain('telephone');
+  });
+});
+
+describe('스페인어 성지 페이지', () => {
+  const tr = {
+    siteId: site.id,
+    name: 'Santuario de Solmoe',
+    description: 'Lugar de nacimiento de san Andrés Kim Taegon.',
+    addressRomanized: 'Dangjin, Chungnam',
+    status: 'machine',
+  };
+
+  it('es 주소·언어와 en·es hreflang 짝이 달린다', () => {
+    const html = renderPage(template, localSiteMeta(site, tr, 'es', ['en', 'es']));
+    expect(html).toContain('<html lang="es">');
+    expect(html).toContain(
+      `<link rel="canonical" href="https://visitholykorea.com/es/sites/${site.id}" />`,
+    );
+    expect(html).toContain(`hreflang="en" href="https://visitholykorea.com/en/sites/${site.id}"`);
+    expect(html).toContain(`hreflang="es" href="https://visitholykorea.com/es/sites/${site.id}"`);
+    expect(html).toContain(`hreflang="ko" href="https://visitholykorea.com/sites/${site.id}"`);
+  });
+
+  it('기계 번역이면 스페인어로 밝힌다', () => {
+    expect(localSiteMeta(site, tr, 'es').bodyHtml).toContain('Traducido automáticamente');
+    expect(localSiteMeta(site, { ...tr, status: 'reviewed' }, 'es').bodyHtml).not.toContain(
+      'Traducido automáticamente',
+    );
+  });
+
+  it('영어 쪽도 스페인어 짝을 가리킨다', () => {
+    const alts = siteAlternates(site.id, ['en', 'es']).map((a) => a.hreflang);
+    expect(alts).toEqual(['ko', 'en', 'es', 'x-default']);
   });
 });
