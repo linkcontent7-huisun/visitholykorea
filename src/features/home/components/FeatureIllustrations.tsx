@@ -104,8 +104,17 @@ export function QuizIllustration(props: SVGProps<SVGSVGElement>) {
       <circle cx="113" cy="72" r="8" fill="#e9ede3" stroke={OLIVE} />
       <path d="m109.5 72 2.5 2.5 5-5" stroke={OLIVE} strokeWidth={2.6} />
       {/* 반짝임 — «+» 는 십자가로 읽힐 수 있어 네 갈래 별로 그린다 */}
-      <path d="M124 26c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7Z" fill={GOLD} stroke="none" />
-      <path d="M136 46c.5 2.5 1.5 3.5 4 4-2.5.5-3.5 1.5-4 4-.5-2.5-1.5-3.5-4-4 2.5-.5 3.5-1.5 4-4Z" fill={GOLD} stroke="none" opacity={0.7} />
+      <path
+        d="M124 26c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7Z"
+        fill={GOLD}
+        stroke="none"
+      />
+      <path
+        d="M136 46c.5 2.5 1.5 3.5 4 4-2.5.5-3.5 1.5-4 4-.5-2.5-1.5-3.5-4-4 2.5-.5 3.5-1.5 4-4Z"
+        fill={GOLD}
+        stroke="none"
+        opacity={0.7}
+      />
     </Art>
   );
 }
