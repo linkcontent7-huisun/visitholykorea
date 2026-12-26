@@ -1,3 +1,4 @@
+// 🔒 2026-12-27 사장님 지시: 「홈 화면 추가」 코드는 사장님 허락 없이 고치지 않는다. 이유·지킴이 시험은 docs/40-knowledge/보호-목록.md
 /**
  * 「홈 화면에 추가」 안내를 **지금 쓰는 브라우저에 맞게** 고른다 (2026-12-26 사장님 요청).
  *
@@ -8,6 +9,9 @@
  * 메뉴 이름·자리 근거 (2026-12-26 확인):
  * - 네이버 앱(안드로이드): 오른쪽 아래 더보기(≡) → 「홈 화면에 추가」
  *   https://help.naver.com/service/5602/contents/277?lang=ko&osType=ANDROID
+ *   사장님 폰 실측(2026-12-26): 맨 아래 네이버 막대 N·뒤로·앞으로·검색·새로고침·═(줄 두 개). 그 바로 위에
+ *   우리 하단 탭 «더보기»(≡)가 있어 헷갈렸다. ═ 를 누르면 아래에서 메뉴가 올라오고, 위 칸(화면 캡처·Keep·공유·
+ *   열린 페이지) 아래 목록에서 「즐겨찾기 저장」 바로 다음이 ⊕ 「홈 화면에 추가」.
  * - 삼성 인터넷: 메뉴(오른쪽 아래) → 「현재 페이지 추가」 → 「홈 화면」 → 「추가」 (쉬운 사용 모드에는 없음)
  *   https://www.samsungsvc.co.kr/solution/36791
  * - 크롬(안드로이드): 주소창 오른쪽 더보기(⋮) → 「설치 및 바로가기 만들기」 → 「설치」 (판마다 「홈 화면에 추가」)
@@ -115,7 +119,9 @@ export function isSafari26OrLater(userAgent: string): boolean {
 
 /** 그림에서 동그라미로 짚어 줄 단추 자리 */
 export type ButtonSpot = 'top-right' | 'bottom-right' | 'bottom-center' | 'top-share';
-export type ButtonGlyph = 'dots-vertical' | 'lines' | 'dots-horizontal' | 'share';
+export type ButtonGlyph = 'dots-vertical' | 'lines' | 'lines-two' | 'dots-horizontal' | 'share';
+/** 화면 맨 아래 브라우저 막대 모양 — 그림이 «이 줄의 맨 오른쪽»을 알아보게 그린다 */
+export type ToolbarKind = 'naver' | 'generic' | 'safari' | 'center';
 
 export interface GuideSpec {
   /** 첫 줄 안내(왜 이렇게 하는지). 없으면 생략 */
@@ -124,8 +130,10 @@ export interface GuideSpec {
   stepKeys: GuideTextKey[];
   /** 단계 아래 덧붙임 */
   noteKey?: GuideTextKey;
-  /** 그림 — 단추가 화면 어디에 있는지 */
-  spot?: { at: ButtonSpot; glyph: ButtonGlyph };
+  /** 그림 — 단추가 화면 어디에 있는지. 아래쪽 단추면 브라우저 막대(toolbar)를 함께 그린다 */
+  spot?: { at: ButtonSpot; glyph: ButtonGlyph; toolbar?: ToolbarKind };
+  /** 둘째 그림 — 단추를 누르면 올라오는 메뉴에서 고를 줄(네이버 앱, 사장님 폰 화면으로 확인) */
+  menuSheet?: 'naver';
   /** 바로 누를 수 있는 단추 */
   action?: 'open-chrome' | 'open-external' | 'copy-address';
 }
@@ -142,6 +150,7 @@ export type GuideTextKey =
   | 'installStepNaver1'
   | 'installStepNaver2'
   | 'installStepNaver3'
+  | 'installNoteNaverNotSiteMenu'
   | 'installIntroKakao'
   | 'installStepKakaoAndroid1'
   | 'installStepKakaoAndroid2'
@@ -180,19 +189,22 @@ export function guideSpec(kind: GuideKind, userAgent = ''): GuideSpec | null {
       return {
         stepKeys: ['installStepSamsung1', 'installStepSamsung2', 'installStepSamsung3'],
         noteKey: 'installNoteSamsungEasy',
-        spot: { at: 'bottom-right', glyph: 'lines' },
+        spot: { at: 'bottom-right', glyph: 'lines', toolbar: 'generic' },
       };
     case 'android-naver':
       return {
         stepKeys: ['installStepNaver1', 'installStepNaver2', 'installStepNaver3'],
-        spot: { at: 'bottom-right', glyph: 'lines' },
+        noteKey: 'installNoteNaverNotSiteMenu',
+        // 네이버 막대의 단추는 줄 «두» 개(═)다 — 사장님 폰 화면(2026-12-26)
+        spot: { at: 'bottom-right', glyph: 'lines-two', toolbar: 'naver' },
+        menuSheet: 'naver',
         action: 'open-chrome',
       };
     case 'android-kakao':
       return {
         introKey: 'installIntroKakao',
         stepKeys: ['installStepKakaoAndroid1', 'installStepKakaoAndroid2', 'installStepReopen'],
-        spot: { at: 'bottom-right', glyph: 'dots-vertical' },
+        spot: { at: 'bottom-right', glyph: 'dots-vertical', toolbar: 'generic' },
         action: 'open-external',
       };
     case 'android-inapp':
@@ -210,8 +222,8 @@ export function guideSpec(kind: GuideKind, userAgent = ''): GuideSpec | null {
         stepKeys: ['installStepSafari1', 'installStepSafari2', 'installStepSafari3'],
         noteKey: 'installNoteSafariEdit',
         spot: isSafari26OrLater(userAgent)
-          ? { at: 'bottom-right', glyph: 'dots-horizontal' }
-          : { at: 'bottom-center', glyph: 'share' },
+          ? { at: 'bottom-right', glyph: 'dots-horizontal', toolbar: 'safari' }
+          : { at: 'bottom-center', glyph: 'share', toolbar: 'center' },
       };
     case 'ios-browser':
       return {
@@ -228,7 +240,7 @@ export function guideSpec(kind: GuideKind, userAgent = ''): GuideSpec | null {
       return {
         introKey: 'installIntroKakao',
         stepKeys: ['installStepKakaoIos1', 'installStepKakaoIos2', 'installStepCopy3'],
-        spot: { at: 'bottom-right', glyph: 'share' },
+        spot: { at: 'bottom-right', glyph: 'share', toolbar: 'generic' },
         action: 'open-external',
       };
     case 'ios-inapp':
