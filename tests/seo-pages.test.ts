@@ -209,6 +209,9 @@ describe('기능 화면 4곳·첫 화면·로그인·llms.txt·sitemap (2026-12-
     expect(t).toContain('# 비지트홀리코리아');
     expect(t).toContain('213곳');
     expect(t).toContain('https://visitholykorea.com/sitemap.xml');
+    expect(t).toContain('## English summary');
+    expect(t).toContain('not affiliated');
+    expect(t).not.toMatch(/WYD/);
     expect(t).toContain('/routes/a-course');
   });
 });
@@ -251,5 +254,32 @@ describe('영어 성지 페이지', () => {
     });
     expect(xml).toContain('xmlns:xhtml=');
     expect(xml).toContain(`hreflang="en" href="https://visitholykorea.com/en/sites/${site.id}"`);
+  });
+});
+
+describe('성지 페이지 사실 칸 — 전화·누리집, 미사 시간은 넣지 않음 (2026-12-26)', () => {
+  const full: SeoSite = { ...site, phone: '(02)763-1570', homepageUrl: 'https://www.gahoe.or.kr' };
+
+  it('전화·누리집이 구조화 데이터와 본문에 들어간다', () => {
+    const html = renderPage(template, siteMeta(full));
+    expect(html).toContain('"telephone":"(02)763-1570"');
+    expect(html).toContain('"sameAs":["https://www.gahoe.or.kr"]');
+    expect(html).toContain('rel="noopener">공식 누리집</a>');
+  });
+
+  it('미사 시간·openingHours 는 넣지 않는다', () => {
+    const html = renderPage(template, siteMeta(full));
+    expect(html).not.toContain('openingHours');
+    expect(html).not.toContain('미사 시간</h2>');
+  });
+
+  it('http(s) 가 아닌 누리집 주소는 버린다', () => {
+    const html = renderPage(template, siteMeta({ ...full, homepageUrl: 'javascript:alert(1)' }));
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('sameAs');
+  });
+
+  it('칸이 없는 옛 자료도 그대로 돌아간다', () => {
+    expect(renderPage(template, siteMeta(site))).not.toContain('telephone');
   });
 });

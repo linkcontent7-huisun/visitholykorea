@@ -1,6 +1,6 @@
 import { BookOpen, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import { useSession } from '@/features/auth/hooks/use-session';
 import { AiGuideSheet } from '@/features/ai-guide/components/AiGuideSheet';
@@ -157,22 +157,48 @@ export function TopNav() {
               PC 에 아예 없었다 — 언어·글자 크기·FAQ·약관처럼 로그인과 무관한 항목이
               더보기 안에 있는데도 막혀 있었다. */}
             <div className="hidden items-center gap-[8px] lg:flex">
-              {/* 「기록」은 이 서비스의 중심이라(9/16 결정, BottomNav 의 솟은 버튼과 같은 이유)
-                남색 채움으로 강조한다(2026-09-18). 처음엔 «로그인해야 의미가 있다»며 로그인
-                상태에서만 보였는데, 그러면 PC 로 처음 온 사람은 기록 단추를 아예 못 봤다 —
-                폰 하단 탭은 로그인과 상관없이 늘 보인다(사장님 지적, 2026-12-26). 이제 PC 도
-                늘 보인다. 로그인 전에 누르면 폰 탭과 똑같이 기록 화면이 「무엇을 하는 곳인지
-                + 로그인」 안내를 보여 주고, 로그인하면 `navigate(-1)` 로 기록 화면에 돌아온다. */}
-              <Link
+              {/* 「기록」 — 폰 하단 탭의 솟은 둥근 단추(`BottomNav`)를 PC 헤더로 옮긴 모양
+                (사장님 지시, 2026-12-26 «모바일처럼 다른 버튼과 다르게 돋보이게»).
+                - 다른 헤더 단추(44px 네모)보다 큰 64px 동그라미 + 아이콘 위·글자 아래 + 그림자.
+                  헤더 높이 72px 안에 들어가는 가장 큰 크기다(72px 은 지도 화면이 빼서 쓰는 값이라 못 바꾼다).
+                  바로 옆 «로그인»은 테두리 단추로 낮춰 «기록»이 헤더에서 가장 눈에 띄게 한다.
+                - 평소엔 흰 바탕 + 남색 테두리, 기록 화면에 들어가면 남색으로 채운다 — 폰과 같은 규칙
+                  («홈이 선택된 건지 기록이 선택된 건지 헷갈린다» 9/16 지적).
+                - 흰 바탕이 불투명해 홈의 사진(투명 헤더) 위에서도 그대로 읽힌다. 거기선 그림자만 더 진하게.
+                - 글자는 px — 헤더는 틀이라 글자 크기 «대»에서도 동그라미 밖으로 넘치지 않게 한다(2026-09-12 원칙).
+                로그인 전에도 늘 보인다(2026-12-26) — 누르면 기록 화면이 로그인 안내를 보여 준다. */}
+              <NavLink
                 to={paths.records}
-                className={`flex h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-blue px-[14px] text-[14px] font-bold text-white transition-shadow hover:bg-brand-blue/90 ${
-                  transparent ? 'shadow-lg shadow-black/25' : ''
-                }`}
+                className="flex shrink-0 items-center justify-center rounded-full focus-visible:outline-offset-2"
                 id="topnav-records"
+                aria-label={t('record')}
               >
-                <BookOpen size={16} aria-hidden />
-                {t('record')}
-              </Link>
+                {({ isActive }) => (
+                  <span
+                    className={`flex h-[64px] w-[64px] flex-col items-center justify-center gap-[2px] rounded-full transition-transform hover:-translate-y-[1px] active:scale-95 ${
+                      transparent
+                        ? 'shadow-[0_6px_18px_rgba(0,0,0,0.45)]'
+                        : 'shadow-[0_6px_18px_rgba(31,47,85,0.28)]'
+                    } ${
+                      isActive
+                        ? 'border-[3px] border-white bg-brand-blue text-white'
+                        : 'border-[3px] border-brand-blue bg-white text-brand-blue'
+                    }`}
+                  >
+                    <BookOpen size={24} strokeWidth={2.25} aria-hidden />
+                    <span
+                      className={`font-bold leading-none ${
+                        // 「Registro」(es·pt, 8자)는 동그라미보다 넓다 — 폰과 같이 긴 글자만 줄인다
+                        t('record').length > 7
+                          ? 'text-[10.5px] tracking-tighter'
+                          : 'text-[12px] tracking-tight'
+                      }`}
+                    >
+                      {t('record')}
+                    </span>
+                  </span>
+                )}
+              </NavLink>
               <Link
                 to={paths.menu}
                 aria-label={t('moreTab')}
@@ -187,12 +213,16 @@ export function TopNav() {
                 <Menu size={20} aria-hidden />
               </Link>
               {!session && (
-                // 원래도 불투명한 남색 버튼이라 사진 위에서도 그대로 두고, 그림자만 살짝 더한다.
+                // 로그인은 테두리 단추 — 남색 채움이면 옆의 둥근 «기록»과 무게가 같아져 «기록»이
+                // 덜 돋보인다(사장님 «로그인도 바꿔», 2026-12-26). 흰 헤더에선 남색 테두리·남색 글자,
+                // 홈 사진 위(투명)에선 옆 단추들처럼 흰 테두리·흰 글자(그림자)로 읽히게 한다.
                 <Link
                   to={paths.login}
-                  className={`flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg bg-brand-blue px-5 text-[15px] font-bold text-white transition-shadow ${
-                    transparent ? 'shadow-lg shadow-black/25' : ''
-                  }`}
+                  className={
+                    transparent
+                      ? 'flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border-[1.5px] border-white/80 bg-transparent px-5 text-[15px] font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] transition-colors hover:bg-white/15 focus-visible:outline-white'
+                      : 'flex h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border-[1.5px] border-brand-blue bg-white px-5 text-[15px] font-bold text-brand-blue transition-colors hover:bg-app-bg'
+                  }
                   id="topnav-login"
                 >
                   {t('login')}
