@@ -1,6 +1,6 @@
 // 클라이언트와 서버가 함께 쓰는 공간 정의 — 서버는 이 목록 밖의 id 를 받지 않는다.
 
-export type SpaceId = 'cathedral' | 'chapel' | 'daeheung';
+export type SpaceId = 'cathedral' | 'chapel' | 'daeheung' | 'solmoe' | 'haemi';
 
 export interface SpaceMeta {
   title: string;
@@ -43,12 +43,32 @@ export const SPACES: Record<SpaceId, SpaceMeta> = {
     capacity: 40,
     siteId: 'f1e25869-e3cb-40de-b4b6-da5b5b398797',
   },
+  // 2026-12-20 솔뫼성지(당진) — 야외 성지: 문·종·성수 없음, 초는 «기억과 희망» 앞마당 봉헌대 12
+  solmoe: {
+    title: '솔뫼성지',
+    doors: [],
+    candles: ids('s', 12),
+    bells: [],
+    arts: [],
+    capacity: 40,
+    siteId: '7e9b0733-1c97-4d1c-beb0-fd7e9c6ab8c0',
+  },
+  // 2026-12-20 해미순교자국제성지(서산) — 야외 성지: 초는 순교자 묘 앞 봉헌대 12
+  haemi: {
+    title: '해미순교자국제성지',
+    doors: [],
+    candles: ids('h', 12),
+    bells: [],
+    arts: [],
+    capacity: 40,
+    siteId: 'aeac09d0-c5ef-4091-b1b0-b84686940659',
+  },
 };
 
 /** 메인 앱의 해당 성지 상세 주소 */
 export const siteHref = (id: SpaceId): string => (SPACES[id].siteId ? `/sites/${SPACES[id].siteId}` : '/');
 
-export const isSpaceId = (v: unknown): v is SpaceId => v === 'cathedral' || v === 'chapel' || v === 'daeheung';
+export const isSpaceId = (v: unknown): v is SpaceId => v === 'cathedral' || v === 'chapel' || v === 'daeheung' || v === 'solmoe' || v === 'haemi';
 
 /** 봉헌초 지향 — 고르는 기도. 앞 여섯은 예전 방 서버도 아는 번호(순서를 바꾸지 않는다), 뒤 넷은 v3-6 추가 */
 export const INTENTIONS = [

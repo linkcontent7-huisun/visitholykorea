@@ -6,6 +6,8 @@ import type { SpaceBuild } from './types.ts';
 import { buildCathedral } from './cathedral.ts';
 import { buildChapel } from './chapel.ts';
 import { buildDaeheung } from './daeheung.ts';
+import { buildSolmoe } from './solmoe.ts';
+import { buildHaemi } from './haemi.ts';
 
 export interface SpaceRecipe {
   /** `public/site/` 아래 구내 지도(OSM) 파일. 없으면 지도 없이 짓는다 */
@@ -17,4 +19,6 @@ export const SPACE_RECIPES: Record<SpaceId, SpaceRecipe> = {
   cathedral: { siteFile: 'myeongdong.json', build: (M, site, opts) => buildCathedral(M, site, opts) },
   chapel: { build: (M) => buildChapel(M) },
   daeheung: { siteFile: 'daeheung.json', build: (M, site, opts) => buildDaeheung(M, site, opts) },
+  solmoe: { build: (M, _site, opts) => buildSolmoe(M, opts) },
+  haemi: { build: (M, _site, opts) => buildHaemi(M, opts) },
 };

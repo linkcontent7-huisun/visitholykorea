@@ -3,7 +3,6 @@ import { Box, CalendarHeart, Footprints, Search } from 'lucide-react';
 import { paths } from '@/app/routes/paths';
 import { MichaelIcon } from '@/shared/components/icons/MichaelIcon';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { HOME_VIRTUAL_TOUR } from '@/features/virtual-tour/data/virtual-tours';
 
 /**
  * 홈 바로가기 한 줄(사장님 2026-12-19) — 큰 카드 4개(3D·성지 찾기·미카엘·일정)를 아이콘 한 줄로 줄여
@@ -54,7 +53,7 @@ export function HomeQuickLinks({ onOpenAi }: { onOpenAi: () => void }) {
         </li>
         <li className="flex">
           <a
-            href={paths.virtualTour(HOME_VIRTUAL_TOUR.space, 'home')}
+            href={paths.virtualTourList}
             id="entry-virtual-tour"
             className={`${base} border-[#d4a017] bg-[#1b1814] text-white hover:border-[#f2c84b]`}
           >

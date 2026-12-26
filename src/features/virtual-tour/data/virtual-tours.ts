@@ -7,7 +7,7 @@
  */
 
 /** 3D 쪽 공간 id — 3D 저장소 `shared/spaces.ts` 의 SpaceId 와 같은 값이어야 한다 */
-export type VirtualTourSpace = 'cathedral';
+export type VirtualTourSpace = 'cathedral' | 'daeheung' | 'solmoe' | 'haemi';
 
 export interface VirtualTour {
   space: VirtualTourSpace;
@@ -31,3 +31,18 @@ const VIRTUAL_TOURS: Readonly<Partial<Record<string, VirtualTour>>> = {
 export function virtualTourForSite(siteId: string | undefined): VirtualTour | undefined {
   return siteId ? VIRTUAL_TOURS[siteId] : undefined;
 }
+
+/** 3D 순례 목록(`/virtual-tour`)에 나오는 성지 — 순서 그대로 보인다 (2026-12-21) */
+export interface VirtualTourListItem {
+  space: VirtualTourSpace;
+  thumbnail: string;
+  nameKey: 'virtualTourNameCathedral' | 'virtualTourNameDaeheung' | 'virtualTourNameSolmoe' | 'virtualTourNameHaemi';
+  blurbKey: 'virtualTourBlurbCathedral' | 'virtualTourBlurbDaeheung' | 'virtualTourBlurbSolmoe' | 'virtualTourBlurbHaemi';
+}
+
+export const VIRTUAL_TOUR_LIST: readonly VirtualTourListItem[] = [
+  { space: 'cathedral', thumbnail: '/images/visit/myeongdong-nave.jpg', nameKey: 'virtualTourNameCathedral', blurbKey: 'virtualTourBlurbCathedral' },
+  { space: 'daeheung', thumbnail: '/images/visit/daeheung.jpg', nameKey: 'virtualTourNameDaeheung', blurbKey: 'virtualTourBlurbDaeheung' },
+  { space: 'solmoe', thumbnail: '/images/visit/solmoe.jpg', nameKey: 'virtualTourNameSolmoe', blurbKey: 'virtualTourBlurbSolmoe' },
+  { space: 'haemi', thumbnail: '/images/visit/haemi.jpg', nameKey: 'virtualTourNameHaemi', blurbKey: 'virtualTourBlurbHaemi' },
+];
