@@ -10,11 +10,7 @@ import { BaptismCardSheet } from '@/features/baptism-card/components/BaptismCard
 import { isSharedEntrySession } from '@/shared/lib/shared-entry';
 import { DailyQuizPopup } from '@/features/quiz/components/DailyQuizPopup';
 import { HomeFeatureCards } from '@/features/home/components/HomeFeatureCards';
-import {
-  BaptismIllustration,
-  NewsIllustration,
-  QuizIllustration,
-} from '@/features/home/components/FeatureIllustrations';
+import { FeatureArt } from '@/features/home/components/FeatureIllustrations';
 import { ShrineNewsPopup } from '@/features/shrine-news/components/ShrineNewsPopup';
 import { useShrineNews } from '@/features/shrine-news/hooks/use-shrine-news';
 import { claimTodaysNewsPopup, pickNewsCards } from '@/features/shrine-news/lib/news-pick';
@@ -246,8 +242,7 @@ export default function HomePage() {
               ? [
                   {
                     id: 'entry-shrine-news',
-                    art: <NewsIllustration />,
-                    tone: 'navy' as const,
+                    art: <FeatureArt topic="news" />,
                     title: t('homeNewsCardTitle'),
                     badge:
                       newsCards.news.length > 0
@@ -259,15 +254,13 @@ export default function HomePage() {
               : []),
             {
               id: 'entry-baptism-card',
-              art: <BaptismIllustration />,
-              tone: 'gold' as const,
+              art: <FeatureArt topic="baptism" />,
               title: t('baptismCardEntryTitle'),
               onOpen: () => setBaptismOpen(true),
             },
             {
               id: 'entry-quiz',
-              art: <QuizIllustration />,
-              tone: 'olive' as const,
+              art: <FeatureArt topic="quiz" />,
               title: t('quizPopupTitle'),
               onOpen: () => setQuizOpen(true),
             },
