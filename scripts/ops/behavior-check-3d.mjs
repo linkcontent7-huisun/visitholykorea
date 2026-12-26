@@ -1,4 +1,4 @@
-/* global document, window, localStorage, location, getComputedStyle */
+/* global document, window, getComputedStyle, innerWidth, innerHeight, Image */
 // 3D 가상순례(/visit/) 동작 점검: 폰·PC 폭에서 ☰ 메뉴·종료·장소 이동·초 켜기·화면 오류를 직접 눌러 본다.
 // 사용: BASE=http://localhost:4174/visit/ CHROME=/usr/bin/google-chrome node scripts/ops/behavior-check-3d.mjs
 // 안전: 서버에 쓰는 요청(Supabase·api POST 등)은 막고, 실시간 방 연결(/matchmake)도 막아 혼자 보기로 연다 — 운영 DB·남의 화면에 아무것도 남기지 않는다.
@@ -375,7 +375,9 @@ for (const W of WIDTHS) {
     rec(W, '시험 자체가 멈춤', false, String(e).slice(0, 200));
     try {
       await page.screenshot({ path: `${OUT}/${W}-멈춤.png` });
-    } catch {}
+    } catch {
+      // 사진을 못 찍어도 시험 결과는 그대로 남긴다
+    }
   }
   await ctx.close();
 }
