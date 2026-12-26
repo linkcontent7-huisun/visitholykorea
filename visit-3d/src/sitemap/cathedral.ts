@@ -215,7 +215,7 @@ function materials(): Record<MatKey, THREE.Material> {
     stone: new THREE.MeshStandardMaterial({ map: granite.map, bumpMap: granite.bump, bumpScale: 0.6, roughness: 0.82 }), // v3-1: 회색 화강암 다듬돌 질감
     slate: new THREE.MeshStandardMaterial({ map: slate.map, bumpMap: slate.bump, bumpScale: 1.8, roughness: 0.55, metalness: 0.08 }),
     // 바깥에서 본 창 — 실제 사진처럼 회청빛으로 하늘을 비추고, 납 문살 마름모 사이로 옅은 색유리가 비친다(전: 거의 검정)
-    glass: new THREE.MeshStandardMaterial({ map: leadedGlass(), color: 0xffffff, roughness: 0.2, metalness: 0.45, emissive: 0x1a1e26 }),
+    glass: (() => { const m = new THREE.MeshStandardMaterial({ map: leadedGlass(), color: 0xffffff, roughness: 0.2, metalness: 0.45, emissive: 0x1a1e26 }); m.userData.nightGlow = 'church'; return m; })(),
     wood: new THREE.MeshStandardMaterial({ color: 0x4b2c1c, roughness: 0.7 }),
     clock: new THREE.MeshStandardMaterial({ color: 0xefeadf, roughness: 0.5 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x2c2c2c, roughness: 0.35, metalness: 0.8 }),
