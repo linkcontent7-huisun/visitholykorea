@@ -256,3 +256,30 @@ describe('영어 성지 페이지', () => {
     expect(xml).toContain(`hreflang="en" href="https://visitholykorea.com/en/sites/${site.id}"`);
   });
 });
+
+describe('성지 페이지 사실 칸 — 전화·누리집, 미사 시간은 넣지 않음 (2026-12-26)', () => {
+  const full: SeoSite = { ...site, phone: '(02)763-1570', homepageUrl: 'https://www.gahoe.or.kr' };
+
+  it('전화·누리집이 구조화 데이터와 본문에 들어간다', () => {
+    const html = renderPage(template, siteMeta(full));
+    expect(html).toContain('"telephone":"(02)763-1570"');
+    expect(html).toContain('"sameAs":["https://www.gahoe.or.kr"]');
+    expect(html).toContain('rel="noopener">공식 누리집</a>');
+  });
+
+  it('미사 시간·openingHours 는 넣지 않는다', () => {
+    const html = renderPage(template, siteMeta(full));
+    expect(html).not.toContain('openingHours');
+    expect(html).not.toContain('미사 시간</h2>');
+  });
+
+  it('http(s) 가 아닌 누리집 주소는 버린다', () => {
+    const html = renderPage(template, siteMeta({ ...full, homepageUrl: 'javascript:alert(1)' }));
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('sameAs');
+  });
+
+  it('칸이 없는 옛 자료도 그대로 돌아간다', () => {
+    expect(renderPage(template, siteMeta(site))).not.toContain('telephone');
+  });
+});
