@@ -44,6 +44,13 @@ $<HTMLAnchorElement>('btnEnd').href = mainHref('/');
 $<HTMLAnchorElement>('backEntry').href = mainHref(siteHref(isSpaceId(new URLSearchParams(location.search).get('space')) ? (new URLSearchParams(location.search).get('space') as SpaceId) : 'cathedral'));
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (touch) document.body.classList.add('touch');
+// 폰 «☰ 메뉴»: 위쪽 단추 목록 펼치기·접기. 목록 안 단추(종료·장소 이동 등)를 누르면 접는다. 시간 슬라이더는 만져도 그대로 둔다.
+{
+  const menuBtn = document.getElementById('btnMenu'), tools = document.getElementById('tools');
+  const setMenu = (on: boolean) => { tools?.classList.toggle('open', on); menuBtn?.setAttribute('aria-expanded', String(on)); };
+  menuBtn?.addEventListener('click', () => setMenu(!tools?.classList.contains('open')));
+  tools?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a.chip, button.chip')) setMenu(false); });
+}
 
 // ── 입장 화면 ──────────────────────────────────────────────────
 const params = new URLSearchParams(location.search);

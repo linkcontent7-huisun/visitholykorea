@@ -208,7 +208,16 @@ body.ringing #hint, body.ringing #crosshair, body.ringing #actBtn { display: non
 
 /* 2026-11-23 사장님: 휴대폰은 화면이 좁다 — 조이스틱과 위쪽 단추를 모두 감추고 「화면을 터치해서 이동해보세요」 한 줄만 보인다.
    걷기는 땅을 누르면 그 자리로 걸어가는 방식(clickAt)이 맡는다. PC 화면은 그대로다. 되돌리려면 이 묶음을 지운다. */
-.touch #joy, .touch .tools { display: none; }
+.touch #joy { display: none; }
+/* 2026-12-26 사장님: 폰에서 «3D 성지순례 종료»·«장소 이동»(지하묘소)이 안 보인다 → 위쪽 단추를 아예 감추지 말고 «☰ 메뉴» 하나로 접어 둔다.
+   누르면 PC 와 같은 단추들이 세로 목록으로 펼쳐진다(기능·글자는 PC 와 같다). */
+.menu-btn { display: none; }
+.touch .menu-btn { display: inline-flex; position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 112px; z-index: 46; pointer-events: auto; min-height: 40px; }
+.touch .tools { display: none; position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 12px; z-index: 46; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; width: min(280px, calc(100vw - 24px)); padding: 10px; background: rgba(24, 17, 6, .94); border: 1px solid rgba(255, 214, 128, .55); border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,.5); max-height: calc(100dvh - 80px); overflow-y: auto; }
+.touch .tools.open { display: flex; }
+.touch .tools .chip { justify-content: center; min-height: 44px; font-size: 14px; }
+.touch .tools .chip.time input { flex: 1; width: auto; }
+.touch .where { max-width: calc(100vw - 12px - 12px - 112px - 96px); }
 .touch #lookTip { left: 50%; right: auto; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); text-align: center; background: rgba(20,15,8,.88); border: 2px solid #ffd678; color: #fff; font-size: 19px; font-weight: 700; padding: 12px 20px; }
 
 /* 전체 그림(두 손가락을 모아 멀리 본 모습)에서는 성지 위 안내 표지·설명 글이 겹쳐 지저분하다 — 감춘다 */
