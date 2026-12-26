@@ -49,6 +49,7 @@ async function open(W, url, opts = {}) {
     });
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
   });
+  if (opts.ua) await page.setUserAgent(opts.ua);
   await page.setRequestInterception(true);
   page.on('request', (r) => {
     const u = r.url();
@@ -70,7 +71,7 @@ async function open(W, url, opts = {}) {
       return r.abort();
     r.continue();
   });
-  await page.goto(BASE + url, { waitUntil: 'networkidle2', timeout: 60000 });
+  await page.goto(BASE + url, { waitUntil: 'networkidle2', timeout: 60000, referer: opts.referer });
   await sleep(opts.wait ?? 1500);
   if (opts.dismiss !== false) await dismiss(page);
   return page;
@@ -250,6 +251,54 @@ const FLOWS = [
       );
       expect(/막혔어요/.test(t), '복사 실패 안내가 없음');
       await page.close();
+    },
+  ],
+  [
+    '홈 화면 추가 안내(네이버 앱·검색 첫 방문)',
+    async (W) => {
+      // 2026-12-26: 네이버 앱에는 ⋮ 가 없다 — 오른쪽 아래 ≡ 를 짚는 안내가 떠야 한다
+      const NAVER =
+        'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.2; 14)';
+      const page = await open(W, '/install', { ua: NAVER, dismiss: false });
+      expect(
+        await waitFor(page, () => !!document.querySelector('[data-guide-kind="android-naver"]')),
+        '/install 에 네이버 앱 안내가 안 뜸',
+      );
+      expect(
+        await page.evaluate(
+          () => document.querySelector('[data-testid=install-spot]')?.dataset.glyph === 'lines',
+        ),
+        '그림이 ≡ 단추를 짚지 않음',
+      );
+      expect(await clickText(page, /이 안내 보내기/), '안내 보내기 단추가 없음');
+      await sleep(600);
+      expect(
+        await page.evaluate(() => window.__clip.some((c) => c.endsWith('/install'))),
+        '보낸 링크가 /install 이 아님',
+      );
+      await page.close();
+      // 검색으로 처음 온 휴대폰: 아래 작은 안내 한 번 → 「방법 보기」 → /install
+      if (W >= 1024) return;
+      const p2 = await open(W, '/search', {
+        ua: NAVER,
+        referer: 'https://m.search.naver.com/search.naver?query=x',
+        dismiss: false,
+      });
+      expect(
+        await waitFor(p2, () => !!document.getElementById('search-install-hint')),
+        '검색 첫 방문 안내가 안 뜸',
+      );
+      expect(await clickText(p2, /방법 보기/), '방법 보기 단추가 없음');
+      await sleep(1200);
+      expect((await path(p2)) === '/install', '방법 보기를 눌렀는데 /install 이 아님');
+      await p2.reload({ waitUntil: 'networkidle2' });
+      await p2.goto(BASE + '/search', { waitUntil: 'networkidle2' });
+      await sleep(1200);
+      expect(
+        !(await p2.evaluate(() => !!document.getElementById('search-install-hint'))),
+        '검색 첫 방문 안내가 두 번 뜸',
+      );
+      await p2.close();
     },
   ],
 ];
