@@ -145,7 +145,7 @@ if (returning) {
 // ── 본체 ──────────────────────────────────────────────────────
 function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   const myName = decodeNick(nick).name; // 화면에 보이는 이름(별명 끝의 캐릭터 번호를 뺀 것)
-  const renderer = new THREE.WebGLRenderer({ antialias: high, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = false; // 입장 빠르게(2026-11-24): 그리기 하나마다 셰이더 결과를 동기로 기다리지 않는다(three 공식 권장 — 오류 검사만 끈다)
   const PR_MAX = Math.min(window.devicePixelRatio || 1, high ? 2 : 1);
   renderer.setPixelRatio(Math.min(PR_MAX, 1.25)); // 처음은 1.25 — 아래 자동 화질이 기기에 맞춰 올리거나 내린다
@@ -237,7 +237,9 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   let bloom: UnrealBloomPass | null = null;
   let gtao: GTAOPass | null = null;
   if (high) {
-    composer = new EffectComposer(renderer);
+    // 가장자리 계단 현상 줄이기(2026-12-21 자문): 후처리 도화지에 멀티샘플 4 를 준다(켜 둔 화질이 높음일 때만 이 경로)
+    const aaTarget = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, aaTarget);
     composer.addPass(new RenderPass(scene, camera));
     // 구석 그늘(앰비언트 오클루전) — 기둥 밑·신자석 사이·벽 모서리에 빛이 덜 드는 자연스러운 그늘(높은 화질에서만)
     gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
