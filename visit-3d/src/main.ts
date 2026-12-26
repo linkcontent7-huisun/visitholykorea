@@ -630,9 +630,19 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     sun.color.setHSL(0.085, 0.72, 0.55 + 0.38 * sunStrength);
     const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     $('hourLabel').textContent = `${hh}:${String(mm).padStart(2, '0')}`;
+    const isNight = nightLevel > 0.5;
+    $('btnNight').setAttribute('aria-pressed', String(isNight));
+    $('btnNight').textContent = isNight ? '🌙 밤 풍경 켬' : '🌙 밤 풍경 끔';
     updatePatches();
   }
   hourInput.addEventListener('input', () => setHour(Number(hourInput.value)));
+  // 밤 풍경 토글(2026-12-24 사장님): 모습은 그대로, 시각만 밤(21:30)으로 옮긴다. 끄면 켜기 전 시각으로 돌아간다. 시간 슬라이더와 같은 값을 쓰므로 어느 쪽으로 바꿔도 단추가 따라간다
+  let hourBeforeNight = 13;
+  $('btnNight').addEventListener('click', () => {
+    if (nightLevel > 0.5) hourInput.value = String(hourBeforeNight < 19 ? hourBeforeNight : 13);
+    else { hourBeforeNight = Number(hourInput.value); hourInput.value = '21.5'; }
+    setHour(Number(hourInput.value));
+  });
 
   /** 창으로 든 햇빛이 바닥에 남기는 색 무늬 */
   function updatePatches() {
@@ -1947,7 +1957,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
       sun.intensity = 3.4 * sunStrength * (0.06 + 0.94 * outdoor);
       // 실내는 따뜻하고 고르게(VR: 그늘진 측랑도 어둡지 않다), 바깥은 하늘빛
       // 실내 고른 빛은 낮게 — 그늘이 살아야 창으로 드는 햇살 빛줄기가 보인다(조명 복원 2026-11-09)
-      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.7 * nightLevel); // v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
+      hemi.intensity = THREE.MathUtils.lerp(0.13, 0.26 + 0.4 * (0.35 + 0.65 * sunStrength), outdoor) * (1 - 0.45 * nightLevel); // 2026-12-24 밤 풍경: 0.7→0.45 — 달빛으로 건물 모양이 읽히게. v3-3: 바깥 그늘에 하늘빛 채움 조금 더(밤에는 어둡게)
       hemi.color.copy(HEMI_IN_SKY).lerp(HEMI_OUT_SKY, outdoor); hemi.groundColor.copy(HEMI_IN_GND).lerp(HEMI_OUT_GND, outdoor);
       scene.environmentIntensity = ENV_K * (0.08 + 0.92 * outdoor * (0.35 + 0.65 * sunStrength) + 0.42 * (1 - outdoor)); // 2026-12-21 사장님: 실내를 좀 더 밝게 — 실내 반사광 0.008 → 0.05(바깥 값은 그대로)
       // 그림자 상자를 내 자리로(2 m 격자에 맞춰 움직여 그림자 가장자리가 떨리지 않게)
