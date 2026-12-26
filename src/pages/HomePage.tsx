@@ -10,6 +10,11 @@ import { BaptismCardSheet } from '@/features/baptism-card/components/BaptismCard
 import { isSharedEntrySession } from '@/shared/lib/shared-entry';
 import { DailyQuizPopup } from '@/features/quiz/components/DailyQuizPopup';
 import { HomeFeatureCards } from '@/features/home/components/HomeFeatureCards';
+import {
+  BaptismIllustration,
+  NewsIllustration,
+  QuizIllustration,
+} from '@/features/home/components/FeatureIllustrations';
 import { ShrineNewsPopup } from '@/features/shrine-news/components/ShrineNewsPopup';
 import { useShrineNews } from '@/features/shrine-news/hooks/use-shrine-news';
 import { claimTodaysNewsPopup, pickNewsCards } from '@/features/shrine-news/lib/news-pick';
@@ -233,14 +238,16 @@ export default function HomePage() {
         {/* 3D 가상 순례(2026-11-09 F1, 사장님 지시) — 첫 화면에서 「3D 로 성지 안에 들어갈 수 있다」가
             보이도록 입구 맨 위에 둔다. 2027 WYD 해외 순례자가 귀국 뒤에도 다시 들어올 자리. */}
         <HomeQuickLinks onOpenAi={() => setAiOpen(true)} />
-        {/* 소식 · 세례명 · 퀴즈 세 입구 — 같은 크기 사진 카드 3장(사장님 2026-12-24, 메타 홈 참고) */}
+        {/* 소식 · 세례명 · 퀴즈 세 입구 — 같은 크기 카드 3장(사장님 2026-12-24, 메타 홈 참고).
+            그림은 성당 사진 대신 내용을 보여 주는 그림(사장님 2026-12-26) */}
         <HomeFeatureCards
           cards={[
             ...(hasNews
               ? [
                   {
                     id: 'entry-shrine-news',
-                    photo: '/images/hero/myeongdong-nave-800.jpg',
+                    art: <NewsIllustration />,
+                    tone: 'navy' as const,
                     title: t('homeNewsCardTitle'),
                     badge:
                       newsCards.news.length > 0
@@ -252,13 +259,15 @@ export default function HomePage() {
               : []),
             {
               id: 'entry-baptism-card',
-              photo: '/images/hero/daeheung-nave-800.jpg',
+              art: <BaptismIllustration />,
+              tone: 'gold' as const,
               title: t('baptismCardEntryTitle'),
               onOpen: () => setBaptismOpen(true),
             },
             {
               id: 'entry-quiz',
-              photo: '/images/hero/haemi-stone-800.jpg',
+              art: <QuizIllustration />,
+              tone: 'olive' as const,
               title: t('quizPopupTitle'),
               onOpen: () => setQuizOpen(true),
             },
