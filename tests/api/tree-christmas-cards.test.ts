@@ -19,7 +19,7 @@ describe('/api/tree-christmas-cards', () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://x.supabase.co');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'k');
     const fetchMock = vi.fn(
-      async () =>
+      async (_url: string) =>
         new Response(
           JSON.stringify([
             { id: 1, body: '기도', name: '숨길 이름' },
