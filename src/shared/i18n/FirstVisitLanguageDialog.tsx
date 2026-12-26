@@ -20,7 +20,9 @@ export function FirstVisitLanguageDialog() {
 
   if (!needsLanguageChoice || typeof document === 'undefined') return null;
   // 성탄 카드 선물 링크(/g/코드·/c/코드·/christmas)로 들어온 사람에게는 묻지 않는다 — 한글로 쓴 카드라 곧바로 보여 준다(2026-12-24 사장님)
-  if (/^\/(?:g|c)\/|^\/christmas(?:\/|$)/.test(window.location.pathname)) return null;
+  // 새해 카드(/ny/코드·/newyear)도 같다 — 받는 사람 기기 언어로 바로 보여 준다(2026-12-27)
+  if (/^\/(?:g|c|ny)\/|^\/(?:christmas|newyear)(?:\/|$)/.test(window.location.pathname))
+    return null;
   // 세례명 카드·퀴즈 카드 등 공유 링크로 들어온 탭에도 묻지 않는다(2026-12-25) — 언어는 링크의 lang·브라우저 언어로 정해지고, 바꾸는 단추는 그대로
   if (isSharedEntrySession()) return null;
 

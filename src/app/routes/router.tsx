@@ -34,6 +34,17 @@ const InstallPage = lazy(() => import('@/pages/InstallPage'));
 const ProgramApplyPage = lazy(() => import('@/pages/ProgramApplyPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const BaptismCardPage = lazy(() => import('@/pages/BaptismCardPage'));
+const NewYearCardPage = lazy(() => import('@/pages/NewYearCardPage'));
+const NewsUnsubscribePage = lazy(() => import('@/pages/NewsUnsubscribePage'));
+/** 새해 카드 짧은 링크 `/ny/<코드>`(·`/ny/<코드>/<언어>`) — 서버가 못 받아 앱이 열렸을 때(옛 서비스워커)도 카드로 옮긴다 */
+function NewYearShortLink() {
+  const { code = '' } = useParams();
+  const q = new URLSearchParams({
+    from: 'kakao',
+    g: code.replace(/[^0-9a-fA-F]/g, '').slice(0, 8),
+  });
+  return <Navigate to={`${paths.newYear}?${q.toString()}`} replace />;
+}
 function ChristmasShortLink({ kind }: { kind: 'g' | 'c' }) {
   const { code = '' } = useParams();
   const q = new URLSearchParams({ from: 'kakao' });
@@ -164,6 +175,7 @@ export const router = createBrowserRouter([
           { path: paths.faq, element: withSuspense(<FaqPage />) },
           { path: paths.guide, element: withSuspense(<GuidePage />) },
           { path: paths.install, element: withSuspense(<InstallPage />) },
+          { path: paths.newsUnsubscribe, element: withSuspense(<NewsUnsubscribePage />) },
           { path: paths.terms, element: withSuspense(<TermsPage />) },
           // 성지 상세도 상단바·하단 탭 안에서 뜬다 (2026-09-17 사장님 지시). 전엔 큰 사진 히어로를 위해
           // 전체 화면이었는데, 상세에서 다른 탭으로 못 가고 헤더가 사라져 길을 잃었다.
@@ -186,6 +198,10 @@ export const router = createBrowserRouter([
       { path: paths.baptismCardPattern, element: withSuspense(<BaptismCardPage />) },
       // 성탄 카드 — 3D 를 부르지 않는 가벼운 한 장(2026-12-22)
       { path: '/christmas', element: withSuspense(<ChristmasCardPage />) },
+      // 새해 카드 — 성탄 카드와 같은 한 장, 6개 언어(2026-12-27)
+      { path: paths.newYear, element: withSuspense(<NewYearCardPage />) },
+      { path: paths.newYearGiftPattern, element: <NewYearShortLink /> },
+      { path: '/ny/:code/:lang', element: <NewYearShortLink /> },
       // 성탄 선물 짧은 링크 — 보통은 서버가 처리하지만, 옛 서비스워커가 앱 셸을 내줘도 «길을 찾을 수 없습니다» 로 가지 않게 앱 안에서도 같은 곳으로 옮긴다(2026-12-24)
       { path: '/en/sites/:siteId', element: <EnglishSiteEntry /> },
       { path: '/g/:code', element: <ChristmasShortLink kind="g" /> },

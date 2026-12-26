@@ -30,6 +30,14 @@ export const paths = {
    * `shared/lib/install-guide.ts` 의 INSTALL_PATH 와 같아야 한다(시험이 지킴).
    */
   install: '/install',
+  /** 새해 카드 (2026-12-27) — 1월 1일(KST)부터 설 연휴까지 홈 입구가 성탄 카드 대신 이곳으로 잇는다 */
+  newYear: '/newyear',
+  /** 새해 카드 짧은 링크 `/ny/<코드>` (서버가 미리보기를 만든 뒤 /newyear?g= 로 옮긴다) */
+  newYearGiftPattern: '/ny/:code',
+  /** 가입 창을 «가입» 쪽으로 바로 연다 — 카드 화면의 «가입하고 …» 단추 */
+  signup: '/login?signup=1',
+  /** 소식 메일 그만 받기 — 로그인 없이 이메일만으로(정보통신망법 제50조 제5항) */
+  newsUnsubscribe: '/news/unsubscribe',
   /**
    * 고요 속으로 — 공모전 대표 기능. 관광지·지역 검색 → 예상 붐빔 → 비교적 한적한 성지.
    * 예전 「붐빔 피하기」(/alternatives)와 같은 기능이라 하나로 합쳤다(2026-09-14). 옛 주소는 리다이렉트.

@@ -1,6 +1,6 @@
 import { ChevronDown, Eye, EyeOff, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { paths } from '@/app/routes/paths';
 import {
   sendPasswordResetMail,
@@ -9,7 +9,7 @@ import {
   signInWithOAuth,
   signUpWithEmail,
 } from '@/features/auth/api/auth';
-import { bumpSignup } from '@/features/counters/counters.repository';
+import { bumpCardJoin, bumpSignup, CARD_JOIN_FLAG } from '@/features/counters/counters.repository';
 import { SIGNUP_BENEFITS } from '@/features/auth/lib/signup-benefits';
 import { HAS_ANY_SOCIAL, isSocialEnabled } from '@/features/auth/lib/providers';
 import { BackButton } from '@/shared/components/ui/BackButton';
@@ -28,7 +28,9 @@ export default function LoginPage() {
   useNoIndex();
   const { t, language } = useSettings();
 
-  const [isLogin, setIsLogin] = useState(true);
+  const [params] = useSearchParams();
+  // 카드 화면의 «가입하고 …» 단추(`/login?signup=1`)로 오면 가입 쪽을 바로 연다(2026-12-27)
+  const [isLogin, setIsLogin] = useState(() => params.get('signup') !== '1');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
@@ -106,6 +108,15 @@ export default function LoginPage() {
       return;
     }
     void bumpSignup('signup_done', language);
+    // 카드 화면에서 온 가입이면 «카드에서 온 가입»도 센다(한 번만)
+    try {
+      if (sessionStorage.getItem(CARD_JOIN_FLAG)) {
+        sessionStorage.removeItem(CARD_JOIN_FLAG);
+        void bumpCardJoin('card_join_done');
+      }
+    } catch {
+      /* 저장소를 못 쓰면 세지 않는다 */
+    }
     // 세션이 바로 오면 이메일 확인이 꺼진 설정 — "가입 완료". 없으면 인증 메일 발송 → 인증 대기.
     if (data.session) {
       setMessage({ type: 'info', text: t('signupDone') });
