@@ -111,7 +111,7 @@ export async function GET(req: Request): Promise<Response> {
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
-<style>body{margin:0;background:#22305e;color:#f4f1e8;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}a{color:#ffd35e}</style>
+<style>body{margin:0;background:#fff4ea;color:#3b2a20;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}a{color:#c8553d}</style>
 </head><body><p><a href="${esc(target)}">${esc(tx.open)}</a></p>
 <script>location.replace(${JSON.stringify(target)})</script></body></html>`;
 

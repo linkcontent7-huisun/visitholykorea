@@ -3,10 +3,12 @@ import { Sheep } from './Sheep';
 
 /**
  * 새해 카드 무대 (2026-12-27) — 성탄 카드처럼 SVG 한 장을 시간표로 움직인다(3D·WebGL 없음).
- * 가운데 아기 양(2027 정미년 양띠, 성탄 카드의 트리 자리)이나 해를 누르면 ① 해가 언덕 위로 떠오르며
- * 하늘이 밤에서 새벽빛으로(양이 해를 올려다본다) ② 줄에 달린 초롱이 왼쪽부터 켜지고 언덕 위 작은 성당 창에
- * 불이 들어온다 ③ (받은 카드) 양 옆 복주머니 끈이 풀리며 기도 쪽지가 나와 펼쳐진다.
- * 그림은 전부 직접 그렸다(특정 성당·작품을 본뜨지 않은 일반적인 작은 성당). 시간(ms)은 «해를 누른 때»부터.
+ * 12-27 저녁 사장님: «남색 배경 그대로인데 바꾸고 싶어» → 크림·연분홍 바탕, 붉은 2027, 초록 언덕·소나무로 다시 그렸다.
+ * 가운데 아기 양(2027 정미년 양띠, 성탄 카드의 트리 자리)이나 해를 누르면 ① 해가 양 뒤로 떠오르고(양이 해를
+ * 올려다본다) 2027 이 한 번 튄다 ② 색동 깃발이 왼쪽부터 하나씩 펴지고 언덕 위 작은 성당 창에 불이 들어온다
+ * ③ (받은 카드) 복주머니 끈이 풀리며 기도 쪽지가 나와 펼쳐진다.
+ * 그림은 전부 직접 그렸다(사장님이 보낸 블로그 카드 그림은 분위기 참고만, 모양·문구·캐릭터는 베끼지 않음.
+ * 성당도 특정 성당을 본뜨지 않은 일반적인 모양). 시간(ms)은 «해를 누른 때»부터.
  */
 export const NY_RISE = 2400;
 export const NY_LIGHT = 4600;
@@ -14,13 +16,26 @@ const NY_OPEN = NY_LIGHT + 500;
 const NY_NOTE = NY_OPEN + 900;
 export const NY_END = NY_NOTE + 2600;
 
-const LANTERNS: [number, number][] = [
-  [52, 214],
-  [104, 226],
-  [156, 233],
-  [244, 233],
-  [296, 226],
-  [348, 214],
+// 색동 깃발 자리(줄 위) — 9개
+const FLAGS: [number, number][] = [44, 82, 120, 160, 200, 240, 280, 318, 356].map((x) => {
+  const u = (x - 14) / 372;
+  return [x, 158 + 48 * u * (1 - u) * 2 - 0.5];
+});
+const FLAG_COLORS = ['#e9503d', '#f2b33d', '#ffffff', '#3d8bd6', '#4ca36a'];
+// 색종이: [x, y, 모양(s 별·r 네모·c 동그라미), 색]
+const CONFETTI: [number, number, 's' | 'r' | 'c', string][] = [
+  [30, 40, 'r', '#f2b33d'],
+  [72, 22, 'c', '#f6a5b5'],
+  [346, 30, 's', '#f2b33d'],
+  [372, 76, 'c', '#9fd3c0'],
+  [24, 112, 's', '#f6a5b5'],
+  [86, 150, 'c', '#f2b33d'],
+  [318, 150, 'r', '#9fd3c0'],
+  [380, 196, 'c', '#f6a5b5'],
+  [20, 222, 'r', '#e9503d'],
+  [120, 238, 's', '#f2b33d'],
+  [290, 238, 'c', '#e9503d'],
+  [356, 250, 's', '#f6a5b5'],
 ];
 
 const ease = (x: number) => {
@@ -76,7 +91,7 @@ interface Props {
 export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLabel }: Props) {
   const started = t >= 0;
   const rise = started ? ease(t / NY_RISE) : 0;
-  const sunY = 318 - 150 * rise;
+  const sunY = 330 - 72 * rise;
   const dawn = started ? ease(t / (NY_RISE + 600)) : 0;
   const lit = (i: number) => (started ? ease((t - NY_RISE - i * 280) / 400) : 0);
   const chapel = started ? ease((t - NY_RISE - 1500) / 600) : 0;
@@ -89,101 +104,156 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
   // 한글은 글자 폭이 넓어 같은 글자 수라도 더 작게, 라틴 문자는 2px 크게
   const fs = (len <= 40 ? 20 : len <= 80 ? 17 : 14.5) + (/[\uac00-\ud7a3]/.test(prayer) ? 0 : 2);
 
+  // 2027 숫자는 처음부터 보이고, 해가 다 뜨면 한 번 통통 튄다
+  const pop = started ? Math.sin(Math.min(1, Math.max(0, (t - NY_RISE + 300) / 600)) * Math.PI) : 0;
+
   return (
     <svg viewBox="0 0 400 470" role="group" aria-label={label} className="scene">
       <defs>
-        <linearGradient id="nynight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0a1430" />
-          <stop offset="1" stopColor="#22305e" />
-        </linearGradient>
-        <linearGradient id="nydawn" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a5a9a" />
-          <stop offset=".55" stopColor="#e9a46a" />
-          <stop offset="1" stopColor="#ffd9a0" />
-        </linearGradient>
         <radialGradient id="nysun">
-          <stop offset="0" stopColor="#fff6cf" />
-          <stop offset=".6" stopColor="#ffcf5e" />
-          <stop offset="1" stopColor="#ff9a3c" />
+          <stop offset="0" stopColor="#fff4c4" />
+          <stop offset=".55" stopColor="#ffc552" />
+          <stop offset="1" stopColor="#ff8f4a" />
+        </radialGradient>
+        <radialGradient id="nyglow">
+          <stop offset="0" stopColor="#fff1c9" stopOpacity=".7" />
+          <stop offset="1" stopColor="#fff1c9" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="nypaper" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fbf1d6" />
-          <stop offset="1" stopColor="#efdcae" />
+          <stop offset="0" stopColor="#fffdf7" />
+          <stop offset="1" stopColor="#fbefd9" />
         </linearGradient>
       </defs>
 
-      <rect x="0" y="0" width="400" height="470" fill="url(#nynight)" />
-      <rect x="0" y="0" width="400" height="470" fill="url(#nydawn)" opacity={dawn * 0.9} />
-      {/* 밤하늘 별 — 새벽이 오면 흐려진다 */}
-      <g fill="#fff" opacity={0.8 * (1 - dawn)}>
-        {[
-          [40, 50],
-          [120, 30],
-          [210, 70],
-          [300, 40],
-          [360, 90],
-          [80, 120],
-          [260, 130],
-        ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />
-        ))}
+      {/* 바탕은 화면(.nyc)의 크림·연분홍이 그대로 비치게 비워 둔다 — 그림 칸 경계가 띠처럼 보이지 않게.
+          해가 뜨면 가운데가 살짝 따뜻해진다. */}
+      <circle cx="200" cy="262" r="190" fill="url(#nyglow)" opacity={dawn} />
+      {/* 흩어진 색종이 — 처음부터 있고, 해가 뜨면 조금 더 또렷해진다 */}
+      <g opacity={0.65 + 0.35 * dawn}>
+        {CONFETTI.map(([x, y, kind, color]) =>
+          kind === 's' ? (
+            <path
+              key={`${x}-${y}`}
+              d={`M${x} ${y - 6} L${x + 1.6} ${y - 1.6} L${x + 6} ${y} L${x + 1.6} ${y + 1.6} L${x} ${y + 6} L${x - 1.6} ${y + 1.6} L${x - 6} ${y} L${x - 1.6} ${y - 1.6}z`}
+              fill={color}
+            />
+          ) : kind === 'r' ? (
+            <rect
+              key={`${x}-${y}`}
+              x={x - 3}
+              y={y - 3}
+              width="6"
+              height="6"
+              rx="1"
+              fill={color}
+              transform={`rotate(25 ${x} ${y})`}
+            />
+          ) : (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="3.4" fill={color} />
+          ),
+        )}
       </g>
 
-      {/* 해(그림). 누르는 곳은 맨 위에 따로 둔다 — 언덕이 해 아래쪽을 덮어 그 자리를 누르면 안 눌리던 문제(2026-12-27 캡처) */}
+      {/* 해 — 양 뒤로 떠오른다. 누르기 전에는 둘레가 숨 쉬듯 빛난다 */}
       <circle
         cx="200"
         cy={sunY}
-        r={64 + 20 * rise}
-        fill="#ffd66b"
-        opacity={0.18 + 0.12 * rise}
+        r={62 + 22 * rise}
+        fill="#ffe08a"
+        opacity={0.28 + 0.14 * rise}
         className={started ? '' : 'halo'}
       />
-      <circle cx="200" cy={sunY} r="40" fill="url(#nysun)" />
+      <circle cx="200" cy={sunY} r="42" fill="url(#nysun)" />
 
-      {/* 먼 언덕과 가까운 언덕 */}
-      <path d="M0 330 Q80 280 160 318 T320 300 T400 316 V470 H0z" fill="#2b3f6b" />
-      <path
-        d="M0 360 Q100 318 200 340 T400 352 V470 H0z"
-        fill="#1b2a4c"
-        opacity={1 - dawn * 0.25}
-      />
-
-      {/* 언덕 위 작은 성당(일반적인 모양) */}
-      <g transform="translate(62 324) scale(.85)">
-        <rect x="-26" y="-4" width="52" height="40" fill="#f2ead8" />
-        <path d="M-32 -2 L0 -28 L32 -2z" fill="#8a3b2e" />
-        <rect x="-5" y="-60" width="10" height="34" fill="#f2ead8" />
-        <path d="M-9 -60 L0 -70 L9 -60z" fill="#8a3b2e" />
-        <rect x="-1.2" y="-86" width="2.4" height="16" fill="#e8c86a" />
-        <rect x="-6" y="-81" width="12" height="2.4" fill="#e8c86a" />
-        <rect
-          x="-7"
-          y="12"
-          width="14"
-          height="24"
-          rx="7"
-          fill={chapel > 0 ? '#ffcf6b' : '#4a5470'}
-          opacity={0.5 + 0.5 * chapel}
-        />
-        <rect x="-20" y="6" width="8" height="12" rx="4" fill="#ffcf6b" opacity={chapel} />
-        <rect x="12" y="6" width="8" height="12" rx="4" fill="#ffcf6b" opacity={chapel} />
+      {/* 2027 — 숫자라 6개 언어 모두 같다. 그림자 한 겹을 깔아 도톰하게 */}
+      <g
+        transform={`translate(200 ${(120 - 6 * pop).toFixed(1)}) scale(${(1 + 0.06 * pop).toFixed(3)})`}
+        fontFamily="'Pretendard','Noto Sans KR',system-ui,sans-serif"
+        fontWeight="900"
+        fontSize="92"
+        textAnchor="middle"
+        letterSpacing="2"
+      >
+        <text x="0" y="5" fill="#f7b9a6">
+          2027
+        </text>
+        <text x="0" y="0" fill="#e9503d">
+          2027
+        </text>
       </g>
 
-      {/* 초롱 줄 */}
-      <path d="M20 200 Q110 246 200 236 T380 200" fill="none" stroke="#5d4a36" strokeWidth="1.6" />
-      {LANTERNS.map(([x, y], i) => {
+      {/* 색동 깃발 줄 — 해가 뜨면 왼쪽부터 하나씩 펴진다(성탄 카드의 불 켜지는 자리) */}
+      <path d="M14 158 Q200 206 386 158" fill="none" stroke="#b88b6a" strokeWidth="1.4" />
+      {FLAGS.map(([x, y], i) => {
         const on = lit(i);
         return (
-          <g key={x} transform={`translate(${x} ${y})`}>
-            <line x1="0" y1="-8" x2="0" y2="0" stroke="#5d4a36" strokeWidth="1.4" />
-            <circle r={16} fill="#ffcf6b" opacity={on * 0.35} />
-            <rect x="-9" y="0" width="18" height="22" rx="7" fill={i % 2 ? '#c4323f' : '#2e5fa8'} />
-            <rect x="-9" y="6" width="18" height="10" fill="#ffd98a" opacity={0.25 + 0.75 * on} />
-            <rect x="-6" y="-2" width="12" height="3" fill="#e8c86a" />
-            <rect x="-6" y="21" width="12" height="3" fill="#e8c86a" />
-          </g>
+          <path
+            key={x}
+            d={`M${x - 10} ${y} L${x + 10} ${y} L${x} ${y + 16 + 6 * on}z`}
+            fill={FLAG_COLORS[i % FLAG_COLORS.length]}
+            stroke={FLAG_COLORS[i % FLAG_COLORS.length] === '#ffffff' ? '#e8cbb8' : 'none'}
+            strokeWidth="1"
+            opacity={0.35 + 0.65 * on}
+          />
         );
       })}
+
+      {/* 먼 산(연한 민트), 가운데 언덕, 앞 언덕 */}
+      <path
+        d="M0 318 L50 290 L92 306 L150 272 L210 304 L262 280 L318 300 L360 284 L400 298 V470 H0z"
+        fill="#d4ebd6"
+      />
+      <path d="M0 352 Q90 318 180 340 T400 336 V470 H0z" fill="#a6d496" />
+      <path d="M0 404 Q120 380 220 398 T400 392 V470 H0z" fill="#79bb7f" />
+      <path d="M0 440 Q140 426 260 436 T400 432 V470 H0z" fill="#64a86e" />
+
+      {/* 언덕 위 작은 성당(일반적인 모양) */}
+      <g transform="translate(62 344) scale(.8)">
+        <rect
+          x="-26"
+          y="-4"
+          width="52"
+          height="40"
+          fill="#fffaf2"
+          stroke="#e8d6c2"
+          strokeWidth="1"
+        />
+        <path d="M-32 -2 L0 -28 L32 -2z" fill="#c8553d" />
+        <rect
+          x="-5"
+          y="-60"
+          width="10"
+          height="34"
+          fill="#fffaf2"
+          stroke="#e8d6c2"
+          strokeWidth="1"
+        />
+        <path d="M-9 -60 L0 -70 L9 -60z" fill="#c8553d" />
+        <rect x="-1.2" y="-86" width="2.4" height="16" fill="#e0a93a" />
+        <rect x="-6" y="-81" width="12" height="2.4" fill="#e0a93a" />
+        <rect x="-7" y="12" width="14" height="24" rx="7" fill="#8a5a44" />
+        <rect x="-7" y="12" width="14" height="24" rx="7" fill="#ffc65a" opacity={chapel} />
+        <rect x="-20" y="6" width="8" height="12" rx="4" fill="#9fc3e0" />
+        <rect x="12" y="6" width="8" height="12" rx="4" fill="#9fc3e0" />
+        <rect x="-20" y="6" width="8" height="12" rx="4" fill="#ffd27a" opacity={chapel} />
+        <rect x="12" y="6" width="8" height="12" rx="4" fill="#ffd27a" opacity={chapel} />
+      </g>
+
+      {/* 오른쪽 소나무 — 둥근 잎 뭉치(직접 그림) */}
+      <g transform="translate(356 392)">
+        <path d="M-3 40 C-2 18 4 6 -6 -14 L2 -16 C10 4 6 20 6 40z" fill="#8b5a3c" />
+        <path
+          d="M0 -6 C10 -14 22 -12 26 -4"
+          fill="none"
+          stroke="#8b5a3c"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <ellipse cx="-8" cy="-22" rx="24" ry="11" fill="#3f8a5a" />
+        <ellipse cx="22" cy="-8" rx="18" ry="9" fill="#4b9a64" />
+        <ellipse cx="-2" cy="-38" rx="17" ry="9" fill="#4b9a64" />
+        <ellipse cx="-8" cy="-24" rx="14" ry="4" fill="#5cae73" />
+      </g>
 
       {/* 아기 양 — 성탄 카드의 트리 자리(가운데). 불이 켜지면 살짝 들썩이고, 가끔 눈을 깜빡인다 */}
       <g
@@ -194,7 +264,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
 
       {/* 복주머니 */}
       <g transform="translate(318 426) scale(.72)">
-        <ellipse cx="0" cy="34" rx="58" ry="8" fill="#000" opacity=".25" />
+        <ellipse cx="0" cy="34" rx="58" ry="8" fill="#5a3a2a" opacity=".18" />
         <path
           d="M-46 4 C-60 30 -40 40 0 40 C40 40 60 30 46 4 C40 -6 24 -10 0 -10 C-24 -10 -40 -6 -46 4z"
           fill="#c4323f"
@@ -220,7 +290,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
 
       {/* 반짝임 */}
       {sparkle > 0 && sparkle < 1 && (
-        <g fill="#fff3b0">
+        <g fill="#f2b33d">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const a = (i / 8) * Math.PI * 2;
             const r = 30 + 120 * sparkle;
@@ -240,9 +310,18 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
       {/* 기도 쪽지 */}
       {note > 0 && prayer && (
         <g
-          transform={`translate(${(318 - 118 * note).toFixed(1)} ${(410 - 180 * note).toFixed(1)}) scale(${(0.3 + 0.7 * note).toFixed(3)})`}
+          transform={`translate(${(318 - 118 * note).toFixed(1)} ${(410 - 148 * note).toFixed(1)}) scale(${(0.3 + 0.7 * note).toFixed(3)})`}
         >
-          <circle r={H / 2 + 50} fill="#ffe9a8" opacity={0.12} />
+          <circle r={H / 2 + 50} fill="#ffe08a" opacity={0.18} />
+          <rect
+            x="-146"
+            y={-H / 2 + 6}
+            width="300"
+            height={H}
+            rx="10"
+            fill="#c8553d"
+            opacity=".12"
+          />
           <rect
             x="-150"
             y={-H / 2}
@@ -250,10 +329,10 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
             height={H}
             rx="10"
             fill="url(#nypaper)"
-            stroke="#c9a566"
+            stroke="#e8c9a8"
             strokeWidth="1.5"
           />
-          <rect x="-150" y={-H / 2} width="300" height="10" rx="5" fill="#c4323f" />
+          <rect x="-150" y={-H / 2} width="300" height="10" rx="5" fill="#e9503d" />
           <foreignObject x="-136" y={-H / 2 + 16} width="272" height={H - 28}>
             <div
               style={{
@@ -263,7 +342,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
                 justifyContent: 'center',
                 textAlign: 'center',
                 opacity: ease((note - 0.4) / 0.6),
-                color: '#3b2410',
+                color: '#4a2c1c',
                 fontFamily: "'Gowun Batang','Nanum Myeongjo',serif",
                 fontWeight: 700,
                 fontSize: fs,
@@ -277,7 +356,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
           </foreignObject>
         </g>
       )}
-      {/* 누르는 곳 — 양과 해 둘레를 넉넉히(손가락), 언덕·초롱보다 위에 */}
+      {/* 누르는 곳 — 양과 해 둘레를 넉넉히(손가락), 언덕·깃발보다 위에 */}
       {!started && (
         <g
           className="sun"

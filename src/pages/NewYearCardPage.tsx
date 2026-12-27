@@ -268,31 +268,47 @@ export default function NewYearCardPage() {
   );
 }
 
-// 바탕·입력칸 모양은 성탄 카드와 맞춘다(.xmas 를 같이 붙여 성탄 카드 CSS 를 다시 쓰지 않으려 했지만
-// 성탄 카드 CSS 는 그 화면 안에만 있어서, 새해 화면에 필요한 만큼만 여기 둔다).
+// 밝은 새해 톤 (2026-12-27 저녁 사장님: «배경색이 그대로 남색인데 바꾸고 싶어»). 크림·연분홍 바탕에
+// 짙은 갈색 글, 붉은 단추. 성탄 카드(남색)와 따로 간다. 가입·소식 칸(FOLLOW_CSS 는 남색용)도 아래에서 밝게 덮는다.
 const CSS = `
-.nyc{min-height:100dvh;background:linear-gradient(#0a1430,#22305e 62%,#2b3f6b);color:#f4f1e8;display:flex;flex-direction:column;align-items:center;padding:12px 16px 28px;position:relative;overflow:hidden;font-family:inherit}
-.nyc .eyebrow{font-size:12px;letter-spacing:.14em;color:#e8c86a;margin:6px 0 0}
-.nyc h1{font-size:1.375rem;margin:4px 0 2px;text-align:center;line-height:1.3;max-width:420px}
+.nyc{min-height:100dvh;background:linear-gradient(#fff7ec,#ffeae3 55%,#fde0d8);color:#3b2a20;display:flex;flex-direction:column;align-items:center;padding:12px 16px 28px;position:relative;overflow:hidden;font-family:inherit}
+.nyc .eyebrow{font-size:12px;letter-spacing:.14em;color:#c8553d;font-weight:700;margin:6px 0 0}
+.nyc h1{font-size:1.375rem;margin:4px 0 2px;text-align:center;line-height:1.3;max-width:420px;color:#3b2a20}
 .nyc .scene{width:calc(100% + 32px);max-width:460px;height:auto;max-height:calc(100dvh - 120px);margin:0 -16px 0}
 .nyc .halo{animation:nypulse 2.4s ease-in-out infinite}
-.nyc .skip{position:absolute;top:70px;right:14px;width:auto;height:34px;padding:0 12px;font-size:13px;z-index:3;background:#0d1836;color:#fff;border:1px solid #e8c86a;border-radius:10px}
+.nyc .skip{position:absolute;top:70px;right:14px;width:auto;height:34px;padding:0 12px;font-size:13px;z-index:3;background:#fffaf4;color:#3b2a20;border:1px solid #e9b8a6;border-radius:10px}
 .nyc .send{width:min(100%,380px);margin-top:14px;display:flex;flex-direction:column;gap:8px}
-.nyc label{font-size:14px;color:#e8c86a}
-.nyc input{height:46px;border-radius:10px;border:1px solid #3a4c82;background:#0d1836;color:#fff;padding:0 14px;font-size:16px}
-.nyc textarea{border-radius:10px;border:1px solid #3a4c82;background:#0d1836;color:#fff;padding:10px 14px;font-size:16px;font-family:inherit;resize:none}
-.nyc .send button,.nyc .row a{flex:1;height:46px;border-radius:10px;border:0;background:#e8c86a;color:#1a1a2e;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.nyc label{font-size:14px;color:#b0452f;font-weight:700}
+.nyc input{height:46px;border-radius:10px;border:1px solid #ecc9b8;background:#fff;color:#3b2a20;padding:0 14px;font-size:16px}
+.nyc textarea{border-radius:10px;border:1px solid #ecc9b8;background:#fff;color:#3b2a20;padding:10px 14px;font-size:16px;font-family:inherit;resize:none}
+.nyc input::placeholder,.nyc textarea::placeholder{color:#b49a8c}
+.nyc input:focus,.nyc textarea:focus{outline:2px solid #e9503d;outline-offset:1px}
+.nyc .send button,.nyc .row a{flex:1;height:46px;border-radius:10px;border:0;background:#e9503d;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .nyc .send > button{flex:none}
 .nyc .send button:disabled{opacity:.45}
 .nyc .row{display:flex;gap:8px}
-.nyc .ghost{background:transparent!important;color:#f4f1e8!important;border:1px solid #5a6ea8!important}
+.nyc .ghost{background:#fffaf4!important;color:#3b2a20!important;border:1px solid #e9b8a6!important}
 .nyc .linkbtn{height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;text-decoration:none}
-.nyc .linkbox{height:40px;font-size:13px;color:#b9c4e0;text-overflow:ellipsis}
-.nyc .notice{font-size:13px;color:#b9c4e0;margin:0;word-break:break-word}
-.nyc .hint{color:#b9c4e0;font-size:15px;margin:8px 0;text-align:center}
-.nyc .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px;word-break:keep-all;overflow-wrap:anywhere}
+.nyc .linkbox{height:40px;font-size:13px;color:#8a6a5c;text-overflow:ellipsis}
+.nyc .notice{font-size:13px;color:#8a6a5c;margin:0;word-break:break-word}
+.nyc .hint{color:#8a6a5c;font-size:15px;margin:8px 0;text-align:center}
+.nyc .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px;word-break:keep-all;overflow-wrap:anywhere;color:#3b2a20}
 .nyc .blessing.long{font-size:16px}
-.nyc .foot{font-size:12px;color:#8e9bbd;text-align:center;margin-top:14px;max-width:340px;line-height:1.5}
+.nyc .foot{font-size:12px;color:#a08476;text-align:center;margin-top:14px;max-width:340px;line-height:1.5}
+.nyc .follow{border-top-color:#efc9b9}
+.nyc .follow h2{color:#b0452f}
+.nyc .follow .joinbtn{background:#e9503d;color:#fff}
+.nyc .follow .news{border-color:#ecc9b8;background:#fffaf4}
+.nyc .follow .news h3{color:#3b2a20}
+.nyc .follow .news label{color:#b0452f}
+.nyc .follow .news input[type=email]{border-color:#ecc9b8;background:#fff;color:#3b2a20}
+.nyc .follow .agree{color:#3b2a20!important}
+.nyc .follow .agree input{accent-color:#e9503d}
+.nyc .follow .fine,.nyc .follow .stop{color:#8a6a5c}
+.nyc .follow .news button{background:#e9503d;color:#fff}
+.nyc .follow .ok{color:#2f7a45}
+.nyc .follow .err{color:#c0392b}
+@media (min-width:500px){.nyc .scene{border-radius:24px;overflow:hidden;margin-top:6px}}
 @keyframes nypulse{0%,100%{opacity:.35}50%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.nyc .halo{animation:none}}
 `;

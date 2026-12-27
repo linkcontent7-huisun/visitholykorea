@@ -1,6 +1,7 @@
 /**
  * `/api/newyear-og?l=언어&n=이름&g=1` — 새해 카드 공유 미리보기 그림(1200×630, 2026-12-27).
- * 해 뜨는 언덕·작은 성당(일반적인 모양)·초롱·복주머니는 직접 그린 도형이다. 글은 우리가 정한 문구 + 걸러진 이름뿐.
+ * 12-27 저녁 사장님 «남색 대신 밝게»: 크림·연분홍 바탕, 붉은 2027, 해·민트 산·초록 언덕·소나무·작은 성당(일반 모양)·
+ * 복주머니 — 모두 직접 그린 도형이다(보내 주신 블로그 그림은 분위기 참고만). 글은 우리가 정한 문구 + 걸러진 이름뿐.
  * 기도 글은 받지도 않는다.
  */
 import { ImageResponse } from '@vercel/og';
@@ -141,11 +142,14 @@ const LINES = {
   },
 } as const;
 
-async function loadFont(text: string): Promise<ArrayBuffer | null> {
+async function loadFont(
+  text: string,
+  family = 'Noto+Serif+KR:wght@700',
+): Promise<ArrayBuffer | null> {
   try {
     const css = await (
       await fetch(
-        `https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&text=${encodeURIComponent(text)}`,
+        `https://fonts.googleapis.com/css2?family=${family}&text=${encodeURIComponent(text)}`,
       )
     ).text();
     const src = /src: url\((.+?)\) format\('(opentype|truetype)'\)/.exec(css)?.[1];
@@ -169,18 +173,64 @@ export async function GET(req: Request): Promise<Response> {
   const line2 = named ? L.b : gift ? L.anonB : L.emptyB;
   const sub = gift ? L.sub : L.subEmpty;
   const brand = 'Visit Holy Korea · visitholykorea.com';
-  const font = await loadFont(`${line1}${line2}${sub}${brand}·福`);
+  const [font, numFont] = await Promise.all([
+    loadFont(`${line1}${line2}${sub}${brand}·福`),
+    loadFont('2027', 'Noto+Sans+KR:wght@900'),
+  ]);
   // 한글은 글자 폭이 넓어 9자를 넘으면 줄인다(«새해 기도를 보냈어요» 11자가 72px 에서 두 줄로 꺾였다)
   const longest = Math.max(line1.length, line2.length);
   const big = lang === 'ko' ? (longest > 9 ? 56 : 72) : longest > 16 ? 58 : 72;
 
-  const lanterns: [number, string][] = [
-    [640, '#2e5fa8'],
-    [760, '#c4323f'],
-    [880, '#2e5fa8'],
-    [1000, '#c4323f'],
-    [1120, '#2e5fa8'],
+  // 바탕 그림(해·산·언덕·소나무·성당·색종이) — svg 한 장
+  const confetti: [number, number, string][] = [
+    [640, 60, '#f2b33d'],
+    [700, 250, '#f6a5b5'],
+    [1160, 70, '#9fd3c0'],
+    [1170, 250, '#f6a5b5'],
+    [600, 330, '#e9503d'],
+    [1130, 330, '#f2b33d'],
+    [60, 60, '#f6a5b5'],
+    [520, 40, '#9fd3c0'],
   ];
+  const scenery = {
+    type: 'svg',
+    props: {
+      width: 1200,
+      height: 630,
+      viewBox: '0 0 1200 630',
+      style: { position: 'absolute', left: 0, top: 0 },
+      children: [
+        ...confetti.map(([x, y, f]) => c(x, y, 7, f)),
+        // 해와 둘레
+        c(910, 380, 150, '#ffe08a', { opacity: 0.45 }),
+        c(910, 380, 96, '#ffbf52'),
+        c(910, 380, 70, '#ffd56e'),
+        // 먼 산(민트)
+        path(
+          'M0 470 L120 420 L230 450 L360 396 L480 440 L600 404 L720 440 L840 410 L960 446 L1080 412 L1200 436 V630 H0z',
+          '#d4ebd6',
+        ),
+        path('M0 520 Q260 470 560 500 T1200 494 V630 H0z', '#a6d496'),
+        path('M0 580 Q300 548 640 568 T1200 560 V630 H0z', '#79bb7f'),
+        // 작은 성당(일반 모양)
+        { type: 'rect', props: { x: 640, y: 446, width: 70, height: 54, fill: '#fffaf2' } },
+        path('M630 450 L675 414 L720 450z', '#c8553d'),
+        { type: 'rect', props: { x: 668, y: 372, width: 14, height: 44, fill: '#fffaf2' } },
+        path('M662 372 L675 356 L688 372z', '#c8553d'),
+        { type: 'rect', props: { x: 673, y: 330, width: 4, height: 26, fill: '#e0a93a' } },
+        { type: 'rect', props: { x: 665, y: 338, width: 20, height: 4, fill: '#e0a93a' } },
+        { type: 'rect', props: { x: 665, y: 466, width: 20, height: 34, rx: 10, fill: '#ffc65a' } },
+        // 소나무(둥근 잎 뭉치)
+        path(
+          'M1124 600 C1126 560 1134 540 1118 500 L1130 496 C1144 534 1138 562 1138 600z',
+          '#8b5a3c',
+        ),
+        e(1112, 470, 52, 22, '#3f8a5a'),
+        e(1166, 498, 38, 18, '#4b9a64'),
+        e(1124, 440, 36, 18, '#4b9a64'),
+      ],
+    },
+  };
 
   const root = el(
     'div',
@@ -189,100 +239,78 @@ export async function GET(req: Request): Promise<Response> {
       display: 'flex',
       width: '100%',
       height: '100%',
-      background: 'linear-gradient(#2c467e, #c98a6a 62%, #ffd9a0)',
-      color: '#fffaf0',
+      background: 'linear-gradient(#fff7ec, #ffe9e2 60%, #fddcd3)',
+      color: '#3b2a20',
       fontFamily: font ? 'NotoSerifKR' : 'serif',
     },
     [
-      // 해
-      box({
-        left: 790,
-        top: 140,
-        width: 240,
-        height: 240,
-        borderRadius: 120,
-        background: 'rgba(255,214,107,0.35)',
-      }),
-      box({
-        left: 830,
-        top: 180,
-        width: 160,
-        height: 160,
-        borderRadius: 80,
-        background: '#ffcf5e',
-      }),
-      // 언덕
-      box({
-        left: -100,
-        top: 430,
-        width: 900,
-        height: 400,
-        borderRadius: 450,
-        background: '#2b3f6b',
-      }),
-      box({
-        left: 520,
-        top: 410,
-        width: 900,
-        height: 400,
-        borderRadius: 450,
-        background: '#1b2a4c',
-      }),
-      // 작은 성당(일반 모양)
-      box({ left: 1090, top: 330, width: 90, height: 80, background: '#f2ead8' }),
-      box({ left: 1126, top: 270, width: 18, height: 60, background: '#f2ead8' }),
-      box({ left: 1133, top: 236, width: 4, height: 34, background: '#e8c86a' }),
-      box({ left: 1123, top: 246, width: 24, height: 4, background: '#e8c86a' }),
-      box({ left: 1123, top: 360, width: 24, height: 50, borderRadius: 12, background: '#ffcf6b' }),
-      // 지붕(삼각형)
-      {
-        type: 'svg',
-        props: {
-          width: 120,
-          height: 40,
-          viewBox: '0 0 120 40',
-          style: { position: 'absolute', left: 1075, top: 296 },
-          children: [{ type: 'path', props: { d: 'M0 40 L60 4 L120 40z', fill: '#8a3b2e' } }],
+      scenery,
+      // 2027 — 붉은 숫자, 그림자 한 겹
+      el(
+        'div',
+        {
+          position: 'absolute',
+          left: 650,
+          top: 46,
+          width: 520,
+          display: 'flex',
+          justifyContent: 'center',
+          fontFamily: numFont ? 'NotoSansKR' : 'sans-serif',
+          fontWeight: 900,
+          fontSize: 176,
+          lineHeight: 1,
+          color: '#f7b9a6',
         },
-      },
-      // 초롱 줄과 초롱
-      box({ left: 600, top: 70, width: 600, height: 3, background: '#5d4a36' }),
-      ...lanterns.flatMap(([x, c]) => [
-        box({ left: x + 16, top: 72, width: 3, height: 20, background: '#5d4a36' }),
-        box({ left: x, top: 92, width: 36, height: 46, borderRadius: 14, background: c }),
-        box({ left: x, top: 104, width: 36, height: 20, background: '#ffd98a' }),
-      ]),
+        '2027',
+      ),
+      el(
+        'div',
+        {
+          position: 'absolute',
+          left: 650,
+          top: 38,
+          width: 520,
+          display: 'flex',
+          justifyContent: 'center',
+          fontFamily: numFont ? 'NotoSansKR' : 'sans-serif',
+          fontWeight: 900,
+          fontSize: 176,
+          lineHeight: 1,
+          color: '#e9503d',
+        },
+        '2027',
+      ),
       // 아기 양(2027 정미년 양띠) — 직접 그린 원·타원(화면의 Sheep.tsx 와 같은 모양)
       {
         type: 'svg',
         props: {
-          width: 260,
-          height: 230,
+          width: 300,
+          height: 266,
           viewBox: '-65 -50 130 120',
-          style: { position: 'absolute', left: 780, top: 330 },
+          style: { position: 'absolute', left: 760, top: 330 },
           children: SHEEP,
         },
       },
       // 복주머니
       box({
-        left: 1040,
-        top: 510,
-        width: 110,
-        height: 88,
-        borderRadius: 44,
-        background: '#c4323f',
+        left: 1010,
+        top: 520,
+        width: 104,
+        height: 84,
+        borderRadius: 42,
+        background: '#e9503d',
       }),
-      box({ left: 1062, top: 496, width: 66, height: 22, borderRadius: 11, background: '#d84452' }),
-      box({ left: 1058, top: 514, width: 74, height: 8, borderRadius: 4, background: '#2e5fa8' }),
+      box({ left: 1030, top: 506, width: 64, height: 22, borderRadius: 11, background: '#f0705c' }),
+      box({ left: 1026, top: 524, width: 72, height: 8, borderRadius: 4, background: '#f2b33d' }),
       el(
         'div',
         {
           position: 'absolute',
-          left: 1070,
-          top: 532,
+          left: 1037,
+          top: 540,
           width: 50,
           fontSize: 30,
-          color: '#ffe6a6',
+          color: '#fff1c9',
           display: 'flex',
           justifyContent: 'center',
         },
@@ -294,20 +322,28 @@ export async function GET(req: Request): Promise<Response> {
         {
           position: 'absolute',
           left: 70,
-          top: 130,
-          width: 640,
+          top: 120,
+          width: 600,
           display: 'flex',
           flexDirection: 'column',
         },
         [
           el('div', { fontSize: big, fontWeight: 700, lineHeight: 1.2, display: 'flex' }, line1),
           el('div', { fontSize: big, fontWeight: 700, lineHeight: 1.2, display: 'flex' }, line2),
-          el('div', { marginTop: 26, fontSize: 36, color: '#ffe6a6', display: 'flex' }, sub),
+          el('div', { marginTop: 26, fontSize: 34, color: '#c8553d', display: 'flex' }, sub),
         ],
       ),
       el(
         'div',
-        { position: 'absolute', left: 70, top: 566, fontSize: 26, opacity: 0.8, display: 'flex' },
+        {
+          position: 'absolute',
+          left: 70,
+          top: 566,
+          fontSize: 26,
+          color: '#3b2a20',
+          opacity: 0.75,
+          display: 'flex',
+        },
         brand,
       ),
     ],
@@ -316,7 +352,14 @@ export async function GET(req: Request): Promise<Response> {
   return new ImageResponse(root as unknown as ReactElement, {
     width: 1200,
     height: 630,
-    fonts: font ? [{ name: 'NotoSerifKR', data: font, weight: 700, style: 'normal' }] : [],
+    fonts: [
+      ...(font
+        ? [{ name: 'NotoSerifKR', data: font, weight: 700 as const, style: 'normal' as const }]
+        : []),
+      ...(numFont
+        ? [{ name: 'NotoSansKR', data: numFont, weight: 900 as const, style: 'normal' as const }]
+        : []),
+    ],
     headers: { 'cache-control': 'public, max-age=86400, s-maxage=86400' },
   });
 }
