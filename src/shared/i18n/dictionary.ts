@@ -7746,12 +7746,12 @@ export const DICTIONARY = {
     it: 'Il nome e la preghiera restano sul nostro server solo 30 giorni, perché il link possa aprirli.',
   },
   nyBannerTitle: {
-    ko: '근하신년 새해 인사카드 보내기',
-    en: 'Send a New Year greeting card',
-    es: 'Enviar una tarjeta de felicitación de Año Nuevo',
-    fr: 'Envoyer une carte de vœux du Nouvel An',
-    pt: 'Enviar um cartão de felicitações de Ano Novo',
-    it: 'Invia un biglietto di auguri di Capodanno',
+    ko: '새해 인사카드 보내기',
+    en: 'Send New Year wishes',
+    es: 'Enviar felicitaciones',
+    fr: 'Envoyer vos vœux',
+    pt: 'Enviar felicitações',
+    it: 'Invia gli auguri',
   },
   nyBannerSub: {
     ko: '새해 기도를 적어 복주머니에 담아 보내세요',
