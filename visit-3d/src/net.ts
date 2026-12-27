@@ -34,7 +34,8 @@ class Avatar {
   private t = 0;
   constructor(v: VisitorState) {
     // 별명 끝의 번호로 그 사람이 고른 캐릭터를 그린다(없으면 별명으로 정해지는 캐릭터)
-    this.rig = buildAvatar(decodeNick(v.nick).def);
+    const who = decodeNick(v.nick);
+    this.rig = buildAvatar(who.def, undefined, who.variant);
     this.group.add(this.rig.root);
 
     const tag = document.createElement('div');

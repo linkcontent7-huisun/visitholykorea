@@ -1,7 +1,7 @@
 // 개발용: 캐릭터 여럿을 한 줄로 세워 그린다(시안 캡처용, 운영 빌드에 들어가지 않는다).
-// 주소: /visit/tools/lineup/?ids=yangban,chonggak&yaw=0.5&walk=0.9&t=1.2
+// 주소: /visit/tools/lineup/?ids=yangban,chonggak~1&yaw=0.5&walk=0.9&t=1.2&back  (id~번호 = 다른 차림)
 import * as THREE from 'three';
-import { AVATARS, avatarOf, buildAvatar, animateAvatar } from '../../src/avatars.ts';
+import { AVATARS, avatarOf, buildAvatar, animateAvatar, variantName } from '../../src/avatars.ts';
 
 const q = new URLSearchParams(location.search);
 const ids = (q.get('ids') ?? AVATARS.map((a) => a.id).join(',')).split(',').filter(Boolean);
@@ -18,7 +18,8 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), new THREE.MeshSta
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const gap = 1.1, n = ids.length, span = (n - 1) * gap;
 const rigs = ids.map((id, i) => {
-  const rig = buildAvatar(avatarOf(id));
+  const [cid, v] = id.split('~');
+  const rig = buildAvatar(avatarOf(cid), undefined, Number(v ?? 0));
   rig.root.position.x = span / 2 - i * gap;   // 카메라가 -Z 쪽에서 보므로 +X 가 왼쪽
   rig.root.rotation.y = yaw + (q.has("back") ? Math.PI : 0);   // 앞(-Z)이 카메라 쪽을 보게
   scene.add(rig.root);
@@ -33,6 +34,6 @@ const lab = document.getElementById('labels')!;
 lab.style.display = 'block';
 lab.innerHTML = rigs.map((rig, i) => {
   const v = new THREE.Vector3(rig.root.position.x, 0, 0).project(cam);
-  return `<span style="position:absolute;left:${((v.x + 1) / 2) * W}px;transform:translateX(-50%);bottom:4px;white-space:nowrap">${avatarOf(ids[i]).name}</span>`;
+  return `<span style="position:absolute;left:${((v.x + 1) / 2) * W}px;transform:translateX(-50%);bottom:4px;white-space:nowrap;text-align:center;line-height:1.2">${avatarOf(ids[i].split('~')[0]).name}${ids[i].includes('~') ? `<br><small>${variantName(ids[i].split('~')[0], Number(ids[i].split('~')[1]))}</small>` : ''}</span>`;
 }).join('');
 (window as unknown as { __ready: boolean }).__ready = true;
