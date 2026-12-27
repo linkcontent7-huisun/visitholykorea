@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
 import { createGift, fetchGift } from '@/features/christmas-card/gift.repository';
 import { useSearchParams } from 'react-router-dom';
+import { CardFollowUp, FOLLOW_CSS } from '@/features/greeting-card/CardFollowUp';
 import {
   shortCardUrl,
   cleanName,
@@ -189,7 +190,7 @@ export default function ChristmasCardPage() {
   const copy = () => copyLink('링크를 복사했습니다.');
   return (
     <main className="xmas">
-      <style>{CSS}</style>
+      <style>{CSS + FOLLOW_CSS}</style>
       <div className="snow" aria-hidden="true">
         {Array.from({ length: 28 }, (_, i) => (
           <i
@@ -338,6 +339,9 @@ export default function ChristmasCardPage() {
           )}
         </section>
       )}
+
+      {/* 카드를 담은 뒤 · 받은 카드를 다 본 뒤: 가입과 «새 성지 소식 받기»(동의한 분만) — 2026-12-27 */}
+      {(boxed || (received && finished)) && <CardFollowUp lang="ko" source="christmas" />}
 
       {(!received || finished) && (
         <>
