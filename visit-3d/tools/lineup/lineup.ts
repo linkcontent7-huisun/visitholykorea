@@ -1,7 +1,7 @@
 // 개발용: 캐릭터 여럿을 한 줄로 세워 그린다(시안 캡처용, 운영 빌드에 들어가지 않는다).
 // 주소: /visit/tools/lineup/?ids=yangban,chonggak~1&yaw=0.5&walk=0.9&t=1.2&back  (id~번호 = 다른 차림)
 import * as THREE from 'three';
-import { AVATARS, avatarOf, buildAvatar, animateAvatar, variantName } from '../../src/avatars.ts';
+import { AVATARS, avatarOf, buildAvatar, animateAvatar, variantName, startGesture } from '../../src/avatars.ts';
 
 const q = new URLSearchParams(location.search);
 const ids = (q.get('ids') ?? AVATARS.map((a) => a.id).join(',')).split(',').filter(Boolean);
@@ -25,7 +25,14 @@ const rigs = ids.map((id, i) => {
   scene.add(rig.root);
   return rig;
 });
-for (const rig of rigs) for (let k = 0; k < Math.round(tt * 60); k++) animateAvatar(rig, 1 / 60, walk, k / 60);
+// 동작 점검: &pose=cross|pull|pray|rope  &sit=1
+const pose = q.get('pose'), sit = q.has('sit');
+for (const rig of rigs) {
+  if (pose === 'cross' || pose === 'pull') startGesture(rig, pose);
+  if (pose === 'pray') rig.pray = true;
+  if (pose === 'rope') rig.holdRope = true;
+  for (let k = 0; k < Math.round(tt * 60); k++) animateAvatar(rig, 1 / 60, walk, k / 60, sit);
+}
 const cam = new THREE.PerspectiveCamera(24, W / H, 0.1, 100);
 const dist = Math.max(5, (span + 1.6) / (2 * Math.tan(THREE.MathUtils.degToRad(12)) * (W / H)));
 cam.position.set(0, 1.3, -dist); cam.lookAt(0, 0.9, 0);
