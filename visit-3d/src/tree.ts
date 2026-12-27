@@ -119,13 +119,24 @@ export const lifeOf = (c: { expires_at: string }) => Math.max(0, Math.min(1, (Da
 
 // 성탄 카드 기도 봉투(사장님 2026-12-27) — 사장님이 고른 기도만 담긴 표를 읽는 함수(get_tree_christmas_cards). 이름·코드는 없다.
 // 한 번 불러온 목록은 공간을 옮겨도 다시 부르지 않는다. 함수가 아직 없거나(운영 적용 전·미리보기) 접속이 안 되면 빈 목록 — 가짜 봉투는 걸지 않는다.
+// 다만 빈 목록은 기억하지 않는다(잠깐 접속이 끊겼을 때 다음 트리 열기에서 다시 부른다).
 let xmasLoad: Promise<XmasCard[]> | null = null;
 export function christmasCards(): Promise<XmasCard[]> {
   if (!xmasVisible()) return Promise.resolve([]);
-  return (xmasLoad ??= (async () => {
-    const c = sb(); if (!c) return [];
-    const { data, error } = await c.rpc('get_tree_christmas_cards', { p_tree: TREE });
-    if (error) { console.info('[tree] 성탄 카드 기도 봉투 없음', error.message); return []; }
-    return cleanXmas(data);
+  const p = (xmasLoad ??= (async () => {
+    const c = sb();
+    if (c) {
+      const { data, error } = await c.rpc('get_tree_christmas_cards', { p_tree: TREE });
+      if (!error) return cleanXmas(data);
+      console.info('[tree] 성탄 카드 기도 봉투를 DB 에서 못 읽음', error.message);
+    }
+    // 3D 운영 빌드에는 DB 주소가 없다(2026-12-27 확인) → 메인 사이트의 같은 주소 함수로 읽는다(visitholykorea.com/visit/ 에서만 닿음)
+    try {
+      const r = await fetch('/api/tree-christmas-cards', { headers: { accept: 'application/json' } });
+      if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) return cleanXmas(await r.json());
+    } catch { /* 3D 전용 주소(vercel.app)에서는 없다 — 빈 목록 */ }
+    return [];
   })());
+  void p.then((l) => { if (!l.length) xmasLoad = null; });
+  return p;
 }
