@@ -35,25 +35,27 @@ export function NewYearBanner() {
       <Link
         to={`${paths.newYear}?from=home`}
         id="home-newyear-card"
-        className="mt-4 flex min-h-16 items-center gap-3 rounded-xl bg-[#22305e] px-4 py-3 text-white"
+        className="mt-4 flex min-h-16 items-center gap-3 rounded-xl border border-[#f3cdbf] bg-gradient-to-r from-[#fff6ea] to-[#ffe4dc] px-4 py-3 text-[#3b2a20]"
       >
-        {/* 2027 정미년(양띠) — 성탄 입구의 트리 자리에 아기 양(사장님 2026-12-27) */}
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#ffe6a6]">
+        {/* 2027 정미년(양띠) — 성탄 입구의 트리 자리에 아기 양(사장님 2026-12-27). 12-27 저녁: 남색 대신 크림·연분홍 */}
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-[#f3cdbf]">
           <SheepIcon className="h-11 w-11" />
         </span>
         <span className="min-w-0 flex-1 text-base leading-snug">
           <b className="block">{t('nyBannerTitle')}</b>
-          <span className="text-sm text-[#d8e0f4]">{t('nyBannerSub')}</span>
+          <span className="text-sm text-[#8a5a48]">{t('nyBannerSub')}</span>
         </span>
         {total != null && (
-          <span className="shrink-0 text-right text-xs leading-tight text-[#d8e0f4]">
-            <b className="block text-lg text-white">
+          <span className="shrink-0 text-right text-xs leading-tight text-[#8a5a48]">
+            <b className="block text-lg text-[#e9503d]">
               {total.toLocaleString(language === 'ko' ? 'ko-KR' : language)}
             </b>
             {t('nyBannerCount')}
           </span>
         )}
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true" className="text-[#e9503d]">
+          ›
+        </span>
       </Link>
     </PageContainer>
   );
