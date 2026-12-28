@@ -5,7 +5,11 @@
 
 -- 1) 행마다 보관 기한
 alter table public.christmas_gifts add column if not exists keep_until timestamptz;
-update public.christmas_gifts set keep_until = created_at + interval '30 days' where keep_until is null;
+-- 개인정보 안내가 «2026년 12월 28일부터 보내는 카드는 1년»이라 그날(한국 시각) 0시부터 만든 행은 1년으로 맞춘다
+update public.christmas_gifts
+   set keep_until = created_at + case when created_at >= timestamptz '2026-12-28 00:00:00+09'
+                                      then interval '1 year' else interval '30 days' end
+ where keep_until is null;
 alter table public.christmas_gifts alter column keep_until set default now() + interval '1 year';
 alter table public.christmas_gifts alter column keep_until set not null;
 create index if not exists christmas_gifts_keep_until_idx on public.christmas_gifts (keep_until);
