@@ -12,7 +12,7 @@ import { WIND, NEAR_FADE } from './sitemap/trees.ts';
 import { lightBeam, glassPool } from './textures.ts';
 import { simplifyOutdoor } from './simplify.ts';
 import { initialName, isSelfName, KEY_NICK, KEY_NICK_SELF, randomPilgrimName } from './pilgrim-name.ts';
-import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar, animateAvatar, disposeAvatar } from './avatars.ts';
+import { AVATARS, avatarOf, randomAvatarId, randomVariant, variantName, encodeNick, decodeNick, buildAvatar, animateAvatar, disposeAvatar } from './avatars.ts';
 import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
@@ -83,6 +83,8 @@ let avatarId: string = randomAvatarId();
 const forcedAvatar = new URLSearchParams(location.search).get('avatar');
 if (forcedAvatar && AVATARS.some((a) => a.id === forcedAvatar)) avatarId = forcedAvatar;
 if (!forcedAvatar) for (let i = 0; i < 4 && avatarId === lastAvatar; i++) avatarId = randomAvatarId();
+// 같은 캐릭터의 다른 차림(색동·파스텔 등, 2026-12-27) — 들어올 때마다 무작위. 촬영용 ?look=1
+let avatarVariant = 0;
 const pickBox = $('avatarPick');
 for (const a of AVATARS) {
   const b = document.createElement('button');
@@ -102,12 +104,15 @@ const pvSun = new THREE.DirectionalLight(0xffffff, 2.2); pvSun.position.set(2, 3
 // 다시 온 사람은 입장 화면을 보지 않으므로 미리보기 그래픽 장치를 만들지 않는다(페이지 여는 시간 약 1초)
 const returningEarly = (() => { try { return !params.has('entry') && !!localStorage.getItem(KEY_NICK); } catch { return false; } })();
 if (!returningEarly) try { pvRenderer = new THREE.WebGLRenderer({ canvas: pv, alpha: true, antialias: true }); pvRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pvRenderer.setSize(110, 140, false); } catch { pvRenderer = null; }
-function selectAvatar(id: string) {
+function selectAvatar(id: string, variant = randomVariant(id)) {
   avatarId = id;
+  const forcedLook = Number(new URLSearchParams(location.search).get('look'));
+  avatarVariant = Number.isInteger(forcedLook) && forcedLook > 0 ? forcedLook : variant;
   pickBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((b as HTMLElement).dataset.id === id)));
-  $('avatarName').textContent = `오늘은 ${avatarOf(id).name}`;
+  const look = variantName(id, avatarVariant);
+  $('avatarName').textContent = `오늘은 ${avatarOf(id).name}${avatarVariant && look ? ` · ${look}` : ''}`;
   if (previewRig) pvScene.remove(previewRig.root);
-  previewRig = buildAvatar(avatarOf(id));
+  previewRig = buildAvatar(avatarOf(id), undefined, avatarVariant);
   previewRig.root.rotation.y = Math.PI;
   pvScene.add(previewRig.root);
 }
@@ -128,7 +133,7 @@ function enterNow() {
   try { localStorage.setItem(KEY_NICK, name); localStorage.setItem(KEY_NICK_SELF, isSelfName(name, localStorage) ? '1' : '0'); localStorage.setItem('vhk.avatar', avatarId); } catch { /* 무시 */ }
   $<HTMLButtonElement>('enter').disabled = true;
   previewOn = false; pvRenderer?.dispose(); pvRenderer?.forceContextLoss(); pvRenderer = null; // 미리보기 그래픽 장치(문맥)도 바로 놓는다(휴대폰은 문맥 수에 한도가 있다)
-  start(encodeNick(name, avatarId), startSel.value as SpaceId, qualitySel.value === 'high', avatarId);
+  start(encodeNick(name, avatarId, avatarVariant), startSel.value as SpaceId, qualitySel.value === 'high', avatarId);
 }
 $('enter').addEventListener('click', enterNow);
 
@@ -310,7 +315,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
 
   // ── 내 캐릭터 · 3인칭 카메라(로블록스식) ──
   const hanbok = isHanbokId(myAvatar) ? new HanbokLife() : null;   // 한복 단계(엄마·아빠·여자아이만) — hanbok.ts
-  const me = buildAvatar(avatarOf(myAvatar), hanbok?.tier);
+  const myLook = decodeNick(nick).variant;   // 별명에 실은 차림 번호(다른 사람 화면과 같은 모습)
+  const me = buildAvatar(avatarOf(myAvatar), hanbok?.tier, myLook);
   scene.add(me.root);
   let viewHcache = innerHeight; addEventListener('resize', () => { viewHcache = innerHeight; }); // 화면 높이는 매 프레임 읽지 않는다(읽을 때마다 화면 배치를 다시 계산하게 만든다)
   // 순례자의 빛 — 점 한 묶음(그리기 1번). 움직임은 전부 셰이더가 한다
@@ -364,7 +370,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   showPoints();
   /** 한복 단계가 오르면 내 몸을 새 한복으로 바꿔 입는다(위치·동작 상태는 그대로 이어받음) */
   const wearTier = (tier: number) => {
-    const next = buildAvatar(avatarOf(myAvatar), tier), old = me.root;
+    const next = buildAvatar(avatarOf(myAvatar), tier, myLook), old = me.root;
     next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale); next.root.visible = old.visible;
     Object.assign(next, { phase: me.phase, idle: me.idle, gesture: me.gesture, pray: me.pray, prayW: me.prayW, holdRope: me.holdRope, pullAmt: me.pullAmt });
     scene.remove(old); myTagObj.removeFromParent(); next.root.add(myTagObj); scene.add(next.root);
