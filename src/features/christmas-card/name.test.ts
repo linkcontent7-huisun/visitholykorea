@@ -13,3 +13,12 @@ describe('성탄 카드 짧은 링크 코드', () => {
     expect(unpackCard('!!!')).toEqual({ name: '', prayer: '' });
   });
 });
+
+describe('기도 글자 수', () => {
+  it('성탄은 80자, 새해 인사카드는 150자까지 남긴다', async () => {
+    const { cleanPrayer, NEW_YEAR_PRAYER_MAX, PRAYER_MAX } = await import('./name');
+    const long = '평'.repeat(200);
+    expect(cleanPrayer(long)).toHaveLength(PRAYER_MAX);
+    expect(cleanPrayer(long, NEW_YEAR_PRAYER_MAX)).toHaveLength(150);
+  });
+});

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ChristmasStage, { T_LIGHT, useShow } from '@/features/christmas-card/ChristmasStage';
 import { createGift, fetchGift } from '@/features/christmas-card/gift.repository';
 import { useSearchParams } from 'react-router-dom';
+import { CardFollowUp, FOLLOW_CSS } from '@/features/greeting-card/CardFollowUp';
 import {
   shortCardUrl,
   cleanName,
@@ -17,7 +18,7 @@ import {
  */
 export default function ChristmasCardPage() {
   const [params] = useSearchParams();
-  // 짧은 링크(/g/코드 → ?g=코드)는 서버에서 30일 보관분을 읽고, 예전·/c/ 링크는 주소에서 읽는다
+  // 짧은 링크(/g/코드 → ?g=코드)는 서버 보관분(12/28 부터 보낸 것은 1년, 그 전은 30일)을 읽고, 예전·/c/ 링크는 주소에서 읽는다
   const code = params.get('g');
   const [gift, setGift] = useState<{ name: string; prayer: string } | null | undefined>(
     code ? undefined : null,
@@ -189,7 +190,7 @@ export default function ChristmasCardPage() {
   const copy = () => copyLink('링크를 복사했습니다.');
   return (
     <main className="xmas">
-      <style>{CSS}</style>
+      <style>{CSS + FOLLOW_CSS}</style>
       <div className="snow" aria-hidden="true">
         {Array.from({ length: 28 }, (_, i) => (
           <i
@@ -238,7 +239,7 @@ export default function ChristmasCardPage() {
       {loadingGift && <p className="hint">선물을 불러오는 중이에요…</p>}
       {missingGift && (
         <p className="hint">
-          이 선물은 보관 기간(30일)이 지났거나 찾을 수 없어요. 아래에서 새 기도를 보낼 수 있어요.
+          이 선물은 보관 기간이 지났거나 찾을 수 없어요. 아래에서 새 기도를 보낼 수 있어요.
         </p>
       )}
       {received ? (
@@ -284,7 +285,7 @@ export default function ChristmasCardPage() {
           />
           <p className="notice">
             {prayer.length}/{PRAYER_MAX}자 · 링크를 가진 누구나 이 기도 내용을 볼 수 있고, 서버에
-            30일만 보관됩니다.
+            1년 동안 보관됩니다.
           </p>
           <label htmlFor="nm">보내는 사람 이름</label>
           <input
@@ -339,6 +340,9 @@ export default function ChristmasCardPage() {
         </section>
       )}
 
+      {/* 카드를 담은 뒤 · 받은 카드를 다 본 뒤: 가입과 «새 성지 소식 받기»(동의한 분만) — 2026-12-27 */}
+      {(boxed || (received && finished)) && <CardFollowUp lang="ko" source="christmas" />}
+
       {(!received || finished) && (
         <>
           <a className="enter" href="/visit/?from=christmas">
@@ -346,7 +350,7 @@ export default function ChristmasCardPage() {
           </a>
           <p className="foot">
             3D는 처음 열 때 시간이 조금 걸립니다. 보낸 이름과 기도는 링크로 열어 볼 수 있도록 서버에
-            30일 동안만 보관됩니다.
+            1년 동안 보관됩니다.
           </p>
         </>
       )}
