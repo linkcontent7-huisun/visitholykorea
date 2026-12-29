@@ -1,6 +1,6 @@
 // 기도 트리 — 봉헌초와 기도 봉투. 메인 앱 Supabase 의 RPC(supabase/migrations/20261220120000_…)를 부른다.
 // 로그인 없이 쓴다: 기기에 저장된 무작위 열쇠로 «내 초·내 봉투» 를 찾는다(기기를 바꾸면 못 찾는다).
-// 표·함수가 아직 없거나(운영 DB 적용 전, 미리보기) 접속이 안 되면 «이 기기에서만 보이는 임시 저장» 으로 물러나 그대로 눌러 볼 수 있게 한다(mode === 'local').
+// 3D 빌드에 DB 주소가 없으면 메인 사이트 중계 함수 /api/tree 로 부른다(2026-12-27). 표·함수가 아직 없거나(운영 DB 적용 전, 미리보기) 접속이 안 되면 «이 기기에서만 보이는 임시 저장» 으로 물러나 그대로 눌러 볼 수 있게 한다(mode === 'local').
 import { sb } from './candles.ts';
 import { cleanXmas, xmasVisible, type XmasCard } from './xmasCards.ts';
 
@@ -43,13 +43,23 @@ function localSummary(): TreeSummary {
   };
 }
 
-export async function treeSummary(): Promise<TreeSummary> {
+/** DB 함수 부르기 — 3D 빌드에 DB 주소가 있으면 직접, 없으면(지금 운영) 메인 사이트의 같은 주소 중계 함수 /api/tree 로(2026-12-27).
+ *  3D 전용 vercel.app 주소에는 /api/tree 가 없어 오류 → 예전처럼 임시 저장으로 물러난다. */
+async function rpc(fn: string, args: Record<string, unknown>): Promise<{ data: unknown; error: { message: string } | null }> {
   const c = sb();
-  if (c) {
-    const { data, error } = await c.rpc('tree_summary', { p_tree: TREE, p_key: deviceKey() });
-    if (!error && data) return { mode: 'server', ...(data as Omit<TreeSummary, 'mode'>) };
-    console.warn('[tree] 서버 집계를 못 불러와 임시 저장으로 보인다', error?.message);
-  }
+  if (c) { const { data, error } = await c.rpc(fn, args); return { data, error: error ? { message: error.message } : null }; }
+  try {
+    const r = await fetch('/api/tree', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fn, args }) });
+    if (!(r.headers.get('content-type') ?? '').includes('json')) return { data: null, error: { message: 'no_api' } };
+    const j = (await r.json()) as { data?: unknown; error?: unknown };
+    return r.ok ? { data: j.data ?? null, error: null } : { data: null, error: { message: String(j.error ?? r.status) } };
+  } catch { return { data: null, error: { message: 'offline' } }; }
+}
+
+export async function treeSummary(): Promise<TreeSummary> {
+  const { data, error } = await rpc('tree_summary', { p_tree: TREE, p_key: deviceKey() });
+  if (!error && data) return { mode: 'server', ...(data as Omit<TreeSummary, 'mode'>) };
+  console.warn('[tree] 서버 집계를 못 불러와 임시 저장으로 보인다', error?.message);
   return localSummary();
 }
 
@@ -60,8 +70,7 @@ export async function treeLight(intention: number, name: string, mode: 'server' 
     s.candles.push({ id: crypto.randomUUID(), intention, display_name: name.slice(0, 12) || '순례자', lit_at: new Date(now).toISOString(), expires_at: new Date(now + 7 * DAY).toISOString(), can_extend: true });
     writeLocal(s); return 'ok';
   }
-  const c = sb(); if (!c) return 'error';
-  const { error } = await c.rpc('tree_light', { p_tree: TREE, p_key: deviceKey(), p_intention: intention, p_name: name });
+  const { error } = await rpc('tree_light', { p_tree: TREE, p_key: deviceKey(), p_intention: intention, p_name: name });
   if (!error) return 'ok';
   if (/limit_reached/.test(error.message)) return 'limit_reached';
   console.warn('[tree] 초를 저장하지 못했다', error.message); return 'error';
@@ -72,8 +81,7 @@ export async function treeExtend(mode: 'server' | 'local'): Promise<number> {
     for (const c of s.candles) if (Date.parse(c.expires_at) > now && c.extended_on !== today()) { c.expires_at = new Date(Math.min(Date.parse(c.expires_at) + 2 * DAY, now + 7 * DAY)).toISOString(); c.extended_on = today(); n++; }
     writeLocal(s); return n;
   }
-  const c = sb(); if (!c) return 0;
-  const { data, error } = await c.rpc('tree_extend', { p_tree: TREE, p_key: deviceKey() });
+  const { data, error } = await rpc('tree_extend', { p_tree: TREE, p_key: deviceKey() });
   return error ? 0 : (data as number);
 }
 
@@ -94,8 +102,7 @@ export async function envelopeAdd(body: string, name: string, isPublic: boolean,
     s.envelopes.push({ id: crypto.randomUUID(), body: body.trim(), display_name: name.slice(0, 12) || '순례자', is_public: isPublic, created_at: new Date().toISOString() });
     writeLocal(s); return 'ok';
   }
-  const c = sb(); if (!c) return 'error';
-  const { error } = await c.rpc('tree_envelope_add', { p_tree: TREE, p_key: deviceKey(), p_body: body, p_name: name, p_public: isPublic });
+  const { error } = await rpc('tree_envelope_add', { p_tree: TREE, p_key: deviceKey(), p_body: body, p_name: name, p_public: isPublic });
   if (!error) return 'ok';
   if (/blocked_content|bad_length/.test(error.message)) return 'blocked';
   if (/daily_limit/.test(error.message)) return 'daily_limit';
@@ -103,9 +110,9 @@ export async function envelopeAdd(body: string, name: string, isPublic: boolean,
 }
 export async function envelopeDelete(id: string, mode: 'server' | 'local'): Promise<void> {
   if (mode === 'local') { const s = readLocal(); s.envelopes = s.envelopes.filter((e) => e.id !== id); writeLocal(s); return; }
-  await sb()?.rpc('tree_envelope_delete', { p_tree: TREE, p_key: deviceKey(), p_id: id });
+  await rpc('tree_envelope_delete', { p_tree: TREE, p_key: deviceKey(), p_id: id });
 }
-export async function envelopeReport(id: string): Promise<void> { await sb()?.rpc('tree_envelope_report', { p_id: id }); }
+export async function envelopeReport(id: string): Promise<void> { await rpc('tree_envelope_report', { p_id: id }); }
 
 /** 남은 시간 문장: «6일 4시간 남음» */
 export function remaining(iso: string): string {
