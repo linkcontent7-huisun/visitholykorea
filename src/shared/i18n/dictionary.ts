@@ -7778,6 +7778,23 @@ export const DICTIONARY = {
     pt: 'O 3D pode demorar um pouco na primeira vez.',
     it: 'Il 3D può richiedere qualche istante la prima volta.',
   },
+  // 양 춤 노래(직접 만든 가락) 끄기·다시 듣기 (2026-12-30)
+  nySoundOff: {
+    ko: '소리 끄기',
+    en: 'Sound off',
+    es: 'Silenciar',
+    fr: 'Couper le son',
+    pt: 'Desligar som',
+    it: 'Disattiva audio',
+  },
+  nySoundOn: {
+    ko: '노래 듣기',
+    en: 'Play music',
+    es: 'Escuchar música',
+    fr: 'Écouter la musique',
+    pt: 'Ouvir música',
+    it: 'Ascolta la musica',
+  },
   nyBannerTitle: {
     ko: '새해 인사카드 보내기',
     en: 'Send New Year wishes',
