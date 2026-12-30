@@ -48,23 +48,23 @@ const MID_S = 1.05;
 const MID_Y = 432 - 72 * MID_S;
 const SIDE_S = 0.95;
 const SIDE_Y = 432 - 72 * SIDE_S;
-const XL = 112;
-const XR = 288;
+const XL = 124;
+const XR = 276;
 const at = (x: number, y: number, s: number, [lx, ly]: [number, number]): [number, number] => [
   x + lx * s,
   y + ly * s,
 ];
 // 어깨동무 팔 네 짝: [어깨에서, 옆 양 어깨 위로]
 const LINKS: [[number, number], [number, number]][] = [
-  [at(XL, SIDE_Y, SIDE_S, SHOULDER), at(200, MID_Y, MID_S, [-SHOULDER[0] + 4, SHOULDER[1] - 8])],
+  [at(XL, SIDE_Y, SIDE_S, SHOULDER), at(200, MID_Y, MID_S, [-SHOULDER[0] + 8, SHOULDER[1] - 6])],
   [
     at(200, MID_Y, MID_S, [-SHOULDER[0], SHOULDER[1]]),
-    at(XL, SIDE_Y, SIDE_S, [SHOULDER[0] - 4, SHOULDER[1] - 8]),
+    at(XL, SIDE_Y, SIDE_S, [SHOULDER[0] - 8, SHOULDER[1] - 6]),
   ],
-  [at(200, MID_Y, MID_S, SHOULDER), at(XR, SIDE_Y, SIDE_S, [-SHOULDER[0] + 4, SHOULDER[1] - 8])],
+  [at(200, MID_Y, MID_S, SHOULDER), at(XR, SIDE_Y, SIDE_S, [-SHOULDER[0] + 8, SHOULDER[1] - 6])],
   [
     at(XR, SIDE_Y, SIDE_S, [-SHOULDER[0], SHOULDER[1]]),
-    at(200, MID_Y, MID_S, [SHOULDER[0] - 4, SHOULDER[1] - 8]),
+    at(200, MID_Y, MID_S, [SHOULDER[0] - 8, SHOULDER[1] - 6]),
   ],
 ];
 
@@ -327,9 +327,8 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
             look={dancing ? 0.3 : rise}
           />
         </g>
-        {/* 어깨동무 — 앞다리를 옆 양의 어깨에 건다(둘씩 엇갈려). 몸보다 위에 그려야 어깨에 얹힌 게 보인다 */}
-        {dancing &&
-          LINKS.map(([from, to], i) => <WoolArm key={i} from={from} to={to} bend={-20} />)}
+        {/* 어깨동무 — 안쪽 앞다리를 옆 양 어깨 위에 짧게 얹는다(둘씩 엇갈려). 몸보다 위에 그려야 보인다 */}
+        {dancing && LINKS.map(([from, to], i) => <WoolArm key={i} from={from} to={to} bend={-8} />)}
         {/* 흥이 나서 떠오르는 음표 */}
         {dancing && (
           <g className="notes" fill="#e9503d" fontSize="22" fontWeight="700">

@@ -10,9 +10,8 @@ type Arm = 'down' | 'up' | 'none';
 
 const WOOL = '#fbf7ee';
 const WOOL_LINE = '#e9dfca';
-// 팔은 털 몸 위에 겹치므로 테두리를 몸보다 진하게 — 어깨에 건 앞다리가 또렷이 보이게
-const ARM_LINE = '#c9b48e';
 const HOOF = '#4a3a31';
+const HOOF_TIP = '#2b201a';
 
 export const SHOULDER: [number, number] = [27, -18];
 
@@ -27,11 +26,14 @@ const PUFFS: [number, number, number][] = [
   [0, -20, 16],
 ];
 
-/** 털로 된 앞다리 한 짝(몸 좌표). 끝에 작은 발굽. */
+/**
+ * 앞다리 한 짝(몸 좌표). 뒷다리와 같은 진한 색·굵기로 짧고 통통하게, 끝에 발굽.
+ * 시작점에 털 뭉치를 덮어 몸에서 자연스럽게 나오게 한다 (12-30 사장님: «팔 모양이 이상해 서 있는 다리는 검정색이고»).
+ */
 export function WoolArm({
   from,
   to,
-  bend = -16,
+  bend = -6,
 }: {
   from: [number, number];
   to: [number, number];
@@ -42,18 +44,18 @@ export function WoolArm({
   const d = `M${from[0]} ${from[1]} Q${mx} ${my} ${to[0]} ${to[1]}`;
   return (
     <g>
-      <path d={d} fill="none" stroke={ARM_LINE} strokeWidth="14" strokeLinecap="round" />
-      <path d={d} fill="none" stroke={WOOL} strokeWidth="10" strokeLinecap="round" />
-      <ellipse cx={to[0]} cy={to[1]} rx="5.5" ry="4.5" fill={HOOF} />
+      <path d={d} fill="none" stroke={HOOF} strokeWidth="11" strokeLinecap="round" />
+      <circle cx={to[0]} cy={to[1]} r="5.8" fill={HOOF_TIP} />
+      <circle cx={from[0]} cy={from[1]} r="9" fill={WOOL} stroke={WOOL_LINE} strokeWidth="1.3" />
     </g>
   );
 }
 
 function sideArm(kind: Arm, sign: 1 | -1) {
   if (kind === 'none') return null;
-  const from: [number, number] = [sign * 26, -14];
-  const to: [number, number] = kind === 'up' ? [sign * 40, -52] : [sign * 36, 20];
-  return <WoolArm from={from} to={to} bend={kind === 'up' ? 0 : 4} />;
+  const from: [number, number] = [sign * 25, -10];
+  const to: [number, number] = kind === 'up' ? [sign * 36, -38] : [sign * 33, 12];
+  return <WoolArm from={from} to={to} bend={kind === 'up' ? -2 : 2} />;
 }
 
 export function StandingSheep({
