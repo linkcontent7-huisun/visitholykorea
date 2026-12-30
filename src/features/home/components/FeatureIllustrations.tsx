@@ -7,20 +7,16 @@ import { useId, type ReactNode } from 'react';
  * 칸을 꽉 채우는 장면, 깊은 배경색과 빛, 주제 사물 하나를 크게 두는 구도, 포스터 같은 강한 색면, 짙은 바탕에 금 장식.
  * 분위기와 구도만 참고했고 그림은 모두 직접 그린 SVG 다(남의 그림·사진·로고 없음).
  *
- * 세 가지 모양(`ArtStyle`)을 만들어 사장님이 고르게 했다. 고른 뒤 나머지 두 모양은 지운다.
+ * 세 가지 모양(밤빛 장면 · 포스터 색면 · 금 장식)을 만들어 비교했고, 사이트 남색과 맞고 폰에서 가장 잘 읽히는
+ * «밤빛 장면»만 남겼다(2026-12-30). 지운 두 모양은 PR #322 의 커밋 b0cd5f0 에 있다.
  * 그림 안에 글자를 넣지 않는다 — 6개 언어 화면에서 똑같이 읽히게.
  * 가톨릭 표현: 십자가는 라틴 십자가(세로가 긴 꼴)만, 성인은 둥근 후광으로만. 십자가가 아닌 곳에는 «+» 모양을 쓰지 않는다.
  */
-export type ArtStyle = 'night' | 'poster' | 'gold';
 export type ArtTopic = 'news' | 'baptism' | 'quiz';
-
-/** 지금 홈에 쓰는 모양 — 사장님이 고르면 이 값만 남긴다 */
-export const HOME_ART_STYLE: ArtStyle = 'night';
 
 const NAVY = '#1f2f55';
 const GOLD = '#d4a017';
 const GOLD_LIGHT = '#f2c84b';
-const CREAM = '#f6f0e1';
 
 /** 그라데이션 id 는 카드마다 달라야 한다(같은 화면에 그림이 여러 장). useId 의 «:» 는 url(#…) 에서 깨질 수 있어 뺀다. */
 function useSvgId() {
@@ -79,8 +75,6 @@ function LatinCross({
     />
   );
 }
-
-/* ───────────────────────── 1안 «밤빛 장면» ───────────────────────── */
 
 function NightNews() {
   const id = useSvgId();
@@ -278,272 +272,14 @@ function NightQuiz() {
   );
 }
 
-/* ───────────────────────── 2안 «포스터 색면» ───────────────────────── */
-
-function PosterNews() {
-  // 굵은 줄무늬로 그린 뾰족한 아치 창(고딕 창) — 노란 기둥 포스터처럼 같은 선을 겹쳐 그린다
-  const arches = [0, 1, 2, 3, 4, 5];
-  return (
-    <Scene>
-      <rect width="400" height="300" fill={NAVY} />
-      <g fill="none" strokeLinecap="round">
-        {arches.map((i) => {
-          const w = 130 - i * 20;
-          const top = 40 + i * 16;
-          return (
-            <path
-              key={i}
-              d={`M${200 - w / 2} 320V${top + w * 0.7}Q${200 - w / 2} ${top + w * 0.15} 200 ${top}Q${200 + w / 2} ${top + w * 0.15} ${200 + w / 2} ${top + w * 0.7}V320`}
-              stroke={i % 2 === 0 ? GOLD_LIGHT : NAVY}
-              strokeWidth="10"
-            />
-          );
-        })}
-      </g>
-      <LatinCross x={200} y={8} h={26} color={GOLD_LIGHT} w={5} />
-      {/* 소식지 띠 */}
-      <g transform="translate(286 34) rotate(8)">
-        <rect width="96" height="68" rx="3" fill={CREAM} />
-        <rect x="8" y="9" width="34" height="22" fill={GOLD_LIGHT} />
-        <g stroke={NAVY} strokeWidth="4" strokeLinecap="round">
-          <path d="M50 13h36M50 24h28M10 42h76M10 54h60" />
-        </g>
-      </g>
-      <g transform="translate(22 214) rotate(-6)">
-        <circle cx="24" cy="24" r="24" fill={CREAM} />
-        <path
-          d="M14 30h20M16 30v-8a8 8 0 0 1 16 0v8"
-          fill="none"
-          stroke={NAVY}
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="24" cy="35" r="2.5" fill={NAVY} />
-      </g>
-    </Scene>
-  );
-}
-
-function PosterBaptism() {
-  const rings = [108, 92, 76];
-  return (
-    <Scene>
-      <rect width="400" height="300" fill={GOLD_LIGHT} />
-      {/* 후광 — 크림색 원판과 굵은 테 */}
-      <circle cx="200" cy="112" r="62" fill={CREAM} />
-      <g fill="none" stroke="#14110b">
-        {rings.map((r, i) => (
-          <circle key={r} cx="200" cy="112" r={r} strokeWidth={i === 0 ? 12 : 8} />
-        ))}
-      </g>
-      {/* 성인 — 굵은 실루엣 */}
-      <g fill="#14110b">
-        <circle cx="200" cy="140" r="34" />
-        <path d="M100 300c4-74 44-118 100-118s96 44 100 118Z" />
-      </g>
-      {/* 리본 띠 — 포스터의 굵은 곡선 */}
-      <path
-        d="M-10 250C80 200 150 300 240 252S360 196 410 230"
-        fill="none"
-        stroke={CREAM}
-        strokeWidth="34"
-        strokeLinecap="round"
-      />
-      <path
-        d="M-10 250C80 200 150 300 240 252S360 196 410 230"
-        fill="none"
-        stroke="#14110b"
-        strokeWidth="3"
-        strokeDasharray="1 12"
-        strokeLinecap="round"
-      />
-      <LatinCross x={334} y={30} h={44} color="#14110b" w={9} />
-    </Scene>
-  );
-}
-
-function PosterQuiz() {
-  const widths = [58, 46, 34, 22, 10];
-  return (
-    <Scene>
-      <rect width="400" height="300" fill="#2f5a45" />
-      <rect x="0" y="210" width="400" height="90" fill="#24493a" />
-      <g fill="none" strokeLinecap="round">
-        {widths.map((w, i) => (
-          <path
-            key={w}
-            d={QUESTION_PATH}
-            stroke={i % 2 === 0 ? CREAM : '#2f5a45'}
-            strokeWidth={w}
-          />
-        ))}
-      </g>
-      {[30, 20, 10].map((r, i) => (
-        <circle key={r} cx="202" cy="232" r={r} fill={i % 2 === 0 ? CREAM : '#2f5a45'} />
-      ))}
-      <g transform="translate(316 74)">
-        <circle r="34" fill={GOLD_LIGHT} />
-        <path
-          d="m-14 0 9 10 19-20"
-          fill="none"
-          stroke="#14110b"
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-      {/* 성지 자리 표시 */}
-      <g transform="translate(76 196)">
-        <path d="M0 34C-18 12-26 2-26-10a26 26 0 0 1 52 0C26 2 18 12 0 34Z" fill={GOLD_LIGHT} />
-        <circle cy="-10" r="9" fill="#14110b" />
-      </g>
-    </Scene>
-  );
-}
-
-/* ───────────────────────── 3안 «짙은 바탕 금 장식» ───────────────────────── */
-
-function GoldFrame({ id }: { id: string }) {
-  return (
-    <>
-      <defs>
-        <radialGradient id={`${id}bg`} cx="0.5" cy="0.45" r="0.7">
-          <stop offset="0" stopColor="#262a33" />
-          <stop offset="1" stopColor="#111317" />
-        </radialGradient>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f7dc8a" />
-          <stop offset="0.5" stopColor={GOLD} />
-          <stop offset="1" stopColor="#f2c84b" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="300" fill={`url(#${id}bg)`} />
-      {/* 위·아래 장식선 — 끝은 마름모(«+» 모양은 쓰지 않는다) */}
-      <g stroke={`url(#${id}g)`} strokeWidth="1.2" fill="none">
-        <path d="M60 30h280M60 270h280" />
-        <path
-          d="M52 30l8-6 8 6-8 6ZM332 30l8-6 8 6-8 6ZM52 270l8-6 8 6-8 6ZM332 270l8-6 8 6-8 6Z"
-          fill={`url(#${id}g)`}
-        />
-        <rect x="20" y="14" width="360" height="272" rx="6" opacity="0.35" />
-      </g>
-    </>
-  );
-}
-
-function GoldNews() {
-  const id = useSvgId();
-  const g = `url(#${id}g)`;
-  return (
-    <Scene>
-      <GoldFrame id={id} />
-      <g fill="none" stroke={g} strokeWidth="2.4" strokeLinejoin="round">
-        {/* 고딕 창과 장미창 */}
-        <path d="M150 250V130Q150 72 200 52Q250 72 250 130V250Z" />
-        <path d="M162 250V134Q162 86 200 68Q238 86 238 134V250" strokeWidth="1.2" />
-        <circle cx="200" cy="118" r="26" />
-        <circle cx="200" cy="118" r="10" />
-        {Array.from({ length: 8 }, (_, i) => (
-          <path key={i} d="M200 108V92" transform={`rotate(${i * 45} 200 118)`} strokeWidth="1.2" />
-        ))}
-        <path d="M200 156v94M172 170v80M228 170v80" strokeWidth="1.2" />
-        <path d="M172 170q0-14 14-14t14 14q0-14 14-14t14 14" strokeWidth="1.2" />
-      </g>
-      {/* 소식지와 종 */}
-      <g fill="none" stroke={g} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="270" y="176" width="72" height="56" rx="3" />
-        <path d="M280 190h22M280 200h52M280 210h52M280 220h36" strokeWidth="1.4" />
-        <path d="M68 214h28M71 214v-14a11 11 0 0 1 22 0v14M78 220a4 4 0 0 0 8 0" />
-        <path d="M102 196c3-5 3-10 0-15" strokeWidth="1.4" opacity="0.7" />
-      </g>
-      <circle cx="200" cy="40" r="2.5" fill={g} />
-    </Scene>
-  );
-}
-
-function GoldBaptism() {
-  const id = useSvgId();
-  const g = `url(#${id}g)`;
-  return (
-    <Scene>
-      <GoldFrame id={id} />
-      <g fill="none" stroke={g}>
-        {[60, 52, 44].map((r, i) => (
-          <circle key={r} cx="200" cy="100" r={r} strokeWidth={i === 0 ? 2.4 : 1} />
-        ))}
-        {Array.from({ length: 24 }, (_, i) => (
-          <path key={i} d="M200 32v-8" transform={`rotate(${i * 15} 200 100)`} strokeWidth="1" />
-        ))}
-      </g>
-      <circle cx="200" cy="100" r="44" fill={`url(#${id}g)`} opacity="0.16" />
-      {/* 성인 실루엣 — 금 선 */}
-      <g fill="#14161b" stroke={g} strokeWidth="2.2">
-        <path d="M134 236c4-52 30-84 66-84s62 32 66 84Z" />
-        <circle cx="200" cy="128" r="24" />
-      </g>
-      {/* 이름 리본 */}
-      <g fill="#14161b" stroke={g} strokeWidth="2" strokeLinejoin="round">
-        <path d="M110 222 92 236l18 6-18 14 36-2ZM290 222l18 14-18 6 18 14-36-2Z" />
-        <path d="M118 214c54-12 110-12 164 0v32c-54-12-110-12-164 0Z" />
-      </g>
-      <path
-        d="M146 232c18-3 30-4 42-4M212 228c12 0 24 1 42 4"
-        stroke={g}
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-      <LatinCross x={200} y={220} h={18} color={GOLD_LIGHT} w={2.2} />
-    </Scene>
-  );
-}
-
-function GoldQuiz() {
-  const id = useSvgId();
-  const g = `url(#${id}g)`;
-  return (
-    <Scene>
-      <GoldFrame id={id} />
-      <g fill="none" stroke={g} strokeLinecap="round">
-        <path d={QUESTION_PATH} strokeWidth="22" opacity="0.14" />
-        <path d={QUESTION_PATH} strokeWidth="2.6" transform="translate(-6 0)" />
-        <path d={QUESTION_PATH} strokeWidth="1.2" transform="translate(6 0)" />
-      </g>
-      <circle cx="202" cy="222" r="10" fill="none" stroke={g} strokeWidth="2.6" />
-      <circle cx="202" cy="222" r="4" fill={g} />
-      {/* 말풍선과 정답 */}
-      <g fill="none" stroke={g} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M282 168h52a10 10 0 0 1 10 10v30a10 10 0 0 1-10 10h-30l-16 14v-14h-6a10 10 0 0 1-10-10v-30a10 10 0 0 1 10-10Z" />
-        <path d="m296 194 9 9 18-18" strokeWidth="3" />
-        <path
-          d="M64 92h46a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H84l-12 10v-10h-8a8 8 0 0 1-8-8v-22a8 8 0 0 1 8-8Z"
-          strokeWidth="1.4"
-          opacity="0.7"
-        />
-      </g>
-      <g fill={g} opacity="0.8">
-        <circle cx="76" cy="111" r="2.5" />
-        <circle cx="87" cy="111" r="2.5" />
-        <circle cx="98" cy="111" r="2.5" />
-      </g>
-    </Scene>
-  );
-}
-
-const ART: Record<ArtStyle, Record<ArtTopic, () => ReactNode>> = {
-  night: { news: NightNews, baptism: NightBaptism, quiz: NightQuiz },
-  poster: { news: PosterNews, baptism: PosterBaptism, quiz: PosterQuiz },
-  gold: { news: GoldNews, baptism: GoldBaptism, quiz: GoldQuiz },
+const ART: Record<ArtTopic, () => ReactNode> = {
+  news: NightNews,
+  baptism: NightBaptism,
+  quiz: NightQuiz,
 };
 
-/** 카드 그림 하나. `style` 을 주지 않으면 지금 홈에 쓰는 모양 */
-export function FeatureArt({
-  topic,
-  style = HOME_ART_STYLE,
-}: {
-  topic: ArtTopic;
-  style?: ArtStyle;
-}) {
-  const Art = ART[style][topic];
+/** 카드 그림 하나 */
+export function FeatureArt({ topic }: { topic: ArtTopic }) {
+  const Art = ART[topic];
   return <Art />;
 }
