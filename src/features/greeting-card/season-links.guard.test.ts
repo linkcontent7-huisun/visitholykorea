@@ -38,3 +38,18 @@ describe('성탄 카드 옛 링크', () => {
     expect(v).toContain('/^\\/ny\\/[^/]+/');
   });
 });
+
+/**
+ * 지킴이 시험 — 카드 화면에는 비지트홀리코리아로 들어가는 길이 늘 있어야 한다.
+ * 2026-12-30 사장님 폰: 새해 카드를 받아 보니 사이트로 갈 단추가 없었다(성탄 카드의 3D 단추를 옮겨 오지 않음).
+ */
+describe('카드에서 사이트로 가는 길', () => {
+  it('새해 카드 화면에 홈과 3D 성당으로 가는 단추가 있다', () => {
+    const p = read('src/pages/NewYearCardPage.tsx');
+    expect(p).toContain('href="/?from=newyear"');
+    expect(p).toContain('href="/visit/?from=newyear"');
+  });
+  it('성탄 카드 화면의 3D 성당 단추도 그대로 있다', () => {
+    expect(read('src/pages/ChristmasCardPage.tsx')).toContain('href="/visit/?from=christmas"');
+  });
+});
