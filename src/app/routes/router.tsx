@@ -9,6 +9,7 @@ import { LoadingSpinner } from '@/shared/components/ui/LoadingSpinner';
 import { PROGRAMS_HIDDEN, SUBMISSION_MODE } from '@/shared/lib/feature-flags';
 import { paths } from './paths';
 import { useSettings } from '@/shared/i18n/use-settings';
+import { LoginEntry } from './LoginEntry';
 
 // 첫 화면 이후의 페이지는 필요할 때 내려받는다(초기 로딩 시간 단축).
 const HomePage = lazy(() => import('@/pages/HomePage'));
@@ -192,7 +193,7 @@ export const router = createBrowserRouter([
         ],
       },
       // 하단 탭 없이 전체 화면으로 뜨는 화면들 — 로그인·관리자·404 만
-      { path: paths.login, element: withSuspense(<LoginPage />) },
+      { path: paths.login, element: <LoginEntry>{withSuspense(<LoginPage />)}</LoginEntry> },
       { path: paths.resetPassword, element: withSuspense(<ResetPasswordPage />) },
       // 공유받은 세례명 카드 — 카드 한 장과 「사이트 열기」 버튼만 있는 전체 화면
       { path: paths.baptismCardPattern, element: withSuspense(<BaptismCardPage />) },

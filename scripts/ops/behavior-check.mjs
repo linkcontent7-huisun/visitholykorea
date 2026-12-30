@@ -337,6 +337,13 @@ const FLOWS = [
         );
         await p0.close();
       }
+      // 2026-12-30: 네이버 「홈 화면에 추가」는 보던 주소를 저장한다 — /login 에서 추가한 아이콘도 첫 화면을 열어야 한다
+      const pl = await open(W, '/login', { ua: NAVER, dismiss: false });
+      expect(
+        await waitFor(pl, () => location.pathname === '/'),
+        `네이버 앱에서 /login 아이콘이 첫 화면을 안 엶(${await path(pl)})`,
+      );
+      await pl.close();
     },
   ],
 ];
