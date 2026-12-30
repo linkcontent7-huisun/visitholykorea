@@ -7,7 +7,7 @@ import { useFillSignupLanguage } from '@/features/auth/hooks/use-fill-lang';
 import { pingVisitOncePerDay } from '@/features/counters/lib/visit-ping';
 import { UpdateBanner } from '@/shared/components/ui/UpdateBanner';
 import { useSettings } from '@/shared/i18n/use-settings';
-import { reloadIfUpdateReady } from '@/shared/lib/update-reload';
+import { createQuietReloader, reloadIfUpdateReady } from '@/shared/lib/update-reload';
 import { BottomNav } from './BottomNav';
 import { TopNav } from './TopNav';
 
@@ -42,6 +42,14 @@ export function AppLayout() {
   // 하루 방문 수(개인정보 없음) — 이 기기에서 오늘 처음 열었을 때만 1 올린다. 관리자 화면에서만 보인다.
   useEffect(() => {
     pingVisitOncePerDay();
+  }, []);
+
+  // 막 열었거나 다시 돌아온 뒤 15초 안에 새 판이 오고, 그동안 아무것도 누르거나 적지 않았으면 바로 바꾼다
+  // (2026-12-30 — 배포 뒤 처음 연 홈이 그 방문 내내 옛 판이었다).
+  useEffect(() => {
+    const quiet = createQuietReloader();
+    quiet.tryReload();
+    return quiet.stop;
   }, []);
 
   // 새 판이 와 있으면 화면을 옮기는 이 순간에 새로고침한다(쓰던 칸을 지우지 않게, 2026-11-22).

@@ -29,3 +29,53 @@ export function reloadIfUpdateReady(win: Window = window): boolean {
   win.location.reload();
   return true;
 }
+
+/** 막 열었을 때·다시 돌아왔을 때 이 시간 안에 새 판이 오면 저절로 바꾼다 */
+export const QUIET_RELOAD_WINDOW_MS = 15 * 1000;
+
+/**
+ * 막 연 화면이면 새 판이 오자마자 저절로 새로고침한다 (2026-12-30).
+ *
+ * 배포 뒤 처음 연 화면은 서비스워커가 저장해 둔 **옛 판**이다. 몇 초 뒤 새 판이 내려와도 위의 규칙대로
+ * 「화면을 옮길 때」까지 기다리니, 홈만 보고 닫는 사람은 그 방문 내내 옛 화면을 본다 — 사장님이 폰에서
+ * 「배포했는데 그대로」라고 했다(12/30 홈 카드 그림, 재현: 배포 뒤 첫 열기 = 옛 그림 + 안내 배너).
+ * 그래서 **열거나 다시 돌아온 뒤 15초 안**이고 **그동안 아무것도 누르거나 적지 않았으면** 바로 새로고침한다.
+ * 한 번이라도 누르거나 적었으면 예전처럼 안내 배너와 「다음 화면 이동 때」에 맡긴다(11-22 결정 그대로).
+ */
+export function createQuietReloader(
+  win: Window = window,
+  doc: Document = document,
+  now: () => number = Date.now,
+  windowMs = QUIET_RELOAD_WINDOW_MS,
+) {
+  let quietSince = now();
+  let touched = false;
+  const onTouch = () => {
+    touched = true;
+  };
+  const events = ['pointerdown', 'keydown', 'input', 'change'] as const;
+  for (const e of events) doc.addEventListener(e, onTouch, true);
+
+  /** 지금 조용히 바꿔도 되면 새로고침하고 true */
+  const tryReload = (): boolean => {
+    if (touched || now() - quietSince > windowMs) return false;
+    return reloadIfUpdateReady(win);
+  };
+  const onVisible = () => {
+    if (doc.visibilityState !== 'visible') return;
+    quietSince = now();
+    touched = false;
+    tryReload();
+  };
+  doc.addEventListener('visibilitychange', onVisible);
+  win.addEventListener(UPDATE_READY_EVENT, tryReload);
+
+  return {
+    tryReload,
+    stop: () => {
+      for (const e of events) doc.removeEventListener(e, onTouch, true);
+      doc.removeEventListener('visibilitychange', onVisible);
+      win.removeEventListener(UPDATE_READY_EVENT, tryReload);
+    },
+  };
+}
