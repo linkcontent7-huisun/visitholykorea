@@ -45,8 +45,8 @@ export function HomeFeatureCards({ cards }: { cards: FeatureCard[] }) {
             id={c.id}
             className="group block w-full text-left transition-transform active:scale-[0.99]"
           >
-            <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-brand-blue">
-              {/* 그림이 칸을 꽉 채운다(장면형, 사장님 2026-12-26 2차) */}
+            <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-app-panel">
+              {/* 그림이 칸을 꽉 채운다(밝은 바탕에 사물 하나, 사장님 2026-12-30) */}
               <span className="absolute inset-0 block transition-transform duration-500 group-hover:scale-105 [&>svg]:h-full [&>svg]:w-full">
                 {c.art}
               </span>

@@ -1,29 +1,37 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 /**
- * 홈 «소식 · 세례명 · 퀴즈» 카드 그림(사장님 2026-12-26).
+ * 홈 «소식 · 세례명 · 퀴즈» 카드 그림(사장님 2026-12-26 ~ 12-30).
  *
- * 1차(선 아이콘)를 보고 «이런 느낌인데 더 멋진 그림으로, 벤치마킹해서» — 참고는 대학 누리집의 소식 카드:
- * 칸을 꽉 채우는 장면, 깊은 배경색과 빛, 주제 사물 하나를 크게 두는 구도, 포스터 같은 강한 색면, 짙은 바탕에 금 장식.
- * 분위기와 구도만 참고했고 그림은 모두 직접 그린 SVG 다(남의 그림·사진·로고 없음).
+ * 지나온 길: 성당 사진 → 1차 선 아이콘(«이런 느낌») → 칸을 꽉 채우는 어두운 장면 3안(12-26)
+ * → «세 안 다 너무 어두워, 너무 클로드가 한 느낌이야. 좀 더 간단하면서 세련되게»(12-30).
+ * 그래서 지금 그림은 밝은 바탕에 사물 하나만 크게 둔다. 그라데이션·빛 번짐·반짝이·별가루·빛줄기는 쓰지 않는다
+ * — 그런 장식이 «AI 가 그린 티»의 대부분이었다. 색은 사이트 것만: 남색 #1f2f55, 금색 #d4a017, 옅은 바탕 3가지.
  *
- * 세 가지 모양(밤빛 장면 · 포스터 색면 · 금 장식)을 만들어 비교했고, 사이트 남색과 맞고 폰에서 가장 잘 읽히는
- * «밤빛 장면»만 남겼다(2026-12-30). 지운 두 모양은 PR #322 의 커밋 b0cd5f0 에 있다.
- * 그림 안에 글자를 넣지 않는다 — 6개 언어 화면에서 똑같이 읽히게.
- * 가톨릭 표현: 십자가는 라틴 십자가(세로가 긴 꼴)만, 성인은 둥근 후광으로만. 십자가가 아닌 곳에는 «+» 모양을 쓰지 않는다.
+ * 모양 두 가지(`ArtStyle`)를 만들어 사장님이 고르게 했다. 고른 뒤 나머지 하나는 지운다.
+ *   - flat: 면 그림 — 단색 면을 겹쳐 사물 하나를 픽토그램처럼
+ *   - line: 선 그림 — 위 바로가기 아이콘과 같은 굵기의 선, 포인트 색 하나
+ * 그림 안에 글자를 넣지 않는다(6개 언어 같음). 남의 그림·사진·로고 없음, 모두 직접 그린 SVG.
  */
+export type ArtStyle = 'flat' | 'line';
 export type ArtTopic = 'news' | 'baptism' | 'quiz';
+
+/** 지금 홈에 쓰는 모양 — 사장님이 고르면 이 값만 남긴다 */
+export const HOME_ART_STYLE: ArtStyle = 'flat';
 
 const NAVY = '#1f2f55';
 const GOLD = '#d4a017';
-const GOLD_LIGHT = '#f2c84b';
+const OLIVE = '#5a6949';
+const PAPER = '#fbf8f1';
 
-/** 그라데이션 id 는 카드마다 달라야 한다(같은 화면에 그림이 여러 장). useId 의 «:» 는 url(#…) 에서 깨질 수 있어 뺀다. */
-function useSvgId() {
-  return useId().replace(/[^a-zA-Z0-9_-]/g, '');
-}
+/** 카드 칸마다 다른 옅은 바탕 — 세 장이 나란히 있을 때 구분되게 */
+export const ART_BG: Record<ArtTopic, string> = {
+  news: '#e6eaf3',
+  baptism: '#f3ead6',
+  quiz: '#e9ede3',
+};
 
-function Scene({ children }: { children: ReactNode }) {
+function Scene({ bg, children }: { bg: string; children: ReactNode }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -32,254 +40,157 @@ function Scene({ children }: { children: ReactNode }) {
       aria-hidden
       focusable="false"
     >
+      <rect width="400" height="300" fill={bg} />
       {children}
     </svg>
   );
 }
 
-/** 0~1 사이 고정 난수 — 별·빛 알갱이 자리가 그릴 때마다 바뀌지 않게 */
-function seeded(n: number) {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-function dots(count: number, seed: number, area: [number, number, number, number]) {
-  const [x0, y0, w, h] = area;
-  return Array.from({ length: count }, (_, i) => ({
-    x: x0 + seeded(seed + i * 3) * w,
-    y: y0 + seeded(seed + i * 3 + 1) * h,
-    r: 0.6 + seeded(seed + i * 3 + 2) * 1.6,
-    o: 0.25 + seeded(seed + i * 7) * 0.65,
-  }));
-}
+/* ───────── A안 «면 그림» ───────── */
 
-/** 라틴 십자가 — 세로 막대가 길고 가로 막대는 위쪽 1/3 */
-function LatinCross({
-  x,
-  y,
-  h,
-  color,
-  w = 2,
-}: {
-  x: number;
-  y: number;
-  h: number;
-  color: string;
-  w?: number;
-}) {
+function FlatNews() {
   return (
-    <path
-      d={`M${x} ${y}v${h}M${x - h * 0.3} ${y + h * 0.3}h${h * 0.6}`}
-      stroke={color}
-      strokeWidth={w}
-      strokeLinecap="round"
-    />
-  );
-}
-
-function NightNews() {
-  const id = useSvgId();
-  return (
-    <Scene>
-      <defs>
-        <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0a1228" />
-          <stop offset="1" stopColor="#24386a" />
-        </linearGradient>
-        <radialGradient id={`${id}glow`} cx="0.42" cy="0.55" r="0.5">
-          <stop offset="0" stopColor="#ffcf6b" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffcf6b" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}win`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff2c4" />
-          <stop offset="1" stopColor="#f0a83a" />
-        </linearGradient>
-        <linearGradient id={`${id}ray`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffd98a" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${id}paper`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fffaf0" />
-          <stop offset="1" stopColor="#e9dfc8" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="300" fill={`url(#${id}sky)`} />
-      {dots(46, 3, [0, 0, 400, 150]).map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.r * 0.8} fill="#fff" opacity={d.o * 0.8} />
-      ))}
-      <rect width="400" height="300" fill={`url(#${id}glow)`} />
-      {/* 성당 — 가운데 종탑 하나와 양쪽 회랑 */}
-      <g fill="#0b1328">
-        <path d="M150 300V170l20-18 20 18v130Z" />
-        <path d="M230 300V170l20-18 20 18v130Z" />
-        <path d="M178 300V120l32-50 32 50v180Z" />
-        <rect x="120" y="215" width="180" height="85" />
+    <Scene bg={ART_BG.news}>
+      {/* 뒷장 */}
+      <rect x="146" y="70" width="140" height="170" rx="10" fill="#c7d0e3" />
+      {/* 소식지 */}
+      <rect x="120" y="84" width="140" height="170" rx="10" fill={NAVY} />
+      <rect x="140" y="104" width="56" height="44" rx="4" fill={PAPER} />
+      <g fill={PAPER}>
+        <rect x="206" y="106" width="34" height="8" rx="4" />
+        <rect x="206" y="124" width="26" height="8" rx="4" />
+        <rect x="140" y="166" width="100" height="8" rx="4" />
+        <rect x="140" y="184" width="100" height="8" rx="4" />
+        <rect x="140" y="202" width="100" height="8" rx="4" />
+        <rect x="140" y="220" width="62" height="8" rx="4" />
       </g>
-      <LatinCross x={210} y={46} h={22} color={GOLD_LIGHT} w={3} />
-      {/* 빛이 새는 창 */}
-      <g fill={`url(#${id}win)`}>
-        <path d="M200 175v-30a10 10 0 0 1 20 0v30Z" />
-        <circle cx="210" cy="118" r="11" />
-        <path d="M162 210v-18a8 8 0 0 1 16 0v18Z" />
-        <path d="M242 210v-18a8 8 0 0 1 16 0v18Z" />
-        <path d="M134 262v-16a6 6 0 0 1 12 0v16Z" />
-        <path d="M274 262v-16a6 6 0 0 1 12 0v16Z" />
-      </g>
-      <path d="M210 107v22M199 118h22" stroke="#b8741f" strokeWidth="1.4" opacity="0.6" />
-      {/* 문에서 쏟아지는 빛 */}
-      <path d="M198 300v-36a12 12 0 0 1 24 0v36Z" fill={`url(#${id}win)`} />
-      <path d="M198 300 150 300 205 262ZM222 300h48l-55-38Z" fill={`url(#${id}ray)`} />
-      {/* 펼친 소식지 */}
-      <g transform="translate(262 196) rotate(-9)">
-        <rect x="6" y="8" width="118" height="84" rx="4" fill="#000" opacity="0.35" />
-        <rect width="118" height="84" rx="4" fill={`url(#${id}paper)`} />
-        <path d="M59 6v74" stroke="#d8cdb3" strokeWidth="1" />
-        <rect x="9" y="10" width="42" height="26" rx="2" fill={NAVY} />
-        <path
-          d="M18 36v-10l12-9 12 9v10"
-          fill="none"
-          stroke={GOLD_LIGHT}
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <g stroke="#8a8170" strokeWidth="3" strokeLinecap="round">
-          <path d="M10 46h40M10 55h36M10 64h40M10 73h28" />
-          <path d="M68 13h40M68 22h32" stroke={NAVY} />
-          <path d="M68 34h40M68 43h40M68 52h34M68 61h40M68 70h26" />
-        </g>
-      </g>
+      {/* 새 소식 표시 */}
+      <circle cx="260" cy="86" r="16" fill={GOLD} />
     </Scene>
   );
 }
 
-function NightBaptism() {
-  const id = useSvgId();
-  const rays = Array.from({ length: 36 }, (_, i) => i * 10);
+function FlatBaptism() {
   return (
-    <Scene>
-      <defs>
-        <radialGradient id={`${id}bg`} cx="0.5" cy="0.42" r="0.75">
-          <stop offset="0" stopColor="#3a2a0c" />
-          <stop offset="0.55" stopColor="#17120a" />
-          <stop offset="1" stopColor="#0b0906" />
-        </radialGradient>
-        <radialGradient id={`${id}halo`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#fff1b8" />
-          <stop offset="0.45" stopColor={GOLD_LIGHT} />
-          <stop offset="0.8" stopColor={GOLD} stopOpacity="0.7" />
-          <stop offset="1" stopColor={GOLD} stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}rib`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fbf4e2" />
-          <stop offset="1" stopColor="#e3d3ad" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="300" fill={`url(#${id}bg)`} />
-      {/* 후광에서 퍼지는 가는 빛줄기 */}
-      <g stroke={GOLD_LIGHT} strokeWidth="1" opacity="0.28" transform="translate(200 104)">
-        {rays.map((a) => (
-          <path key={a} d="M0 -62V-150" transform={`rotate(${a})`} />
-        ))}
-      </g>
-      <circle cx="200" cy="104" r="72" fill={`url(#${id}halo)`} opacity="0.9" />
-      <circle cx="200" cy="104" r="56" fill="none" stroke="#fff3c8" strokeWidth="2" opacity="0.8" />
-      <circle cx="200" cy="104" r="48" fill="none" stroke={GOLD} strokeWidth="1" opacity="0.7" />
-      {/* 성인 — 머리와 어깨의 실루엣(가장자리에 후광 빛이 맺힌다) */}
-      <g fill="#1a1309" stroke="#f7d978" strokeWidth="1.6" strokeOpacity="0.75">
-        <path d="M112 300c4-72 42-118 88-118s84 46 88 118Z" />
-        <circle cx="200" cy="138" r="30" />
-      </g>
-      {/* 이름 리본 — 글자 대신 금 장식 */}
-      <g transform="translate(0 14)">
-        <path d="M86 232 64 252l24 4-24 22 46-4Z" fill="#c9b78a" />
-        <path d="M314 232l22 20-24 4 24 22-46-4Z" fill="#c9b78a" />
-        <path d="M96 222c70-16 138-16 208 0v44c-70-16-138-16-208 0Z" fill={`url(#${id}rib)`} />
-        <path d="M96 222c70-16 138-16 208 0" fill="none" stroke={GOLD} strokeWidth="2" />
-        <path d="M96 266c70-16 138-16 208 0" fill="none" stroke={GOLD} strokeWidth="2" />
-        <path
-          d="M126 242c24-4 40-5 58-5M216 237c18 0 34 1 58 5"
-          stroke="#8a7a52"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <LatinCross x={200} y={228} h={22} color={GOLD} w={3} />
-      </g>
-      {dots(40, 11, [20, 10, 360, 200]).map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={GOLD_LIGHT} opacity={d.o * 0.7} />
-      ))}
+    <Scene bg={ART_BG.baptism}>
+      {/* 후광 — 머리 뒤의 금빛 원판 */}
+      <circle cx="200" cy="106" r="46" fill={GOLD} />
+      {/* 성인 — 머리와 어깨 */}
+      <circle cx="200" cy="128" r="32" fill={NAVY} />
+      <path d="M124 250a76 76 0 0 1 152 0Z" fill={NAVY} />
+      {/* 가슴의 이름표 */}
+      <rect x="170" y="196" width="60" height="26" rx="5" fill={PAPER} />
+      <rect x="181" y="205" width="38" height="8" rx="4" fill={NAVY} />
     </Scene>
   );
 }
 
-const QUESTION_PATH = 'M160 108a42 42 0 1 1 61 37c-12 6-19 14-19 27v12';
-
-function NightQuiz() {
-  const id = useSvgId();
+function FlatQuiz() {
   return (
-    <Scene>
-      <defs>
-        <linearGradient id={`${id}bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#081d18" />
-          <stop offset="1" stopColor="#1e4d3b" />
-        </linearGradient>
-        <pattern id={`${id}dots`} width="7" height="7" patternUnits="userSpaceOnUse">
-          <circle cx="3.5" cy="3.5" r="2.2" fill="#e9f7df" />
-        </pattern>
-        <filter id={`${id}blur`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="9" />
-        </filter>
-      </defs>
-      <rect width="400" height="300" fill={`url(#${id}bg)`} />
-      {/* 뒤쪽 큰 원 — 깊이감 */}
-      <circle cx="320" cy="60" r="120" fill="#2c6a52" opacity="0.25" />
-      <circle cx="70" cy="270" r="90" fill="#2c6a52" opacity="0.2" />
-      {/* 물음표 — 빛 번짐 + 빛 알갱이 */}
+    <Scene bg={ART_BG.quiz}>
+      {/* 말풍선 */}
       <path
-        d={QUESTION_PATH}
-        fill="none"
-        stroke="#9fe0b8"
-        strokeWidth="34"
-        strokeLinecap="round"
-        opacity="0.55"
-        filter={`url(#${id}blur)`}
+        d="M128 70h144a18 18 0 0 1 18 18v94a18 18 0 0 1-18 18h-92l-30 28v-28h-22a18 18 0 0 1-18-18V88a18 18 0 0 1 18-18Z"
+        fill={PAPER}
       />
-      <circle cx="202" cy="222" r="17" fill="#9fe0b8" opacity="0.55" filter={`url(#${id}blur)`} />
+      {/* 물음표 */}
       <path
-        d={QUESTION_PATH}
+        d="M178 112a22 22 0 1 1 32 19.6c-6.6 3.2-10 7.4-10 14v4"
         fill="none"
-        stroke={`url(#${id}dots)`}
-        strokeWidth="30"
+        stroke={NAVY}
+        strokeWidth="16"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <circle cx="202" cy="222" r="15" fill={`url(#${id}dots)`} />
-      {/* 흩어지는 알갱이 */}
-      {dots(70, 21, [40, 20, 330, 260]).map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="#cdeedb" opacity={d.o * 0.55} />
-      ))}
+      <circle cx="200" cy="172" r="9" fill={NAVY} />
       {/* 정답 표시 */}
-      <g transform="translate(300 196)">
-        <circle r="30" fill={GOLD_LIGHT} />
-        <circle r="30" fill="none" stroke="#fff3c8" strokeWidth="2" opacity="0.8" />
-        <path
-          d="m-13 1 9 9 17-18"
-          fill="none"
-          stroke="#173a2c"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+      <circle cx="286" cy="196" r="26" fill={OLIVE} />
+      <path
+        d="m274 196 8 8 16-16"
+        fill="none"
+        stroke={PAPER}
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Scene>
+  );
+}
+
+/* ───────── B안 «선 그림» ───────── */
+
+const LINE = {
+  fill: 'none',
+  stroke: NAVY,
+  strokeWidth: 5,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+function LineNews() {
+  return (
+    <Scene bg={ART_BG.news}>
+      <circle cx="200" cy="150" r="104" fill={PAPER} />
+      <g {...LINE}>
+        <path d="M150 96h96a8 8 0 0 1 8 8v100a12 12 0 0 1-12 12H158a12 12 0 0 1-12-12v-90" />
+        <path d="M146 114h-10v86a16 16 0 0 0 16 16" />
+        <rect x="164" y="114" width="34" height="28" rx="3" />
+        <path d="M212 118h26M212 134h18M164 160h74M164 176h74M164 192h48" />
+      </g>
+      <circle cx="252" cy="98" r="10" fill={GOLD} />
+    </Scene>
+  );
+}
+
+function LineBaptism() {
+  return (
+    <Scene bg={ART_BG.baptism}>
+      <circle cx="200" cy="150" r="104" fill={PAPER} />
+      <circle cx="200" cy="114" r="30" fill="#efd58a" />
+      <g {...LINE}>
+        <circle cx="200" cy="124" r="20" fill={PAPER} />
+        <path d="M150 214c0-32 22-52 50-52s50 20 50 52" />
+        <rect x="180" y="184" width="40" height="18" rx="4" />
       </g>
     </Scene>
   );
 }
 
-const ART: Record<ArtTopic, () => ReactNode> = {
-  news: NightNews,
-  baptism: NightBaptism,
-  quiz: NightQuiz,
+function LineQuiz() {
+  return (
+    <Scene bg={ART_BG.quiz}>
+      <circle cx="200" cy="150" r="104" fill={PAPER} />
+      <g {...LINE}>
+        <path d="M150 96h100a12 12 0 0 1 12 12v62a12 12 0 0 1-12 12h-62l-22 20v-20h-16a12 12 0 0 1-12-12v-62a12 12 0 0 1 12-12Z" />
+        <path d="M187 124a13 13 0 1 1 19 11.5c-4 2-6 4.5-6 8.5v2" strokeWidth="6" />
+      </g>
+      <circle cx="200" cy="160" r="4.5" fill={NAVY} />
+      <circle cx="258" cy="184" r="17" fill={OLIVE} />
+      <path
+        d="m250 184 6 6 10-10"
+        fill="none"
+        stroke={PAPER}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Scene>
+  );
+}
+
+const ART: Record<ArtStyle, Record<ArtTopic, () => ReactNode>> = {
+  flat: { news: FlatNews, baptism: FlatBaptism, quiz: FlatQuiz },
+  line: { news: LineNews, baptism: LineBaptism, quiz: LineQuiz },
 };
 
-/** 카드 그림 하나 */
-export function FeatureArt({ topic }: { topic: ArtTopic }) {
-  const Art = ART[topic];
+/** 카드 그림 하나. `style` 을 주지 않으면 지금 홈에 쓰는 모양 */
+export function FeatureArt({
+  topic,
+  style = HOME_ART_STYLE,
+}: {
+  topic: ArtTopic;
+  style?: ArtStyle;
+}) {
+  const Art = ART[style][topic];
   return <Art />;
 }
