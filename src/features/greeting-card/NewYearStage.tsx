@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Sheep } from './Sheep';
+import { StandingSheep, SHOULDER, WoolArm } from './StandingSheep';
 
 /**
  * 새해 카드 무대 (2026-12-27) — 성탄 카드처럼 SVG 한 장을 시간표로 움직인다(3D·WebGL 없음).
@@ -43,28 +43,30 @@ const ease = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
-/** 옆 양이 가운데 양 어깨에 얹는 앞다리(어깨동무). 옆 양의 좌표계(가운데 양 쪽이 +x)로 그린다. */
-function ShoulderArm() {
-  return (
-    <g>
-      <path
-        d="M34 -6 Q52 -36 68 -24"
-        fill="none"
-        stroke="#e9dfca"
-        strokeWidth="13"
-        strokeLinecap="round"
-      />
-      <path
-        d="M34 -6 Q52 -36 68 -24"
-        fill="none"
-        stroke="#fbf7ee"
-        strokeWidth="10"
-        strokeLinecap="round"
-      />
-      <ellipse cx="69" cy="-23" rx="5" ry="4" fill="#4a3a31" />
-    </g>
-  );
-}
+// 양 셋의 자리. 발바닥(몸 좌표 y=72)이 앞 언덕(y≈432)에 닿게 둔다.
+const MID_S = 1.05;
+const MID_Y = 432 - 72 * MID_S;
+const SIDE_S = 0.95;
+const SIDE_Y = 432 - 72 * SIDE_S;
+const XL = 112;
+const XR = 288;
+const at = (x: number, y: number, s: number, [lx, ly]: [number, number]): [number, number] => [
+  x + lx * s,
+  y + ly * s,
+];
+// 어깨동무 팔 네 짝: [어깨에서, 옆 양 어깨 위로]
+const LINKS: [[number, number], [number, number]][] = [
+  [at(XL, SIDE_Y, SIDE_S, SHOULDER), at(200, MID_Y, MID_S, [-SHOULDER[0] + 4, SHOULDER[1] - 8])],
+  [
+    at(200, MID_Y, MID_S, [-SHOULDER[0], SHOULDER[1]]),
+    at(XL, SIDE_Y, SIDE_S, [SHOULDER[0] - 4, SHOULDER[1] - 8]),
+  ],
+  [at(200, MID_Y, MID_S, SHOULDER), at(XR, SIDE_Y, SIDE_S, [-SHOULDER[0] + 4, SHOULDER[1] - 8])],
+  [
+    at(XR, SIDE_Y, SIDE_S, [-SHOULDER[0], SHOULDER[1]]),
+    at(200, MID_Y, MID_S, [SHOULDER[0] - 4, SHOULDER[1] - 8]),
+  ],
+];
 
 /** 시간표. 안 눌렀으면 -1. full 이 false(쓰는 사람 화면)면 불이 켜지는 데서 멈춘다. `?showt=` 로 장면 고정(점검용). */
 export function useNewYearShow(full: boolean) {
@@ -124,6 +126,8 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
   // 해가 거의 다 떴을 때 친구 양 둘이 양옆에서 달려온다. 다 모이면 춤을 춘다.
   const friends = started ? ease((t - NY_RISE + 400) / 1100) : 0;
   const dancing = friends >= 1;
+  const xl = -70 + (XL + 70) * friends;
+  const xr = 470 - (470 - XR) * friends;
   // 기도 쪽지 크기 — 새해 인사카드는 150자까지라(사장님 12-27) 글이 길면 쪽지를 키우고 글자를 줄인다
   const len = prayer.length;
   const H = len <= 60 ? 156 : len <= 100 ? 190 : 240;
@@ -288,48 +292,54 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
       <g className={dancing ? 'trio dance' : 'trio'}>
         {friends > 0 && (
           <>
-            <g transform={`translate(${(-70 + 162 * friends).toFixed(1)} 374) scale(.9)`}>
-              <g className="hop hopA">
-                <Sheep look={0.3} blink={dancing} />
-              </g>
+            <g
+              transform={`translate(${xl.toFixed(1)} ${SIDE_Y}) scale(${SIDE_S})`}
+              className="kickA"
+            >
+              <StandingSheep
+                armL={dancing ? 'up' : 'down'}
+                armR={dancing ? 'none' : 'down'}
+                blink={dancing}
+                smile={dancing}
+                look={0.3}
+              />
             </g>
-            <g transform={`translate(${(470 - 162 * friends).toFixed(1)} 374) scale(-.9 .9)`}>
-              <g className="hop hopA">
-                <Sheep look={0.3} blink={dancing} />
-              </g>
+            <g
+              transform={`translate(${xr.toFixed(1)} ${SIDE_Y}) scale(${SIDE_S})`}
+              className="kickA"
+            >
+              <StandingSheep
+                armL={dancing ? 'none' : 'down'}
+                armR={dancing ? 'up' : 'down'}
+                blink={dancing}
+                smile={dancing}
+                look={0.3}
+              />
             </g>
           </>
         )}
-        <g transform="translate(200 366) scale(1.18)">
-          <g className="hop hopB">
-            <Sheep look={dancing ? 0.3 : rise} blink={dancing || (started && t % 3200 < 160)} />
-          </g>
+        <g transform={`translate(200 ${MID_Y}) scale(${MID_S})`} className="kickB">
+          <StandingSheep
+            armL={dancing ? 'none' : 'down'}
+            armR={dancing ? 'none' : 'down'}
+            blink={dancing || (started && t % 3200 < 160)}
+            smile={dancing}
+            look={dancing ? 0.3 : rise}
+          />
         </g>
-        {/* 어깨동무 앞다리 — 가운데 양보다 위에 그려야 어깨에 얹힌 것이 보인다(옆 양과 같이 튄다) */}
-        {friends > 0 && (
-          <>
-            <g transform={`translate(${(-70 + 162 * friends).toFixed(1)} 374) scale(.9)`}>
-              <g className="hop hopA">
-                <ShoulderArm />
-              </g>
-            </g>
-            <g transform={`translate(${(470 - 162 * friends).toFixed(1)} 374) scale(-.9 .9)`}>
-              <g className="hop hopA">
-                <ShoulderArm />
-              </g>
-            </g>
-          </>
-        )}
+        {/* 어깨동무 — 앞다리를 옆 양의 어깨에 건다(둘씩 엇갈려). 몸보다 위에 그려야 어깨에 얹힌 게 보인다 */}
+        {dancing &&
+          LINKS.map(([from, to], i) => <WoolArm key={i} from={from} to={to} bend={-20} />)}
         {/* 흥이 나서 떠오르는 음표 */}
         {dancing && (
           <g className="notes" fill="#e9503d" fontSize="22" fontWeight="700">
-            <text x="128" y="300" className="note n1">
+            <text x="112" y="262" className="note n1">
               ♪
             </text>
-            <text x="262" y="292" className="note n2">
+            <text x="278" y="258" className="note n2">
               ♫
             </text>
-            <text x="200" y="276" className="note n3">
+            <text x="200" y="246" className="note n3">
               ♪
             </text>
           </g>
@@ -447,7 +457,7 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
           style={{ cursor: 'pointer' }}
         >
           <circle cx="200" cy={sunY} r="64" fill="transparent" />
-          <circle cx="200" cy="372" r="80" fill="transparent" />
+          <circle cx="200" cy="360" r="84" fill="transparent" />
         </g>
       )}
     </svg>

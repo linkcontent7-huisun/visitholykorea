@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CardFollowUp, FOLLOW_CSS } from '@/features/greeting-card/CardFollowUp';
 import { createCardGift } from '@/features/greeting-card/card.repository';
 import NewYearStage, { NY_LIGHT, useNewYearShow } from '@/features/greeting-card/NewYearStage';
+import { soundSupported, useNewYearTune } from '@/features/greeting-card/newYearTune';
 import { fetchGift } from '@/features/christmas-card/gift.repository';
 import {
   cardUrl,
@@ -51,6 +52,12 @@ export default function NewYearCardPage() {
   const started = time >= 0;
   const lit = time >= NY_LIGHT;
   const finished = time >= end;
+  // 양 춤 노래: 아기 양을 누르는 순간(사용자 손길) 시작해야 폰이 소리를 막지 않는다
+  const tune = useNewYearTune();
+  const onSheep = () => {
+    start();
+    if (!tune.mutedBefore()) tune.play();
+  };
 
   const [prayer, setPrayer] = useState(() => cleanPrayer(params.get('draft'), PRAYER_MAX));
   const [draft, setDraft] = useState(() => {
@@ -147,11 +154,43 @@ export default function NewYearCardPage() {
       <NewYearStage
         t={time}
         full={full}
-        onSun={start}
+        onSun={onSheep}
         prayer={received}
         label={t('nySceneLabel')}
         tapLabel={t('nyTitleStart')}
       />
+      {started && soundSupported() && (
+        <button
+          type="button"
+          className="sound"
+          aria-pressed={tune.playing}
+          aria-label={t(tune.playing ? 'nySoundOff' : 'nySoundOn')}
+          title={t(tune.playing ? 'nySoundOff' : 'nySoundOn')}
+          onClick={() => (tune.playing ? tune.mute() : tune.play())}
+        >
+          {/* 글이 긴 언어에서도 제목을 가리지 않게 그림 단추로(이름은 aria-label) */}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+            {tune.playing ? (
+              <path
+                d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            ) : (
+              <path
+                d="M16.5 9.5l5 5M21.5 9.5l-5 5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
+        </button>
+      )}
       {started && !finished && (
         <button type="button" className="skip ghost" onClick={skip}>
           {t('nySkip')}
@@ -318,10 +357,16 @@ const CSS = `
 .nyc .notice{font-size:13px;color:#8a6a5c;margin:0;word-break:break-word}
 .nyc .hint{color:#8a6a5c;font-size:15px;margin:8px 0;text-align:center}
 .nyc .hint.tap{align-self:center;font-size:1.2rem;font-weight:800;color:#c8553d;background:#fff;border:2px solid #f3b3a1;border-radius:999px;padding:10px 20px;margin:4px 0 10px;box-shadow:0 4px 14px rgba(200,85,61,.18);animation:nytap 1.4s ease-in-out infinite}
-.nyc .trio .hop{transform-box:view-box;transform-origin:0 56px}
 .nyc .trio.dance{transform-box:view-box;transform-origin:200px 440px;animation:nysway 1.6s ease-in-out infinite}
-.nyc .trio.dance .hopA{animation:nyhop .8s ease-in-out infinite}
-.nyc .trio.dance .hopB{animation:nyhop .8s ease-in-out .4s infinite}
+.nyc .trio .legL{transform-box:view-box;transform-origin:-11px 36px}
+.nyc .trio .legR{transform-box:view-box;transform-origin:11px 36px}
+.nyc .trio.dance .legL{animation:nykickL .8s ease-in-out infinite}
+.nyc .trio.dance .legR{animation:nykickR .8s ease-in-out .4s infinite}
+.nyc .trio.dance .kickB .legL{animation-delay:.4s}
+.nyc .trio.dance .kickB .legR{animation-delay:0s}
+.nyc .sound{position:absolute;top:70px;left:14px;width:38px;height:34px;padding:0;display:grid;place-items:center;z-index:3;background:#fffaf4;color:#3b2a20;border:1px solid #e9b8a6;border-radius:10px}
+/* 넓은 화면에서는 소리·건너뛰기 단추를 그림 곁에 둔다(화면 끝에 멀리 떨어지지 않게) */
+@media (min-width:640px){.nyc .sound{left:calc(50% - 250px)}.nyc .skip{right:calc(50% - 250px)}}
 .nyc .trio .note{transform-box:fill-box;animation:nynote 2.4s ease-out infinite;opacity:0}
 .nyc .trio .n2{animation-delay:.8s}
 .nyc .trio .n3{animation-delay:1.6s}
@@ -344,8 +389,9 @@ const CSS = `
 @media (min-width:500px){.nyc .scene{border-radius:24px;overflow:hidden;margin-top:6px}}
 @keyframes nypulse{0%,100%{opacity:.35}50%{opacity:.85}}
 @keyframes nytap{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@keyframes nysway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-@keyframes nyhop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-5deg)}75%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes nysway{0%,100%{transform:rotate(-5deg) translateY(0)}25%,75%{transform:rotate(0) translateY(-6px)}50%{transform:rotate(5deg) translateY(0)}}
+@keyframes nykickL{0%,100%{transform:rotate(0)}50%{transform:rotate(28deg)}}
+@keyframes nykickR{0%,100%{transform:rotate(0)}50%{transform:rotate(-28deg)}}
 @keyframes nynote{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
-@media (prefers-reduced-motion:reduce){.nyc .halo,.nyc .hint.tap,.nyc .trio,.nyc .trio .hop,.nyc .trio .note{animation:none!important}.nyc .trio .note{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nyc .halo,.nyc .hint.tap,.nyc .trio,.nyc .trio .legL,.nyc .trio .legR,.nyc .trio .note{animation:none!important}.nyc .trio .note{opacity:1}}
 `;
