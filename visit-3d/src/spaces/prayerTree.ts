@@ -6,8 +6,13 @@ import type { Kit } from '../kit.ts';
 import type { Registry } from './props.ts';
 import type { TreeCandle, TreeEnvelope } from '../tree.ts';
 import { lifeOf } from '../tree.ts';
+import { XMAS_MAX } from '../xmasCards.ts';
 
-export interface PrayerTreeFx { setCandles(list: TreeCandle[]): void; setEnvelopes(list: TreeEnvelope[]): void }
+export interface PrayerTreeFx {
+  setCandles(list: TreeCandle[]): void; setEnvelopes(list: TreeEnvelope[]): void;
+  /** 성탄 카드 기도 봉투 n개를 건다. 처음 걸 때 눌러 읽는 대상(Interactable)을 새로 등록해 돌려준다(머리 위 표지를 만들라고) */
+  setXmasCards(n: number): import('./types.ts').Interactable | null;
+}
 export const TREE_H = 12;
 export const MY_ENV_SLOTS = 6;
 
@@ -19,6 +24,19 @@ function envelopeTexture(): THREE.CanvasTexture {
   g.beginPath(); g.moveTo(2, 2); g.lineTo(64, 50); g.lineTo(126, 2); g.moveTo(2, 86); g.lineTo(52, 40); g.moveTo(126, 86); g.lineTo(76, 40); g.stroke();
   g.fillStyle = '#b3262d'; g.beginPath(); g.arc(64, 50, 9, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#f6ecd2'; g.fillRect(61, 44, 6, 12); g.fillRect(58, 48, 12, 4);   // 십자 도장
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** 성탄 카드 봉투 — 빨간 봉투에 금색 테두리·금색 별. 순례자 기도 봉투(크림색)와 한눈에 구별된다 */
+function xmasEnvelopeTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 88;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#b3121f'; g.fillRect(0, 0, 128, 88);
+  g.strokeStyle = '#f2c94c'; g.lineWidth = 4; g.strokeRect(3, 3, 122, 82);
+  g.lineWidth = 2; g.beginPath(); g.moveTo(4, 4); g.lineTo(64, 48); g.lineTo(124, 4); g.stroke();
+  g.fillStyle = '#f2c94c'; g.beginPath();
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 14, an = k * Math.PI / 5 - Math.PI / 2; g.lineTo(64 + Math.cos(an) * r, 60 + Math.sin(an) * r); }
+  g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -146,7 +164,21 @@ export function buildPrayerTree(kit: Kit, reg: Registry, x: number, y0: number, 
   }
   function h0(i: number) { return 2.6 + (i % 3) * 1.1; }
 
+  // 성탄 카드 기도 봉투(2026-12-27 사장님) — 순례자 봉투보다 조금 크게(멀리서 눌러도 맞게) 트리 둘레에 고루 건다.
+  //   인스턴스 번호 = 기도 순서라 누른 봉투의 기도가 그대로 열린다. 1월 22일 뒤에는 목록이 비어 아무것도 걸리지 않는다
+  const xmas = inst(new THREE.PlaneGeometry(0.62, 0.43), new THREE.MeshStandardMaterial({ map: xmasEnvelopeTexture(), roughness: 0.6, emissive: 0x5a0a10, emissiveIntensity: 0.6, side: THREE.DoubleSide }), XMAS_MAX);
+  xmas.count = 0;
+  let xmasIa: import('./types.ts').Interactable | null = null;
   const fx: PrayerTreeFx = {
+    setXmasCards(n) {
+      const k = Math.min(XMAS_MAX, Math.max(0, n)); xmas.count = k;
+      for (let i = 0; i < k; i++) { const h = 1.7 + ((i * 0.7548776) % 1) * 6.3, a = i * 2.399963 + 1.9; place(xmas, i, h, a, 0.42, 1, (i % 3 - 1) * 0.08); }
+      xmas.instanceMatrix.needsUpdate = true;
+      xmas.computeBoundingSphere(); xmas.computeBoundingBox();   // 처음(0개일 때) 잡힌 빈 경계를 다시 잡는다 — 안 하면 광선이 봉투를 못 맞혀 눌러도 안 열린다(12/27 캡처에서 발견)
+      if (!k || xmasIa) { if (xmasIa) xmasIa.badge = k ? `💌 성탄 카드 기도 ${k}통` : undefined; return null; }
+      xmasIa = reg.add(xmas, { kind: 'info', id: 'xmas-card', title: '성탄 카드 기도', badge: `💌 성탄 카드 기도 ${k}통`, anchor: new THREE.Vector3(x + 5.4, y0 + 1.6, z + 2.2) });
+      return xmasIa;
+    },
     setCandles(list) {
       const n = Math.min(MAX, list.length); flames.count = n;
       for (let i = 0; i < n; i++) {

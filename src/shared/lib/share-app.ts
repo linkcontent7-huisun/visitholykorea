@@ -11,8 +11,15 @@ export type ShareResult = 'shared' | 'copied' | 'error';
  *
  * 설정 화면과 하단 「홈화면 추가」 탭이 같은 동작을 쓰기 때문에 한 곳에 뒀다(2026-09-13).
  */
-export async function shareApp(): Promise<ShareResult> {
-  const shareData = { title: document.title, url: window.location.origin };
+export async function shareApp(
+  options: { path?: string; text?: string } = {},
+): Promise<ShareResult> {
+  // path: 「홈 화면 추가」 안내(`/install`)처럼 받는 사람이 바로 볼 화면을 보낼 때 (2026-12-26)
+  const shareData = {
+    title: options.text ?? document.title,
+    text: options.text,
+    url: `${window.location.origin}${options.path ?? ''}`,
+  };
   if (navigator.share) {
     try {
       await navigator.share(shareData);

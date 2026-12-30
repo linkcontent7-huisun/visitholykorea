@@ -12,7 +12,7 @@ import { WIND, NEAR_FADE } from './sitemap/trees.ts';
 import { lightBeam, glassPool } from './textures.ts';
 import { simplifyOutdoor } from './simplify.ts';
 import { initialName, isSelfName, KEY_NICK, KEY_NICK_SELF, randomPilgrimName } from './pilgrim-name.ts';
-import { AVATARS, avatarOf, randomAvatarId, encodeNick, decodeNick, buildAvatar, animateAvatar, disposeAvatar } from './avatars.ts';
+import { AVATARS, avatarOf, randomAvatarId, randomVariant, variantName, encodeNick, decodeNick, buildAvatar, animateAvatar, disposeAvatar } from './avatars.ts';
 import nipplejs from 'nipplejs';
 import { makeMaterials } from './materials.ts';
 import { disposeTree } from './kit.ts';
@@ -23,7 +23,8 @@ import { Sound } from './audio.ts';
 import { Net } from './net.ts';
 import { createNightStars } from './stars.ts';
 import { createBarrier } from './barrier.ts';
-import { treeSummary, treeLight, treeExtend, remaining, screenPrayer, envelopeAdd, envelopeDelete, envelopeReport, type TreeSummary } from './tree.ts';
+import { treeSummary, treeLight, treeExtend, remaining, screenPrayer, envelopeAdd, envelopeDelete, envelopeReport, christmasCards, type TreeSummary } from './tree.ts';
+import { cleanXmas, xmasVisible, type XmasCard } from './xmasCards.ts';
 import { createPrayerFloat, fakePrayers, demoBigColors } from './demo.ts';
 import { createPilgrimLights, SANCTUARY_LIGHTS } from './lights.ts';
 import { fetchSummary, lightCandle, isLoggedIn, guessCountry, flag, daysLeft, sharesMainSession, type CandleSummary } from './candles.ts';
@@ -82,6 +83,8 @@ let avatarId: string = randomAvatarId();
 const forcedAvatar = new URLSearchParams(location.search).get('avatar');
 if (forcedAvatar && AVATARS.some((a) => a.id === forcedAvatar)) avatarId = forcedAvatar;
 if (!forcedAvatar) for (let i = 0; i < 4 && avatarId === lastAvatar; i++) avatarId = randomAvatarId();
+// 같은 캐릭터의 다른 차림(색동·파스텔 등, 2026-12-27) — 들어올 때마다 무작위. 촬영용 ?look=1
+let avatarVariant = 0;
 const pickBox = $('avatarPick');
 for (const a of AVATARS) {
   const b = document.createElement('button');
@@ -101,12 +104,15 @@ const pvSun = new THREE.DirectionalLight(0xffffff, 2.2); pvSun.position.set(2, 3
 // 다시 온 사람은 입장 화면을 보지 않으므로 미리보기 그래픽 장치를 만들지 않는다(페이지 여는 시간 약 1초)
 const returningEarly = (() => { try { return !params.has('entry') && !!localStorage.getItem(KEY_NICK); } catch { return false; } })();
 if (!returningEarly) try { pvRenderer = new THREE.WebGLRenderer({ canvas: pv, alpha: true, antialias: true }); pvRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pvRenderer.setSize(110, 140, false); } catch { pvRenderer = null; }
-function selectAvatar(id: string) {
+function selectAvatar(id: string, variant = randomVariant(id)) {
   avatarId = id;
+  const forcedLook = Number(new URLSearchParams(location.search).get('look'));
+  avatarVariant = Number.isInteger(forcedLook) && forcedLook > 0 ? forcedLook : variant;
   pickBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String((b as HTMLElement).dataset.id === id)));
-  $('avatarName').textContent = `오늘은 ${avatarOf(id).name}`;
+  const look = variantName(id, avatarVariant);
+  $('avatarName').textContent = `오늘은 ${avatarOf(id).name}${avatarVariant && look ? ` · ${look}` : ''}`;
   if (previewRig) pvScene.remove(previewRig.root);
-  previewRig = buildAvatar(avatarOf(id));
+  previewRig = buildAvatar(avatarOf(id), undefined, avatarVariant);
   previewRig.root.rotation.y = Math.PI;
   pvScene.add(previewRig.root);
 }
@@ -127,7 +133,7 @@ function enterNow() {
   try { localStorage.setItem(KEY_NICK, name); localStorage.setItem(KEY_NICK_SELF, isSelfName(name, localStorage) ? '1' : '0'); localStorage.setItem('vhk.avatar', avatarId); } catch { /* 무시 */ }
   $<HTMLButtonElement>('enter').disabled = true;
   previewOn = false; pvRenderer?.dispose(); pvRenderer?.forceContextLoss(); pvRenderer = null; // 미리보기 그래픽 장치(문맥)도 바로 놓는다(휴대폰은 문맥 수에 한도가 있다)
-  start(encodeNick(name, avatarId), startSel.value as SpaceId, qualitySel.value === 'high', avatarId);
+  start(encodeNick(name, avatarId, avatarVariant), startSel.value as SpaceId, qualitySel.value === 'high', avatarId);
 }
 $('enter').addEventListener('click', enterNow);
 
@@ -309,7 +315,8 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
 
   // ── 내 캐릭터 · 3인칭 카메라(로블록스식) ──
   const hanbok = isHanbokId(myAvatar) ? new HanbokLife() : null;   // 한복 단계(엄마·아빠·여자아이만) — hanbok.ts
-  const me = buildAvatar(avatarOf(myAvatar), hanbok?.tier);
+  const myLook = decodeNick(nick).variant;   // 별명에 실은 차림 번호(다른 사람 화면과 같은 모습)
+  const me = buildAvatar(avatarOf(myAvatar), hanbok?.tier, myLook);
   scene.add(me.root);
   let viewHcache = innerHeight; addEventListener('resize', () => { viewHcache = innerHeight; }); // 화면 높이는 매 프레임 읽지 않는다(읽을 때마다 화면 배치를 다시 계산하게 만든다)
   // 순례자의 빛 — 점 한 묶음(그리기 1번). 움직임은 전부 셰이더가 한다
@@ -363,7 +370,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   showPoints();
   /** 한복 단계가 오르면 내 몸을 새 한복으로 바꿔 입는다(위치·동작 상태는 그대로 이어받음) */
   const wearTier = (tier: number) => {
-    const next = buildAvatar(avatarOf(myAvatar), tier), old = me.root;
+    const next = buildAvatar(avatarOf(myAvatar), tier, myLook), old = me.root;
     next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale); next.root.visible = old.visible;
     Object.assign(next, { phase: me.phase, idle: me.idle, gesture: me.gesture, pray: me.pray, prayW: me.prayW, holdRope: me.holdRope, pullAmt: me.pullAmt });
     scene.remove(old); myTagObj.removeFromParent(); next.root.add(myTagObj); scene.add(next.root);
@@ -505,23 +512,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     // 쓸 수 있는 것 머리 위에 떠 있는 표지(포켓몬·로블록스처럼 «여기서 무엇을 할 수 있는지» 바로 보이게). 누르면 걸어가서 쓴다
     for (const b of badges) scene.remove(b.o);
     badges.length = 0;
-    for (const ia of space.interactables) {
-      const text = ia.badge ?? (ia.kind === 'door' ? '🚪 문 열기' : ia.kind === 'bell' ? '🔔 종 울리기' : ia.kind === 'portal' ? `➡️ ${ia.title}` : null);
-      if (!text) continue;
-      const el = document.createElement('button');
-      el.type = 'button'; el.className = 'badge'; el.textContent = text;
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const d = ia.anchor.distanceTo(player.pos.clone().setY(player.pos.y + 1));
-        const hit = { ia, hit: { distance: d } as THREE.Intersection };
-        if (d < 3.0 || ia.via) act(hit); else { pendingAct = hit; setMoveTarget(ia.anchor.clone().setY(player.pos.y)); }   // 경유지가 있는 곳(성모 동굴 봉헌함)은 act 가 정해진 길로 데려간다
-      });
-      const wrap = document.createElement('div'); wrap.append(el); // CSS2D 가 바깥 상자의 transform 을 쓰므로 흔들림은 안쪽에
-      const o = new CSS2DObject(wrap);
-      o.position.copy(ia.anchor).add(new THREE.Vector3(0, ia.kind === 'door' ? 1.6 : ia.id === 'prayer-tree' ? 2.3 : 0.9, 0));   // 기도 트리 단추는 서 있는 순례자의 이름표·별 배지보다 위에 둔다(겹쳐 글자를 가렸다)
-      scene.add(o);
-      badges.push({ o, el, ia });
-    }
+    for (const ia of space.interactables) addBadge(ia);
     // 설명대의 글 — 앞에 서면 아기 천사의 말풍선(화면 위 상자 하나)에 떠오른다. 3D 공중 글(CSS2D)은 더 만들지 않는다(사장님 2026-11-27: 안내줄·공중 글을 말풍선 하나로)
     holos.length = 0;
     for (const ia of space.interactables) {
@@ -672,6 +663,25 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   raycaster.far = 4;
   let target: { ia: Interactable; hit: THREE.Intersection } | null = null;
   const badges: { o: CSS2DObject; el: HTMLButtonElement; ia: Interactable }[] = [];
+  let xmas: XmasCard[] = [];   // 성탄 카드 기도 봉투(1월 22일까지) — refreshTree 가 채운다
+  /** 쓸 수 있는 것 머리 위 표지 하나 — 공간을 지을 때, 그리고 뒤늦게 생긴 대상(성탄 카드 기도 봉투)에 */
+  function addBadge(ia: Interactable) {
+    const text = ia.badge ?? (ia.kind === 'door' ? '🚪 문 열기' : ia.kind === 'bell' ? '🔔 종 울리기' : ia.kind === 'portal' ? `➡️ ${ia.title}` : null);
+    if (!text) return;
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'badge'; el.textContent = text;
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const d = ia.anchor.distanceTo(player.pos.clone().setY(player.pos.y + 1));
+      const hit = { ia, hit: { distance: d } as THREE.Intersection };
+      if (d < 3.0 || ia.via) act(hit); else { pendingAct = hit; setMoveTarget(ia.anchor.clone().setY(player.pos.y)); }   // 경유지가 있는 곳(성모 동굴 봉헌함)은 act 가 정해진 길로 데려간다
+    });
+    const wrap = document.createElement('div'); wrap.append(el); // CSS2D 가 바깥 상자의 transform 을 쓰므로 흔들림은 안쪽에
+    const o = new CSS2DObject(wrap);
+    o.position.copy(ia.anchor).add(new THREE.Vector3(0, ia.kind === 'door' ? 1.6 : ia.id === 'prayer-tree' ? 2.3 : 0.9, 0));   // 기도 트리 단추는 서 있는 순례자의 이름표·별 배지보다 위에 둔다(겹쳐 글자를 가렸다)
+    scene.add(o);
+    badges.push({ o, el, ia });
+  }
   const holos: { title: string; body: string; ia: Interactable; on: boolean; sticky?: boolean; hidden?: boolean; md?: number; hx?: number; hz?: number }[] = [];
   const hideHolo = (h: (typeof holos)[number]) => { h.hidden = true; h.hx = player.pos.x; h.hz = player.pos.z; };
   let candleGroup: string[] | null = null, candleTitle = '봉헌초';
@@ -1293,7 +1303,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
         if (ia.stand) goStand(ia, open); else open();   // 성모 동굴 봉헌함: 정면 자리로 걸어가 선 뒤 연다
         break;
       }
-      case 'info': if (ia.id === 'prayer-tree') { void openTreeCard(); break; } if (ia.id.startsWith('tree-env-')) { showMyEnvelope(Number(ia.id.slice(9))); break; } if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
+      case 'info': if (ia.id === 'prayer-tree') { void openTreeCard(); break; } if (ia.id === 'xmas-card') { showXmasCard(t.hit.instanceId ?? Math.floor(Math.random() * Math.max(1, xmas.length))); break; } if (ia.id.startsWith('tree-env-')) { showMyEnvelope(Number(ia.id.slice(9))); break; } if (ia.id.startsWith('station')) { showStation(Number(ia.id.slice(7))); break; } /* 십자가의 길: «설명» 단추를 누르면 닫았던 그 처의 설명 말풍선을 다시 띄운다(사장님 2026-11-29) */ openCard('설명', ia.title, '', ia.body ?? '', []); break;
       case 'art': openArtCard(ia); break;
       case 'seat': {
         const at = ia.seatAt?.(t.hit.instanceId ?? 0);
@@ -1374,9 +1384,24 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   // ── 기도 트리(2026-12-20 사장님): 초를 올리면 트리에 불빛이 켜지고 7일에 걸쳐 줄어든다(살피면 늘어난다). 편지지에 기도를 써 봉투에 넣으면 트리에 걸린다 ──
   let treeSum: TreeSummary | null = null;
   async function refreshTree() {
+    const sp = space;
     treeSum = await treeSummary();
     space?.fx?.prayerTree?.setCandles(treeSum.recent);
     space?.fx?.prayerTree?.setEnvelopes(treeSum.envelopes);
+    // 성탄 카드 기도 봉투(사장님 2026-12-27, 1월 22일까지) — 처음 걸릴 때 머리 위 표지도 단다. 기다리는 사이 공간을 옮겼으면 그 공간에는 걸지 않는다
+    const list = await christmasCards();
+    if (sp && sp === space && (list.length || !xmasVisible())) hangXmas(list);   // 빈 목록은 기간이 끝났을 때만 반영(시험이 건 봉투를 지우지 않게)
+  }
+  function hangXmas(list: XmasCard[]) {
+    xmas = list;
+    const ia = space?.fx?.prayerTree?.setXmasCards?.(xmas.length); if (ia) addBadge(ia);
+  }
+  function showXmasCard(i: number) {
+    const n = xmas.length;
+    if (!n || !xmasVisible()) { closeCard(); toast('성탄 카드 기도 봉투는 1월 22일까지 걸려 있었어요'); return; }
+    const k = ((i % n) + n) % n;
+    const acts: { label: string; on: () => void }[] = n > 1 ? [{ label: '다음 기도 ▶', on: () => showXmasCard(k + 1) }, { label: '◀ 이전 기도', on: () => showXmasCard(k - 1) }] : [];
+    openCard('성탄 카드 기도', `트리에 걸린 기도 ${k + 1} / ${n}`, '성탄 카드로 보낸 기도 · 1월 22일까지 걸려 있어요', xmas[k]!.body + '\n\n※ 보낸 분 이름은 싣지 않았고, 받는 분 이름은 첫 글자만 남겼습니다.', acts);
   }
   const LOCAL_NOTE = '※ 미리보기 중이라 지금은 이 기기에서만 보이는 임시 저장입니다.';
   async function openTreeCard() {
@@ -1390,6 +1415,7 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
     ];
     if (mine.length) acts.push({ label: '🔎 내 초 살피기 · 시간 늘리기', on: () => void checkMyCandles() });
     if (myEnv.length) acts.push({ label: `📖 내 기도 봉투 보기 (${myEnv.length})`, on: () => showMyEnvelope(0) });
+    if (xmas.length && xmasVisible()) acts.push({ label: `💌 성탄 카드 기도 읽기 (${xmas.length})`, on: () => showXmasCard(0) });
     if (s.public_envelopes.length) acts.push({ label: `🤝 다른 순례자의 기도 읽기 (${s.public_envelopes.length})`, on: () => showPublicEnvelope(0) });
     // 공유하기 → 성탄 카드 보내기(/christmas)로 이어 준다. 방금 걸어 둔 내 기도가 80자 이하면 카드의 기도 칸에 미리 채운다(카드는 80자까지)
     acts.push({ label: '📤 공유하기 (성탄 카드 보내기)', on: () => {
@@ -2051,5 +2077,5 @@ function start(nick: string, first: SpaceId, high: boolean, myAvatar: string) {
   void loadSpace(first);
   requestAnimationFrame(frame);
   // 점검용 손잡이(브라우저 콘솔 · 자동 시험)
-  (window as any).__vhk = { flowRest: flowChoices, flowChoices, startInteriorTour, goOutside, exitBubble, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, set camDist(v: number) { camDist = v; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
+  (window as any).__vhk = { hangXmas: (l: unknown) => hangXmas(cleanXmas(l)), showXmasCard, flowRest: flowChoices, flowChoices, startInteriorTour, goOutside, exitBubble, get guideWalk() { return guideWalk; }, get quest() { return quest; }, get nav() { return nav; }, barrier, lights, grantLight, get camDist() { return camDist; }, set camDist(v: number) { camDist = v; }, holos, points, startStations, reachStation, offerNext, get composer() { return composer; }, setMoveTarget, act, applyCandle, grade, NEAR_FADE, setHour, sound, get bodyYaw() { return bodyYaw; }, set bodyYaw(v: number) { bodyYaw = v; }, scene, me, AVATARS, buildAvatar, animateAvatar, sunDirOf: () => sunDir, player, net, get space() { return space; }, renderer, camera, loadSpace, pick: () => pickAt(new THREE.Vector2(0, 0)), farPick, clickAt, ndcOf, raycaster, get target() { return target; } };
 }

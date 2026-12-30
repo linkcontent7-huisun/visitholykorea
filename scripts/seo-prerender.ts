@@ -18,6 +18,7 @@ import {
   cardMeta,
   faqMeta,
   guideMeta,
+  installMeta,
   homeBodyHtml,
   llmsTxt,
   loginMeta,
@@ -102,6 +103,9 @@ async function main() {
   // 자주 묻는 질문 — 글이 코드에 있어 DB 가 필요 없다
   const faq = faqMeta();
   write(join(faq.path, 'index.html'), renderPage(template, faq));
+  // 홈 화면 추가 안내 — 카톡·문자로 보내는 링크의 미리보기(2026-12-26). DB 가 필요 없다
+  const install = installMeta();
+  write(join(install.path, 'index.html'), renderPage(template, install));
 
   if (!url || !key) {
     console.warn('[seo] Supabase 환경변수가 없어 성지별 HTML·sitemap 을 건너뜁니다.');
@@ -120,8 +124,10 @@ async function main() {
       lat: number | null;
       lng: number | null;
       image_url: string | null;
+      phone: string | null;
+      homepage_url: string | null;
     }>(
-      'holy_sites?select=id,name,seo_title,seo_description,description,location,region_province,lat,lng,image_url&order=name',
+      'holy_sites?select=id,name,seo_title,seo_description,description,location,region_province,lat,lng,image_url,phone,homepage_url&order=name',
     )
   ).map<SeoSite>((r) => ({
     id: r.id,
@@ -134,6 +140,8 @@ async function main() {
     lat: r.lat,
     lng: r.lng,
     imageUrl: r.image_url,
+    phone: r.phone,
+    homepageUrl: r.homepage_url,
   }));
   const routes = await fetchRows<SeoRoute>(
     'pilgrimage_routes?select=slug,title,subtitle,description&order=sort_order',

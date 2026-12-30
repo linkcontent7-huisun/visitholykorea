@@ -1,7 +1,7 @@
 import { supabase } from '@/shared/api/supabase';
 
 /**
- * 성탄 기도 선물 짧은 링크 (`/g/코드`). 이름·기도는 30일만 서버에 보관한다.
+ * 성탄 기도 선물 짧은 링크 (`/g/코드`). 이름·기도는 서버에 1년 보관한다(2026-12-28 부터 보낸 카드. 그 전 것은 30일).
  * 표(`christmas_gifts`)가 아직 없거나 서버가 안 되면 null — 호출한 쪽이 주소에 담는 방식(/c/코드)으로 대신한다.
  */
 export async function createGift(name: string, prayer: string): Promise<string | null> {

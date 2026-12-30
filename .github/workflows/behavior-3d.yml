@@ -1,0 +1,34 @@
+name: Behavior 3D
+
+on:
+  pull_request:
+
+jobs:
+  behavior-3d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: visit-3d/package-lock.json
+      - name: 3D 의존성 설치·빌드
+        working-directory: visit-3d
+        run: |
+          npm ci
+          npm run build
+      - name: 검사 도구 설치 (package.json 은 바꾸지 않음)
+        run: npm i --no-save --prefix "$RUNNER_TEMP/pp" puppeteer-core && ln -s "$RUNNER_TEMP/pp/node_modules" node_modules
+      - name: 3D 동작 점검 (360·390·1440 폭, 서버에 쓰는 요청·실시간 방 연결은 막음)
+        working-directory: visit-3d
+        run: |
+          npx vite preview --port 4174 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4174/visit/ >/dev/null && break; sleep 1; done
+          cd ..
+          SOFTWARE_GL=1 CHROME=$(which google-chrome) BASE=http://localhost:4174/visit/ OUT=behavior-3d-out node scripts/ops/behavior-check-3d.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: behavior-3d-screens
+          path: behavior-3d-out

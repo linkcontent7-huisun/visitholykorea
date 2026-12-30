@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { TITLE_HOLD_ATTR } from '@/shared/hooks/use-shortcut-points-home';
 import { useSettings } from '@/shared/i18n/use-settings';
 import { foreignTitleFromHeading, HOME_TITLE, titleFromHeading } from './document-title';
 
@@ -32,6 +33,8 @@ export function DocumentTitleSync() {
         return;
       }
       const applyForeign = () => {
+        // 홈 화면 추가 안내가 떠 있는 동안은 바로가기 이름(앱 이름)을 지킨다(use-shortcut-points-home)
+        if (document.documentElement.dataset[TITLE_HOLD_ATTR]) return;
         const next = foreignTitleFromHeading(document.querySelector('h1')?.textContent, pathname);
         if (next && document.title !== next) document.title = next;
       };
@@ -56,6 +59,7 @@ export function DocumentTitleSync() {
       return;
     }
     const apply = () => {
+      if (document.documentElement.dataset[TITLE_HOLD_ATTR]) return;
       const next = titleFromHeading(document.querySelector('h1')?.textContent, pathname);
       if (next && document.title !== next) document.title = next;
     };

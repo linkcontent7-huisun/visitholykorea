@@ -39,7 +39,9 @@ export function cleanName(raw: string | null | undefined): string {
 
 /** 기도 글: 80자까지. 주소에만 담기므로(서버 저장 없음) 짧게 둔다. 욕설·광고 낌새가 있으면 비운다. */
 export const PRAYER_MAX = 80;
-export function cleanPrayer(raw: string | null | undefined): string {
+/** 새해 인사카드는 150자까지(2026-12-27 사장님 «150자»). 성탄 카드는 80자 그대로. */
+export const NEW_YEAR_PRAYER_MAX = 150;
+export function cleanPrayer(raw: string | null | undefined, max = PRAYER_MAX): string {
   if (!raw) return '';
   const noCtl = Array.from(raw)
     .filter((c) => c.charCodeAt(0) >= 32)
@@ -48,15 +50,21 @@ export function cleanPrayer(raw: string | null | undefined): string {
     .replace(/[<>`\\]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, PRAYER_MAX);
+    .slice(0, max);
   const flat = t.toLowerCase().replace(/[\s._-]/g, '');
   return BLOCK.some((w) => flat.includes(w)) ? '' : t;
 }
 
-export function cardUrl(name: string, from: string, prayer = '', path = '/christmas'): string {
+export function cardUrl(
+  name: string,
+  from: string,
+  prayer = '',
+  path = '/christmas',
+  max = PRAYER_MAX,
+): string {
   const u = new URL(path, window.location.origin);
   if (name && name !== DEFAULT_NAME) u.searchParams.set('n', name);
-  const p = cleanPrayer(prayer);
+  const p = cleanPrayer(prayer, max);
   if (p) u.searchParams.set('p', p);
   u.searchParams.set('from', from);
   return u.toString();

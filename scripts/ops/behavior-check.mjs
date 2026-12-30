@@ -49,6 +49,7 @@ async function open(W, url, opts = {}) {
     });
     Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
   });
+  if (opts.ua) await page.setUserAgent(opts.ua);
   await page.setRequestInterception(true);
   page.on('request', (r) => {
     const u = r.url();
@@ -70,7 +71,7 @@ async function open(W, url, opts = {}) {
       return r.abort();
     r.continue();
   });
-  await page.goto(BASE + url, { waitUntil: 'networkidle2', timeout: 60000 });
+  await page.goto(BASE + url, { waitUntil: 'networkidle2', timeout: 60000, referer: opts.referer });
   await sleep(opts.wait ?? 1500);
   if (opts.dismiss !== false) await dismiss(page);
   return page;
@@ -250,6 +251,92 @@ const FLOWS = [
       );
       expect(/막혔어요/.test(t), '복사 실패 안내가 없음');
       await page.close();
+    },
+  ],
+  [
+    '홈 화면 추가 안내(네이버 앱·검색 첫 방문)',
+    async (W) => {
+      // 2026-12-26: 네이버 앱에는 ⋮ 가 없다 — 오른쪽 아래 ≡ 를 짚는 안내가 떠야 한다
+      const NAVER =
+        'Mozilla/5.0 (Linux; Android 14; SM-S918N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 NAVER(inapp; search; 2000; 12.10.2; 14)';
+      const page = await open(W, '/install', { ua: NAVER, dismiss: false });
+      expect(
+        await waitFor(page, () => !!document.querySelector('[data-guide-kind="android-naver"]')),
+        '/install 에 네이버 앱 안내가 안 뜸',
+      );
+      expect(
+        await page.evaluate(() => {
+          const el = document.querySelector('[data-testid=install-spot]');
+          return el?.dataset.glyph === 'lines-two' && el?.dataset.toolbar === 'naver';
+        }),
+        '그림이 네이버 막대의 ═ 를 짚지 않음',
+      );
+      // /install 에서는 사이트 하단 탭을 숨긴다 — 네이버 막대 바로 위 «더보기»(≡)와 헷갈리지 않게
+      expect(
+        !(await page.evaluate(() => !!document.getElementById('tab-menu'))),
+        '/install 에 하단 탭이 보임',
+      );
+      expect(await clickText(page, /이 안내 보내기/), '안내 보내기 단추가 없음');
+      await sleep(600);
+      expect(
+        await page.evaluate(() => window.__clip.some((c) => c.endsWith('/install'))),
+        '보낸 링크가 /install 이 아님',
+      );
+      await page.close();
+      // 검색으로 처음 온 휴대폰: 아래 작은 안내 한 번 → 「방법 보기」 → /install
+      if (W >= 1024) return;
+      const p2 = await open(W, '/search', {
+        ua: NAVER,
+        referer: 'https://m.search.naver.com/search.naver?query=x',
+        dismiss: false,
+      });
+      expect(
+        await waitFor(p2, () => !!document.getElementById('search-install-hint')),
+        '검색 첫 방문 안내가 안 뜸',
+      );
+      expect(await clickText(p2, /방법 보기/), '방법 보기 단추가 없음');
+      await sleep(1200);
+      // 안내 화면은 주소창을 / 로 바꿔 둔다(바로가기가 첫 화면을 열게) — 화면으로 확인한다
+      expect(
+        await waitFor(p2, () => !!document.getElementById('install-page-share')),
+        '방법 보기를 눌렀는데 안내 화면이 아님',
+      );
+      await p2.reload({ waitUntil: 'networkidle2' });
+      await p2.goto(BASE + '/search', { waitUntil: 'networkidle2' });
+      await sleep(1200);
+      expect(
+        !(await p2.evaluate(() => !!document.getElementById('search-install-hint'))),
+        '검색 첫 방문 안내가 두 번 뜸',
+      );
+      await p2.close();
+      // 더보기 → 홈화면 추가 시트(검색 첫 방문 안내를 본 뒤라 그 안내는 다시 안 뜬다): 시트가 열리면 하단 탭 «더보기»가 덮여 눌리지 않아야 한다
+      {
+        const p0 = await open(W, '/menu', { ua: NAVER, dismiss: false });
+        await p0.evaluate(() => document.getElementById('menu-item-install')?.click());
+        expect(
+          await waitFor(p0, () => !!document.getElementById('install-share-sheet')),
+          '홈화면 추가 시트가 안 열림',
+        );
+        const covered = await p0.evaluate(() => {
+          const tab = document.getElementById('tab-menu');
+          if (!tab) return true;
+          const r = tab.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !tab.contains(hit);
+        });
+        expect(covered, '시트가 열렸는데 하단 «더보기»가 그대로 눌림');
+        // 안내가 떠 있는 동안 주소창은 첫 화면(/) — 네이버 «홈 화면에 추가»가 지금 주소로 바로가기를 만든다
+        expect((await path(p0)) === '/', `시트가 열렸는데 주소가 / 가 아님(${await path(p0)})`);
+        await p0.evaluate(() =>
+          document.querySelector('#install-share-sheet button[aria-label]')?.click(),
+        );
+        await sleep(600);
+        expect(
+          (await path(p0)) === '/menu',
+          `시트를 닫았는데 주소가 /menu 로 안 돌아옴(${await path(p0)})`,
+        );
+        await p0.close();
+      }
     },
   ],
 ];

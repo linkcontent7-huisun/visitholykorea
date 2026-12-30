@@ -1,3 +1,4 @@
+// 🔒 2026-12-27 사장님 지시: 「홈 화면 추가」 코드는 사장님 허락 없이 고치지 않는다. 이유·지킴이 시험은 docs/40-knowledge/보호-목록.md
 /**
  * 「홈 화면에 추가」(PWA 설치).
  *
@@ -62,10 +63,18 @@ export function isStandalone(): boolean {
   );
 }
 
-/** 카카오톡·인스타그램 같은 앱 안 브라우저 — 홈 화면 추가가 안 된다. */
+/**
+ * 카카오톡·네이버 앱·인스타그램 같은 앱 안 브라우저 — 설치 창(beforeinstallprompt)이 없다.
+ * 네이버 앱(안드로이드)은 자기 메뉴에 「홈 화면에 추가」가 있어 안내 화면이 따로 알려 준다(install-guide.ts).
+ */
 export function isInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+  return /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+}
+
+/** 브라우저가 설치 창을 줄 수 있는 상태인지 (beforeinstallprompt 를 받아 둠) */
+export function hasInstallPrompt(): boolean {
+  return deferred !== null;
 }
 
 export function isIos(): boolean {
