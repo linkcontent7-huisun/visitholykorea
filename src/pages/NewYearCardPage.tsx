@@ -139,7 +139,10 @@ export default function NewYearCardPage() {
   return (
     <main className="nyc">
       <style>{CSS + FOLLOW_CSS}</style>
-      <p className="eyebrow">{t('nyEyebrow')}</p>
+      {/* 머리말을 누르면 비지트홀리코리아 홈으로(받은 사람이 사이트를 알게) */}
+      <a className="eyebrow" href="/?from=newyear">
+        {t('nyEyebrow')}
+      </a>
       <h1>{title}</h1>
       <NewYearStage
         t={time}
@@ -185,7 +188,7 @@ export default function NewYearCardPage() {
         )
       ) : (
         <section className="send">
-          {!lit && <p className="hint">{t('nyTapHint')}</p>}
+          {!lit && <p className="hint tap">{t('nyTapHint')}</p>}
           <label htmlFor="ny-pr">{t('nyPrayerLabel')}</label>
           <textarea
             id="ny-pr"
@@ -261,9 +264,25 @@ export default function NewYearCardPage() {
         </section>
       )}
 
-      {(boxed || (received && finished)) && <CardFollowUp lang={language} source="newyear" />}
+      {/* 성탄 카드처럼 카드 아래에 사이트로 들어가는 길을 둔다. 새해 카드를 만들 때 성탄 카드의
+          «명동대성당 3D로 들어가 초 켜기» 단추를 옮겨 오지 않아, 받은 사람이 사이트로 갈 길이 없었다
+          (로그인한 상태면 가입 단추도 숨어서 아무 길이 없었다 — 2026-12-30 사장님 폰). */}
+      {(!received || finished) && (
+        <nav className="enter-row" aria-label={t('nyGoHome')}>
+          <a className="enter" href="/?from=newyear">
+            <b>{t('nyGoHome')}</b>
+            <span>{t('nyGoHomeSub')}</span>
+          </a>
+          <a className="enter ghost3d" href="/visit/?from=newyear">
+            {t('nyEnter3d')}
+          </a>
+          <p className="foot">
+            {t('ny3dNote')} {t('nyFoot')}
+          </p>
+        </nav>
+      )}
 
-      {(!received || finished) && <p className="foot">{t('nyFoot')}</p>}
+      {(boxed || (received && finished)) && <CardFollowUp lang={language} source="newyear" />}
     </main>
   );
 }
@@ -272,7 +291,13 @@ export default function NewYearCardPage() {
 // 짙은 갈색 글, 붉은 단추. 성탄 카드(남색)와 따로 간다. 가입·소식 칸(FOLLOW_CSS 는 남색용)도 아래에서 밝게 덮는다.
 const CSS = `
 .nyc{min-height:100dvh;background:linear-gradient(#fff7ec,#ffeae3 55%,#fde0d8);color:#3b2a20;display:flex;flex-direction:column;align-items:center;padding:12px 16px 28px;position:relative;overflow:hidden;font-family:inherit}
-.nyc .eyebrow{font-size:12px;letter-spacing:.14em;color:#c8553d;font-weight:700;margin:6px 0 0}
+.nyc .eyebrow{font-size:12px;letter-spacing:.14em;color:#c8553d;font-weight:700;margin:6px 0 0;text-decoration:none;padding:4px 8px}
+.nyc .enter-row{width:min(100%,380px);display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.nyc .enter{min-height:56px;border-radius:12px;background:#3b2a20;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 14px;text-align:center;text-decoration:none}
+.nyc .enter b{font-size:16px}
+.nyc .enter span{font-size:13px;opacity:.85}
+.nyc .enter.ghost3d{min-height:48px;background:#fffaf4;color:#3b2a20;border:1px solid #e9b8a6;font-weight:700;font-size:15px}
+.nyc .enter-row .foot{margin-top:4px;max-width:none}
 .nyc h1{font-size:1.375rem;margin:4px 0 2px;text-align:center;line-height:1.3;max-width:420px;color:#3b2a20}
 .nyc .scene{width:calc(100% + 32px);max-width:460px;height:auto;max-height:calc(100dvh - 120px);margin:0 -16px 0}
 .nyc .halo{animation:nypulse 2.4s ease-in-out infinite}
@@ -292,6 +317,14 @@ const CSS = `
 .nyc .linkbox{height:40px;font-size:13px;color:#8a6a5c;text-overflow:ellipsis}
 .nyc .notice{font-size:13px;color:#8a6a5c;margin:0;word-break:break-word}
 .nyc .hint{color:#8a6a5c;font-size:15px;margin:8px 0;text-align:center}
+.nyc .hint.tap{align-self:center;font-size:1.2rem;font-weight:800;color:#c8553d;background:#fff;border:2px solid #f3b3a1;border-radius:999px;padding:10px 20px;margin:4px 0 10px;box-shadow:0 4px 14px rgba(200,85,61,.18);animation:nytap 1.4s ease-in-out infinite}
+.nyc .trio .hop{transform-box:view-box;transform-origin:0 56px}
+.nyc .trio.dance{transform-box:view-box;transform-origin:200px 440px;animation:nysway 1.6s ease-in-out infinite}
+.nyc .trio.dance .hopA{animation:nyhop .8s ease-in-out infinite}
+.nyc .trio.dance .hopB{animation:nyhop .8s ease-in-out .4s infinite}
+.nyc .trio .note{transform-box:fill-box;animation:nynote 2.4s ease-out infinite;opacity:0}
+.nyc .trio .n2{animation-delay:.8s}
+.nyc .trio .n3{animation-delay:1.6s}
 .nyc .blessing{font-size:19px;text-align:center;line-height:1.6;margin:8px 0 4px;word-break:keep-all;overflow-wrap:anywhere;color:#3b2a20}
 .nyc .blessing.long{font-size:16px}
 .nyc .foot{font-size:12px;color:#a08476;text-align:center;margin-top:14px;max-width:340px;line-height:1.5}
@@ -310,5 +343,9 @@ const CSS = `
 .nyc .follow .err{color:#c0392b}
 @media (min-width:500px){.nyc .scene{border-radius:24px;overflow:hidden;margin-top:6px}}
 @keyframes nypulse{0%,100%{opacity:.35}50%{opacity:.85}}
-@media (prefers-reduced-motion:reduce){.nyc .halo{animation:none}}
+@keyframes nytap{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes nysway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes nyhop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-5deg)}75%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes nynote{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+@media (prefers-reduced-motion:reduce){.nyc .halo,.nyc .hint.tap,.nyc .trio,.nyc .trio .hop,.nyc .trio .note{animation:none!important}.nyc .trio .note{opacity:1}}
 `;

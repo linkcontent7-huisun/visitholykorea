@@ -43,6 +43,29 @@ const ease = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** 옆 양이 가운데 양 어깨에 얹는 앞다리(어깨동무). 옆 양의 좌표계(가운데 양 쪽이 +x)로 그린다. */
+function ShoulderArm() {
+  return (
+    <g>
+      <path
+        d="M34 -6 Q52 -36 68 -24"
+        fill="none"
+        stroke="#e9dfca"
+        strokeWidth="13"
+        strokeLinecap="round"
+      />
+      <path
+        d="M34 -6 Q52 -36 68 -24"
+        fill="none"
+        stroke="#fbf7ee"
+        strokeWidth="10"
+        strokeLinecap="round"
+      />
+      <ellipse cx="69" cy="-23" rx="5" ry="4" fill="#4a3a31" />
+    </g>
+  );
+}
+
 /** 시간표. 안 눌렀으면 -1. full 이 false(쓰는 사람 화면)면 불이 켜지는 데서 멈춘다. `?showt=` 로 장면 고정(점검용). */
 export function useNewYearShow(full: boolean) {
   const [t, setT] = useState(() => {
@@ -98,6 +121,9 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
   const open = full ? ease((t - NY_OPEN) / 700) : 0;
   const note = full ? ease((t - NY_NOTE) / 900) : 0;
   const sparkle = full ? Math.max(0, (t - NY_OPEN) / 2600) : 0;
+  // 해가 거의 다 떴을 때 친구 양 둘이 양옆에서 달려온다. 다 모이면 춤을 춘다.
+  const friends = started ? ease((t - NY_RISE + 400) / 1100) : 0;
+  const dancing = friends >= 1;
   // 기도 쪽지 크기 — 새해 인사카드는 150자까지라(사장님 12-27) 글이 길면 쪽지를 키우고 글자를 줄인다
   const len = prayer.length;
   const H = len <= 60 ? 156 : len <= 100 ? 190 : 240;
@@ -255,11 +281,59 @@ export default function NewYearStage({ t, full, onSun, prayer = '', label, tapLa
         <ellipse cx="-8" cy="-24" rx="14" ry="4" fill="#5cae73" />
       </g>
 
-      {/* 아기 양 — 성탄 카드의 트리 자리(가운데). 불이 켜지면 살짝 들썩이고, 가끔 눈을 깜빡인다 */}
-      <g
-        transform={`translate(200 ${(366 - (lit(5) > 0 ? Math.abs(Math.sin(t / 420)) * 4 : 0)).toFixed(1)}) scale(1.18)`}
-      >
-        <Sheep look={rise} blink={started && t % 3200 < 160} />
+      {/* 아기 양 셋 — 해가 다 뜨면 양 옆에서 두 마리가 달려와 어깨동무를 하고 함께 춤춘다
+          (2026-12-30 사장님: «해가 떠오르면서 양들이 3마리 모여서 어깨동무하고 서로 춤추는 재미난 웃음 코드»).
+          모여드는 것은 시간표(t)로, 춤은 CSS 반복 애니메이션으로 한다(가볍고 끝없이 돈다).
+          움직임 줄이기를 켠 기기는 셋이 어깨동무한 멈춘 그림으로 보인다(CSS 의 reduce). */}
+      <g className={dancing ? 'trio dance' : 'trio'}>
+        {friends > 0 && (
+          <>
+            <g transform={`translate(${(-70 + 162 * friends).toFixed(1)} 374) scale(.9)`}>
+              <g className="hop hopA">
+                <Sheep look={0.3} blink={dancing} />
+              </g>
+            </g>
+            <g transform={`translate(${(470 - 162 * friends).toFixed(1)} 374) scale(-.9 .9)`}>
+              <g className="hop hopA">
+                <Sheep look={0.3} blink={dancing} />
+              </g>
+            </g>
+          </>
+        )}
+        <g transform="translate(200 366) scale(1.18)">
+          <g className="hop hopB">
+            <Sheep look={dancing ? 0.3 : rise} blink={dancing || (started && t % 3200 < 160)} />
+          </g>
+        </g>
+        {/* 어깨동무 앞다리 — 가운데 양보다 위에 그려야 어깨에 얹힌 것이 보인다(옆 양과 같이 튄다) */}
+        {friends > 0 && (
+          <>
+            <g transform={`translate(${(-70 + 162 * friends).toFixed(1)} 374) scale(.9)`}>
+              <g className="hop hopA">
+                <ShoulderArm />
+              </g>
+            </g>
+            <g transform={`translate(${(470 - 162 * friends).toFixed(1)} 374) scale(-.9 .9)`}>
+              <g className="hop hopA">
+                <ShoulderArm />
+              </g>
+            </g>
+          </>
+        )}
+        {/* 흥이 나서 떠오르는 음표 */}
+        {dancing && (
+          <g className="notes" fill="#e9503d" fontSize="22" fontWeight="700">
+            <text x="128" y="300" className="note n1">
+              ♪
+            </text>
+            <text x="262" y="292" className="note n2">
+              ♫
+            </text>
+            <text x="200" y="276" className="note n3">
+              ♪
+            </text>
+          </g>
+        )}
       </g>
 
       {/* 복주머니 */}
