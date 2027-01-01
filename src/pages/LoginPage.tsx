@@ -12,6 +12,7 @@ import {
 import { bumpCardJoin, bumpSignup, CARD_JOIN_FLAG } from '@/features/counters/counters.repository';
 import { SIGNUP_BENEFITS } from '@/features/auth/lib/signup-benefits';
 import { HAS_ANY_SOCIAL, isSocialEnabled } from '@/features/auth/lib/providers';
+import { detectInAppBrowser, externalBrowserUrl } from '@/features/auth/lib/in-app-browser';
 import { BackButton } from '@/shared/components/ui/BackButton';
 import { Button } from '@/shared/components/ui/Button';
 import { PageContainer } from '@/shared/components/ui/PageContainer';
@@ -45,6 +46,22 @@ export default function LoginPage() {
   const [invalidField, setInvalidField] = useState<'password' | 'passwordConfirmation' | null>(
     null,
   );
+  // 앱 안 브라우저(카톡·인스타 등)면 구글 로그인이 막힌다 — 안내하고 바깥 브라우저로 연다(2027-01-01)
+  const [inApp] = useState(() => detectInAppBrowser(navigator.userAgent));
+  const [linkCopied, setLinkCopied] = useState(false);
+  const externalUrl = inApp
+    ? externalBrowserUrl(inApp, window.location.href, navigator.userAgent)
+    : null;
+
+  const copyPageLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+    } catch {
+      // 복사를 못 하는 앱도 있다 — 그때는 안내 문구만 남는다
+      setLinkCopied(false);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -224,6 +241,41 @@ export default function LoginPage() {
               </div>
               <p className="mb-6 text-base text-app-text-muted">{t('socialLoginHint')}</p>
 
+              {inApp && (
+                <div
+                  id="in-app-login-note"
+                  role="note"
+                  className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-left"
+                >
+                  <p className="text-base font-bold text-app-text">{t('inAppLoginTitle')}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-app-text">
+                    {t('inAppLoginBody')}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {externalUrl && (
+                      <a
+                        href={externalUrl}
+                        className="inline-flex min-h-11 items-center rounded-lg bg-brand-blue px-4 text-sm font-bold text-white"
+                      >
+                        {t('inAppOpenBrowser')}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void copyPageLink()}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-app-border bg-white px-4 text-sm font-bold text-app-text"
+                    >
+                      {t('inAppCopyLink')}
+                    </button>
+                  </div>
+                  {linkCopied && (
+                    <p role="status" className="mt-2 text-sm font-bold text-brand-blue">
+                      {t('inAppCopied')}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center justify-center gap-5">
                 {isSocialEnabled('naver') && (
                   <button
@@ -262,6 +314,15 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => {
                       void bumpSignup('signup_social', language);
+                      // 앱 안에서는 구글이 403 으로 막으므로 보내지 않는다 — 바깥 브라우저로 같은 화면을 연다
+                      if (inApp) {
+                        if (externalUrl) window.location.href = externalUrl;
+                        else
+                          document
+                            .getElementById('in-app-login-note')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                      }
                       handleOAuth('google');
                     }}
                     disabled={loading}
