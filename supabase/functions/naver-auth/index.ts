@@ -17,6 +17,7 @@
  */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { 돌아갈_주소, 돌아갈_쿠키 } from '../_shared/return-origin.ts';
 
 const NAVER_CLIENT_ID = Deno.env.get('NAVER_CLIENT_ID');
 const NAVER_CLIENT_SECRET = Deno.env.get('NAVER_CLIENT_SECRET');
@@ -36,8 +37,11 @@ function 콜백주소(req: Request): string {
 }
 
 /** 로그인 실패 시 사용자를 앱으로 돌려보내며 이유를 쿼리로 남긴다. */
-function 실패(reason: string, via?: string): Response {
-  const to = new URL(APP_URL);
+/** 끝난 뒤 돌아갈 주소를 담는 쿠키 — 시작한 주소(맨주소/www)로 돌려보낸다(_shared/return-origin.ts). */
+const RETURN_COOKIE = 'naver_oauth_return';
+
+function 실패(reason: string, via?: string, base: string = APP_URL): Response {
+  const to = new URL(base);
   to.searchParams.set('auth_error', reason);
   // 이미 다른 방법으로 가입한 이메일이면 그 방법을 알려 줘야 이용자가 「불안정」이 아니라 「다른 단추」임을 안다
   if (via) to.searchParams.set('auth_via', via);
@@ -63,20 +67,23 @@ Deno.serve(async (req) => {
     authorize.searchParams.set('state', state);
     // M-01(보안 진단 2026-09-13): state 를 브라우저 쿠키에 묶는다. 콜백에서 쿼리 state 와 쿠키를
     // 대조해, 공격자가 만든 콜백 URL 을 피해자에게 열게 하는 로그인 CSRF 를 막는다.
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: authorize.toString(),
-        'set-cookie': `naver_oauth_state=${state}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`,
-      },
-    });
+    const headers = new Headers({ location: authorize.toString() });
+    headers.append(
+      'set-cookie',
+      `naver_oauth_state=${state}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`,
+    );
+    const returnCookie = 돌아갈_쿠키(RETURN_COOKIE, url.searchParams.get('return_to'));
+    if (returnCookie) headers.append('set-cookie', returnCookie);
+    return new Response(null, { status: 302, headers });
   }
 
   // ── 2단계: 콜백 처리 ─────────────────────────────────────
   if (url.pathname.endsWith('/callback')) {
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
-    if (!code || !state) return 실패('naver_denied');
+    const back = 돌아갈_주소(req.headers.get('cookie'), RETURN_COOKIE, APP_URL);
+    const 실패로 = (reason: string, via?: string) => 실패(reason, via, back);
+    if (!code || !state) return 실패로('naver_denied');
 
     // M-01: 쿼리 state 가 /login 이 심은 쿠키와 일치해야 한다.
     const cookieState = (req.headers.get('cookie') ?? '')
@@ -84,7 +91,7 @@ Deno.serve(async (req) => {
       .map((c) => c.trim())
       .find((c) => c.startsWith('naver_oauth_state='))
       ?.slice('naver_oauth_state='.length);
-    if (!cookieState || cookieState !== state) return 실패('naver_state');
+    if (!cookieState || cookieState !== state) return 실패로('naver_state');
 
     // code → access_token
     const tokenUrl = new URL('https://nid.naver.com/oauth2.0/token');
@@ -95,7 +102,7 @@ Deno.serve(async (req) => {
     tokenUrl.searchParams.set('state', state);
     const tokenRes = await fetch(tokenUrl);
     const token = await tokenRes.json();
-    if (!token.access_token) return 실패('naver_token');
+    if (!token.access_token) return 실패로('naver_token');
 
     // access_token → 프로필 (이메일은 네이버 앱 설정에서 "필수 제공"으로 켜야 한다)
     const profileRes = await fetch('https://openapi.naver.com/v1/nid/me', {
@@ -103,7 +110,7 @@ Deno.serve(async (req) => {
     });
     const profile = await profileRes.json();
     const naver = profile?.response;
-    if (!naver?.email) return 실패('naver_no_email');
+    if (!naver?.email) return 실패로('naver_no_email');
 
     // 이메일 기준으로 사용자 생성(이미 있으면 그대로 사용)
     const { error: createError } = await admin.auth.admin.createUser({
@@ -114,7 +121,7 @@ Deno.serve(async (req) => {
     // "이미 존재" 오류는 정상 경로다 — 재로그인이 그렇다.
     const alreadyExists = !!createError && `${createError.message}`.includes('already');
     if (createError && !alreadyExists) {
-      return 실패('naver_create');
+      return 실패로('naver_create');
     }
 
     // M-02(보안 진단 2026-09-13): 같은 이메일의 계정이 다른 경로(이메일·카카오 등)로 만들어졌다면
@@ -131,7 +138,7 @@ Deno.serve(async (req) => {
         const { data: existing } = await admin.auth.admin.getUserById(prof.id);
         const madeBy =
           existing?.user?.user_metadata?.provider ?? existing?.user?.app_metadata?.provider;
-        if (madeBy && madeBy !== 'naver') return 실패('account_exists_other_provider', madeBy);
+        if (madeBy && madeBy !== 'naver') return 실패로('account_exists_other_provider', madeBy);
       }
     }
 
@@ -139,15 +146,15 @@ Deno.serve(async (req) => {
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email: naver.email,
-      options: { redirectTo: APP_URL },
+      options: { redirectTo: back },
     });
     const hashed = link?.properties?.hashed_token;
-    if (linkError || !hashed) return 실패('naver_link');
+    if (linkError || !hashed) return 실패로('naver_link');
 
     const verify = new URL(`${SUPABASE_URL}/auth/v1/verify`);
     verify.searchParams.set('token', hashed);
     verify.searchParams.set('type', 'magiclink');
-    verify.searchParams.set('redirect_to', APP_URL);
+    verify.searchParams.set('redirect_to', back);
     return Response.redirect(verify.toString(), 302);
   }
 

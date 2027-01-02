@@ -43,7 +43,7 @@ export async function signInWithOAuth(provider: 'google' | 'kakao' | 'facebook')
   // 스마트폰의 카카오는 카카오톡 앱 간편로그인으로 — Supabase 제공자(REST)는 아이디·비밀번호를
   // 치게 해서 사장님 지적(2026-09-19). kakao-auth 함수가 상태 쿠키를 발급하고 앱의 SDK 페이지로 보낸다.
   if (provider === 'kakao' && isMobileBrowser()) {
-    window.location.href = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/kakao-auth/login`;
+    window.location.href = functionLoginUrl('kakao-auth');
     return { data: { provider, url: null }, error: null };
   }
   return supabase.auth.signInWithOAuth({
@@ -65,8 +65,20 @@ export function isMobileBrowser(ua: string = navigator.userAgent): boolean {
  * 앱으로 돌려보낸다. supabase/functions/naver-auth 참고.
  */
 export function signInWithNaver() {
-  const base = import.meta.env.VITE_SUPABASE_URL;
-  window.location.href = `${base}/functions/v1/naver-auth/login`;
+  window.location.href = functionLoginUrl('naver-auth');
+}
+
+/**
+ * 카카오·네이버 로그인 함수의 시작 주소 — 지금 주소(`origin`)를 `return_to` 로 넘긴다(2027-01-01).
+ * 함수는 허용된 주소(맨주소·www)일 때만 끝난 뒤 그리로 돌려보낸다. 안 넘기면 시크릿 APP_URL(www)로 가서
+ * 맨주소에서 가입한 사람이 맨주소에선 로그인 안 된 것처럼 보였다(`supabase/functions/_shared/return-origin.ts`).
+ */
+export function functionLoginUrl(
+  fn: 'kakao-auth' | 'naver-auth',
+  origin: string = window.location.origin,
+  base: string = import.meta.env.VITE_SUPABASE_URL,
+): string {
+  return `${base}/functions/v1/${fn}/login?return_to=${encodeURIComponent(origin)}`;
 }
 
 /**

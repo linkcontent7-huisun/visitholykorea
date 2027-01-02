@@ -19,6 +19,7 @@
  */
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { 돌아갈_주소, 돌아갈_쿠키 } from '../_shared/return-origin.ts';
 
 const KAKAO_REST_KEY = Deno.env.get('KAKAO_REST_KEY');
 const KAKAO_JS_KEY = Deno.env.get('KAKAO_JS_KEY');
@@ -37,8 +38,11 @@ function 콜백주소(req: Request): string {
   return `https://${url.host}/functions/v1/kakao-auth/callback`;
 }
 
-function 실패(reason: string, via?: string): Response {
-  const to = new URL(APP_URL);
+/** 끝난 뒤 돌아갈 주소를 담는 쿠키 — 시작한 주소(맨주소/www)로 돌려보낸다(_shared/return-origin.ts). */
+const RETURN_COOKIE = 'kakao_oauth_return';
+
+function 실패(reason: string, via?: string, base: string = APP_URL): Response {
+  const to = new URL(base);
   to.searchParams.set('auth_error', reason);
   // 이미 다른 방법으로 가입한 이메일이면 그 방법을 알려 줘야 이용자가 「불안정」이 아니라 「다른 단추」임을 안다
   if (via) to.searchParams.set('auth_via', via);
@@ -70,22 +74,25 @@ Deno.serve(async (req) => {
       js_key: KAKAO_JS_KEY,
       redirect_uri: 콜백주소(req),
     }).toString();
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: to.toString(),
-        'cache-control': 'no-store',
-        'set-cookie': `kakao_oauth_state=${state}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`,
-      },
-    });
+    const headers = new Headers({ location: to.toString(), 'cache-control': 'no-store' });
+    headers.append(
+      'set-cookie',
+      `kakao_oauth_state=${state}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`,
+    );
+    // SDK 페이지는 카카오 콘솔에 등록된 APP_URL 도메인에서 열고, 끝난 뒤에만 시작한 주소로 돌아간다
+    const returnCookie = 돌아갈_쿠키(RETURN_COOKIE, url.searchParams.get('return_to'));
+    if (returnCookie) headers.append('set-cookie', returnCookie);
+    return new Response(null, { status: 302, headers });
   }
 
   // ── 2단계: 콜백 처리 ─────────────────────────────────────
   if (url.pathname.endsWith('/callback')) {
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
-    if (url.searchParams.get('error') || !code) return 실패('kakao_denied');
-    if (!state || state !== 쿠키값(req, 'kakao_oauth_state')) return 실패('kakao_state');
+    const back = 돌아갈_주소(req.headers.get('cookie'), RETURN_COOKIE, APP_URL);
+    const 실패로 = (reason: string, via?: string) => 실패(reason, via, back);
+    if (url.searchParams.get('error') || !code) return 실패로('kakao_denied');
+    if (!state || state !== 쿠키값(req, 'kakao_oauth_state')) return 실패로('kakao_state');
 
     const body = new URLSearchParams({
       grant_type: 'authorization_code',
@@ -105,7 +112,7 @@ Deno.serve(async (req) => {
     if (!token.access_token) {
       const 코드 = `${token.error_code ?? token.error ?? tokenRes.status}`;
       console.error('[kakao-auth] 토큰 교환 실패', tokenRes.status, JSON.stringify(token));
-      return 실패(`kakao_token_${코드}`);
+      return 실패로(`kakao_token_${코드}`);
     }
 
     // 이메일은 카카오 콘솔 동의항목에서 "필수 동의"여야 온다 (2026-09-19 확인됨)
@@ -115,7 +122,7 @@ Deno.serve(async (req) => {
     const profile = await profileRes.json();
     const email: string | undefined = profile?.kakao_account?.email;
     const name: string = profile?.kakao_account?.profile?.nickname ?? '';
-    if (!email) return 실패('kakao_no_email');
+    if (!email) return 실패로('kakao_no_email');
 
     const { error: createError } = await admin.auth.admin.createUser({
       email,
@@ -123,7 +130,7 @@ Deno.serve(async (req) => {
       user_metadata: { name, provider: 'kakao' },
     });
     const alreadyExists = !!createError && `${createError.message}`.includes('already');
-    if (createError && !alreadyExists) return 실패('kakao_create');
+    if (createError && !alreadyExists) return 실패로('kakao_create');
 
     // 같은 이메일이 다른 경로(이메일·네이버)로 만들어진 계정이면 들어가지 않는다 (naver-auth M-02 와 같다).
     // Supabase 카카오 제공자로 PC 에서 만든 계정은 app_metadata.provider 가 'kakao' 라 그대로 통과한다.
@@ -137,22 +144,22 @@ Deno.serve(async (req) => {
         const { data: existing } = await admin.auth.admin.getUserById(prof.id);
         const madeBy =
           existing?.user?.user_metadata?.provider ?? existing?.user?.app_metadata?.provider;
-        if (madeBy && madeBy !== 'kakao') return 실패('account_exists_other_provider', madeBy);
+        if (madeBy && madeBy !== 'kakao') return 실패로('account_exists_other_provider', madeBy);
       }
     }
 
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email,
-      options: { redirectTo: APP_URL },
+      options: { redirectTo: back },
     });
     const hashed = link?.properties?.hashed_token;
-    if (linkError || !hashed) return 실패('kakao_link');
+    if (linkError || !hashed) return 실패로('kakao_link');
 
     const verify = new URL(`${SUPABASE_URL}/auth/v1/verify`);
     verify.searchParams.set('token', hashed);
     verify.searchParams.set('type', 'magiclink');
-    verify.searchParams.set('redirect_to', APP_URL);
+    verify.searchParams.set('redirect_to', back);
     return Response.redirect(verify.toString(), 302);
   }
 
